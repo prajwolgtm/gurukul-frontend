@@ -1,0 +1,22 @@
+.staff-leave-student {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+}
+
+.staff-leave-student .form-check-input {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex: 0 0 20px;
+  float: none;
+}
+
+.staff-leave-student .form-check-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}

@@ -1,5 +1,15 @@
 import api from './client';
 
+export const findLeaveStudents = async (search = '') => {
+  const { data } = await api.get('/requests/leave/on-behalf/students', { params: { search } });
+  return data;
+};
+
+export const createStaffLeaveRequest = async (payload) => {
+  const { data } = await api.post('/requests/leave/on-behalf', payload);
+  return data;
+};
+
 // Leave Requests
 export const getLeaveRequests = async (params = {}) => {
   const { data } = await api.get('/requests/leave', { params });

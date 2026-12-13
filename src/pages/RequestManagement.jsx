@@ -11,6 +11,7 @@ import {
   rescheduleLeaveRequest, rescheduleVisitRequest, approveLeaveChildExit
 } from '../api/requests';
 import AcademicYearFilter from '../components/AcademicYearFilter';
+import StaffLeaveModal from '../components/StaffLeaveModal';
 
 const RequestManagement = () => {
   const { user } = useAuth();
@@ -22,6 +23,9 @@ const RequestManagement = () => {
   
   // Modal states
   const [showLeaveModal, setShowLeaveModal] = useState(false);
+  const [showStaffLeaveModal, setShowStaffLeaveModal] = useState(false);
+  const [displayPass, setDisplayPass] = useState(null);
+  const [notice, setNotice] = useState('');
   const [showVisitModal, setShowVisitModal] = useState(false);
   const [showRescheduleLeaveModal, setShowRescheduleLeaveModal] = useState(false);
   const [showRescheduleVisitModal, setShowRescheduleVisitModal] = useState(false);
@@ -137,7 +141,7 @@ const RequestManagement = () => {
       }
     } catch (error) {
       console.error('Error updating request status:', error);
-      setError('Failed to update request status. Please try again.');
+      setError(error?.response?.data?.message || 'Failed to update request status. Please try again.');
     }
   };
 
@@ -221,6 +225,7 @@ const RequestManagement = () => {
   const canReschedule = user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.COORDINATOR;
   const canApproveChildExit = user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.COORDINATOR;
   const isParent = user?.role === ROLES.PARENT;
+  const canCreateForParent = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.COORDINATOR].includes(user?.role);
 
   if (loading) {
     return (
@@ -239,6 +244,9 @@ const RequestManagement = () => {
           <h2>Request Management</h2>
           <p className="text-muted">Manage leave and visit requests</p>
         </Col>
+        {canCreateForParent && (
+          <Col xs={12} md="auto"><Button onClick={() => setShowStaffLeaveModal(true)}>Request Leave for Parent</Button></Col>
+        )}
         {isParent && (
           <Col xs="auto">
             <Button variant="primary" className="me-2" onClick={() => setShowLeaveModal(true)}>
@@ -251,6 +259,7 @@ const RequestManagement = () => {
         )}
       </Row>
 
+      {notice && <Alert variant="success" dismissible onClose={() => setNotice('')}>{notice}</Alert>}
       {error && (
         <Alert variant="danger" onClose={() => setError('')} dismissible>
           {error}
@@ -320,8 +329,15 @@ const RequestManagement = () => {
                           )}
                         </div>
                       </td>
-                      <td>{request.requestedBy?.fullName || request.requestedBy || 'N/A'}</td>
+                      <td>{request.requestedBy?.fullName || 'N/A'}{request.onBehalfOfParent && <div className="small text-muted">On behalf of parent</div>}</td>
                       <td>
+                        {canCreateForParent && request.status === 'approved' && (() => {
+                          const pass = request.qrPass;
+                          if (!pass || pass.childReturnTime) return null;
+                          const stage = pass.childOutTime ? pass.childReturnPass : pass.childExitApprovedAt ? pass.childExitPass : !pass.entryTime ? pass : null;
+                          const title = pass.childOutTime ? 'Child Return QR' : pass.childExitApprovedAt ? 'Child Exit QR' : 'Parent Entry QR';
+                          return stage?.qrCode ? <Button variant="outline-primary" size="sm" className="me-1" onClick={() => setDisplayPass({ ...stage, title, requestId: request.requestId, student: request.student?.name })}>{title}</Button> : null;
+                        })()}
                         {canReviewRequests && request.status === 'pending' && (
                           <div className="btn-group btn-group-sm">
                             <Button 
@@ -480,6 +496,21 @@ const RequestManagement = () => {
           </Card>
         </Tab>
       </Tabs>
+
+      {showStaffLeaveModal && <StaffLeaveModal onClose={() => setShowStaffLeaveModal(false)} onCreated={() => {
+        setShowStaffLeaveModal(false);
+        setNotice('Leave request submitted. Approve the request to generate the parent entry QR.');
+        loadRequests();
+      }} />}
+      <Modal show={!!displayPass} onHide={() => setDisplayPass(null)} centered scrollable>
+        <Modal.Header closeButton><Modal.Title>{displayPass?.title}</Modal.Title></Modal.Header>
+        <Modal.Body className="text-center">
+          <div className="fw-semibold">{displayPass?.student}</div>
+          <div className="text-muted">{displayPass?.requestId}</div>
+          {displayPass && <img src={displayPass.qrCode} alt={displayPass.title} style={{ width: 300, maxWidth: '100%', height: 'auto' }} />}
+        </Modal.Body>
+        <Modal.Footer><Button variant="outline-secondary" onClick={() => setDisplayPass(null)}>Close</Button><Button as="a" href={displayPass?.qrCode} download={`${displayPass?.requestId}-${displayPass?.title}.png`}>Download QR</Button></Modal.Footer>
+      </Modal>
 
       {/* Leave Request Modal */}
       <Modal show={showLeaveModal} onHide={() => setShowLeaveModal(false)}>
