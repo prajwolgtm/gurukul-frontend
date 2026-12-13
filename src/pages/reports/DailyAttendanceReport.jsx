@@ -235,7 +235,7 @@ const DailyAttendanceReport = () => {
               <h6 className="mb-0">Attendance Details</h6>
             </Card.Header>
             <Card.Body className="p-0">
-              <div 
+              <div className="daily-report-table" tabIndex={0} role="region" aria-label="Attendance by session"
                 style={{ 
                   maxHeight: '600px', 
                   overflowY: 'auto',

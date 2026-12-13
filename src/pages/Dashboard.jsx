@@ -60,14 +60,13 @@ const getMenuForRole = (role) => {
   ];
 
   const teacherMenu = [
-    { label: 'Attendance', href: '/attendance', description: 'Mark daily attendance' },
-    { label: 'Classes', href: '/classes', description: 'Your classes' },
+    { label: 'Classes', href: '/classes', description: 'Your classes and attendance' },
     { label: 'Exams', href: '/exams', description: 'Manage exams' },
     { label: 'Results', href: '/exam-results', description: 'View results' },
     { label: 'Reports', href: '/reports', description: 'Reports' }
   ];
 
-  const managementMenu = adminMenu.filter(item => item.href !== '/register-staff');
+  const managementMenu = adminMenu.filter(item => item.href !== '/register-staff' && (item.href !== '/attendance' || role === ROLES.PRINCIPAL));
 
   const caretakerMenu = [
     { label: 'Attendance', href: '/attendance', description: 'Mark daily attendance' },
@@ -87,6 +86,8 @@ const getMenuForRole = (role) => {
       return managementMenu;
     case ROLES.TEACHER:
       return teacherMenu;
+    case ROLES.HOD:
+      return managementMenu;
     case ROLES.CARETAKER:
       return caretakerMenu;
     case ROLES.OFFICE_STAFF:
@@ -104,7 +105,8 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const canTakeAttendance = user?.role && ![ROLES.PARENT, ROLES.OFFICE_STAFF].includes(user.role);
+  const canTakeHostelAttendance = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER].includes(user?.role);
+  const canTakeClassAttendance = [ROLES.TEACHER, ROLES.HOD, ROLES.COORDINATOR].includes(user?.role);
 
   useEffect(() => {
     if (academicYear !== null) {
@@ -170,9 +172,9 @@ const Dashboard = () => {
         </div>
 
         <div className="dashboard-hero-actions">
-          {canTakeAttendance && (
-            <Link to="/attendance" className="dashboard-primary-action">
-              Take Attendance
+          {(canTakeHostelAttendance || canTakeClassAttendance) && (
+            <Link to={canTakeHostelAttendance ? '/attendance' : '/classes'} className="dashboard-primary-action">
+              {canTakeHostelAttendance ? 'Hostel Attendance' : 'Class Attendance'}
             </Link>
           )}
           <AcademicYearFilter value={academicYear} onChange={setAcademicYear} size="sm" />

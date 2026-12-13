@@ -562,15 +562,18 @@ const SecurityQRScanner = () => {
 
             {showManual && (
               <div className="mt-6 p-4 bg-slate-50 rounded-xl">
-                <p className="text-sm font-semibold text-slate-700 mb-2">Enter QR Code Data or Request ID:</p>
+                <label htmlFor="manual-gate-code" className="block text-sm font-semibold text-slate-700 mb-2">QR data or request ID</label>
                 <textarea
+                  id="manual-gate-code"
+                  autoCapitalize="characters"
+                  spellCheck={false}
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
                   placeholder="Paste QR code data or enter request ID (e.g., LEAVE-2024-0001)"
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 mb-3"
                   rows="3"
                 />
-                <div className="flex gap-3">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     onClick={handleManualVerify}
                     disabled={loading}
@@ -700,11 +703,11 @@ const SecurityQRScanner = () => {
                     )}
                     <div>
                       <p className="font-medium text-slate-700">Parent:</p>
-                      <p className="text-slate-800">{result.request.parent.name}</p>
+                      <p className="text-slate-800">{result.request.parent?.name || 'N/A'}</p>
                     </div>
                     <div>
                       <p className="font-medium text-slate-700">Phone:</p>
-                      <p className="text-slate-800">{result.request.parent.phone || 'N/A'}</p>
+                      <p className="text-slate-800">{result.request.parent?.phone || 'N/A'}</p>
                     </div>
                   </div>
                 </div>

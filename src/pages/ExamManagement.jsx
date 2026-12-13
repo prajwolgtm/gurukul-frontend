@@ -74,6 +74,8 @@ const ExamManagement = () => {
   const [showSubjectModal, setShowSubjectModal] = useState(false);
   const [showSubjectsListModal, setShowSubjectsListModal] = useState(false);
   const [showMarksModal, setShowMarksModal] = useState(false);
+  const [marksTab, setMarksTab] = useState('subject-entry');
+  const [mobileMarksIndex, setMobileMarksIndex] = useState(0);
   const [showMarksEntryModal, setShowMarksEntryModal] = useState(false);
   const [editingExam, setEditingExam] = useState(null);
   const [selectedExam, setSelectedExam] = useState(null);
@@ -134,6 +136,7 @@ const ExamManagement = () => {
   });
 
   // Filter states
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     department: '',
@@ -1074,6 +1077,8 @@ const ExamManagement = () => {
   };
 
   const handleManageMarks = async (exam) => {
+    setMarksTab('subject-entry');
+    setMobileMarksIndex(0);
     setSelectedExam(exam);
     const firstSubjectId = getSubjectId(exam.subjects?.[0]) || '';
     setSelectedSubjectForEntry(firstSubjectId);
@@ -1336,6 +1341,8 @@ const ExamManagement = () => {
     ].filter(Boolean).some(value => value.toLowerCase().includes(searchText));
   });
 
+  const activeFilterCount = [filters.department, filters.examType, filters.status].filter(Boolean).length;
+
   return (
     <Container fluid className="exam-management-page py-3 py-md-4 px-2 px-sm-3">
       <Row>
@@ -1409,7 +1416,7 @@ const ExamManagement = () => {
               </Button>
             </Card.Header>
             <Card.Body>
-              <Row className="filter-grid g-3 align-items-end">
+              <Row className="filter-grid workspace-filter-grid g-3 align-items-end" data-expanded={showMobileFilters} id="workspace-filters">
                 <Col xs={12} md={6} xl={3}>
                   <Form.Group>
                     <Form.Label>Academic Year</Form.Label>
@@ -1422,7 +1429,7 @@ const ExamManagement = () => {
                     />
                   </Form.Group>
                 </Col>
-                <Col xs={12} md={6} xl={3}>
+                <Col xs={12} md={6} xl={3} className="workspace-filter-search">
                   <Form.Group>
                     <Form.Label>Search</Form.Label>
                     <Form.Control
@@ -1433,6 +1440,12 @@ const ExamManagement = () => {
                       onChange={handleFilterChange}
                     />
                   </Form.Group>
+                </Col>
+                <Col xs={12} className="workspace-filter-toggle">
+                  <Button variant="outline-secondary" size="sm" aria-expanded={showMobileFilters} aria-controls="workspace-filters"
+                    onClick={() => setShowMobileFilters(value => !value)}>
+                    {showMobileFilters ? 'Hide filters' : 'Filters'}{activeFilterCount > 0 && ` (${activeFilterCount})`}
+                  </Button>
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
@@ -2829,6 +2842,7 @@ const ExamManagement = () => {
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
+          {showMarksModal && message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })} dismissible>{message.text}</Alert>}
           <div className="marks-summary-grid mb-3">
             <div className="marks-summary-card">
               <span>Total Students</span>
@@ -2848,7 +2862,7 @@ const ExamManagement = () => {
             </div>
           </div>
 
-          <Tabs defaultActiveKey="subject-entry" className="mb-3">
+          <Tabs activeKey={marksTab} onSelect={key => setMarksTab(key)} className="mb-3">
             <Tab eventKey="overview" title="Result Overview">
               <Row className="g-3">
                 <Col lg={7}>
@@ -2918,8 +2932,9 @@ const ExamManagement = () => {
                   <Row className="g-3 align-items-end mb-3">
                     <Col md={5}>
                       <Form.Group>
-                        <Form.Label>Subject</Form.Label>
+                        <Form.Label htmlFor="marks-entry-subject">Subject</Form.Label>
                         <Form.Select
+                          id="marks-entry-subject"
                           value={selectedSubjectForEntry}
                           onChange={(e) => setSelectedSubjectForEntry(e.target.value)}
                         >
@@ -2936,28 +2951,27 @@ const ExamManagement = () => {
                     </Col>
                     <Col md={4}>
                       <Form.Group>
-                        <Form.Label>Search Students</Form.Label>
+                        <Form.Label htmlFor="marks-entry-search">Search Students</Form.Label>
                         <Form.Control
+                          id="marks-entry-search"
                           value={marksSearch}
-                          onChange={(e) => setMarksSearch(e.target.value)}
+                          onChange={(e) => { setMarksSearch(e.target.value); setMobileMarksIndex(0); }}
                           placeholder="Name or admission no..."
                         />
                       </Form.Group>
                     </Col>
-                    <Col md={3}>
-                      <Button
-                        variant="primary"
-                        className="w-100"
-                        onClick={handleSaveSubjectMarks}
-                        disabled={savingSubjectMarks || !selectedSubjectForEntry || !canEditSelectedSubject}
-                      >
-                        {savingSubjectMarks ? 'Saving...' : canEditSelectedSubject ? 'Save Subject Marks' : 'View only'}
-                      </Button>
-                    </Col>
                   </Row>
 
+                  {filteredEligibleStudents.length > 0 && (
+                    <nav className="mobile-marks-pagination" aria-label="Marks entry students">
+                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(Math.max(0, mobileMarksIndex - 1))} disabled={mobileMarksIndex === 0}>Previous</Button>
+                      <span aria-live="polite">{Math.min(mobileMarksIndex + 1, filteredEligibleStudents.length)} / {filteredEligibleStudents.length}</span>
+                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(mobileMarksIndex + 1)} disabled={mobileMarksIndex >= filteredEligibleStudents.length - 1}>Next</Button>
+                    </nav>
+                  )}
+                  {!filteredEligibleStudents.length && <p className="text-muted mb-0">No students match.</p>}
                   <div className="marks-grid-table">
-                    <Table hover className="mb-0">
+                    <Table hover className="mb-0 mobile-record-table mobile-marks-table">
                       <thead>
                         <tr>
                           <th>Admission</th>
@@ -2974,15 +2988,16 @@ const ExamManagement = () => {
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredEligibleStudents.map(student => (
-                          <tr key={student._id}>
-                            <td><strong>{student.admissionNo}</strong></td>
-                            <td>
+                        {filteredEligibleStudents.map((student, studentIndex) => (
+                          <tr key={student._id} data-mobile-current={studentIndex === Math.min(mobileMarksIndex, filteredEligibleStudents.length - 1)}>
+                            <td data-label="Admission"><strong>{student.admissionNo}</strong></td>
+                            <td data-primary="true" data-label="Student">
                               <strong>{student.fullName}</strong>
                               {student.currentStandard && <small className="d-block text-muted">{student.currentStandard}</small>}
                             </td>
-                            <td>
+                            <td data-label="Status">
                               <Form.Select
+                                aria-label={`Attendance for ${student.fullName}`}
                                 size="sm"
                                 value={subjectMarksGrid[student._id]?.isPresent === false ? 'absent' : 'present'}
                                 disabled={!canEditSelectedSubject}
@@ -2991,10 +3006,10 @@ const ExamManagement = () => {
                               {subjectMarksGrid[student._id]?.isPresent === false && <Form.Control size="sm" className="mt-1" value={subjectMarksGrid[student._id]?.absentReason || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'absentReason', e.target.value)} placeholder="Reason" />}
                             </td>
                             {selectedSubjectConfig?.useDivisions ? selectedSubjectConfig.divisions?.map((division, index) => (
-                              <td key={division.name || index} className="division-mark-cell"><Form.Control type="number" min="0" max={division.maxMarks || 10} value={subjectMarksGrid[student._id]?.divisionMarks?.[index]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleDivisionGridChange(student._id, index, e.target.value)} /></td>
-                            )) : <td><Form.Control type="number" min="0" max={selectedSubjectMaxMarks} value={subjectMarksGrid[student._id]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleSubjectGridChange(student._id, 'marksObtained', e.target.value)} placeholder={`/${selectedSubjectMaxMarks}`} /></td>}
-                            <td><strong>{subjectMarksGrid[student._id]?.isPresent === false ? 'Absent' : selectedSubjectConfig?.useDivisions ? (subjectMarksGrid[student._id]?.divisionMarks || []).reduce((sum, mark) => sum + Number(mark.marksObtained || 0), 0) : subjectMarksGrid[student._id]?.marksObtained || '-'}</strong></td>
-                            <td className="remarks-cell">
+                              <td key={division.name || index} className="division-mark-cell" data-label={`D${index + 1} / ${division.maxMarks || 10}`}><Form.Control aria-label={`Division ${index + 1} marks for ${student.fullName}`} type="number" inputMode="decimal" min="0" max={division.maxMarks || 10} value={subjectMarksGrid[student._id]?.divisionMarks?.[index]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleDivisionGridChange(student._id, index, e.target.value)} /></td>
+                            )) : <td data-label={`Marks / ${selectedSubjectMaxMarks}`}><Form.Control aria-label={`Marks for ${student.fullName}`} type="number" inputMode="decimal" min="0" max={selectedSubjectMaxMarks} value={subjectMarksGrid[student._id]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleSubjectGridChange(student._id, 'marksObtained', e.target.value)} placeholder={`/${selectedSubjectMaxMarks}`} /></td>}
+                            <td data-label="Total"><strong>{subjectMarksGrid[student._id]?.isPresent === false ? 'Absent' : selectedSubjectConfig?.useDivisions ? (subjectMarksGrid[student._id]?.divisionMarks || []).reduce((sum, mark) => sum + Number(mark.marksObtained || 0), 0) : (subjectMarksGrid[student._id]?.marksObtained === '' ? '-' : subjectMarksGrid[student._id]?.marksObtained ?? '-')}</strong></td>
+                            <td className="remarks-cell" data-label="Teacher remarks">
                               <Form.Control
                                 value={subjectMarksGrid[student._id]?.teacherRemarks || ''}
                                 disabled={!canEditSelectedSubject}
@@ -3002,7 +3017,7 @@ const ExamManagement = () => {
                                 placeholder="Optional"
                               />
                             </td>
-                            <td className="remarks-cell"><Form.Control value={subjectMarksGrid[student._id]?.internalRemarks || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'internalRemarks', e.target.value)} placeholder="Office only" /></td>
+                            <td className="remarks-cell" data-label="Internal remarks"><Form.Control value={subjectMarksGrid[student._id]?.internalRemarks || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'internalRemarks', e.target.value)} placeholder="Office only" /></td>
                           </tr>
                         ))}
                       </tbody>
@@ -3018,6 +3033,11 @@ const ExamManagement = () => {
           <Button variant="secondary" onClick={() => setShowMarksModal(false)}>
             Close
           </Button>
+          {marksTab === 'subject-entry' && canEditSelectedSubject && (
+            <Button onClick={handleSaveSubjectMarks} disabled={savingSubjectMarks || !selectedSubjectForEntry}>
+              {savingSubjectMarks ? 'Saving...' : 'Save Subject Marks'}
+            </Button>
+          )}
         </Modal.Footer>
       </Modal>
 

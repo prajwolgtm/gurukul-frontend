@@ -25,6 +25,7 @@ const DailyAttendance = () => {
   const [showStudentModal, setShowStudentModal] = useState(false);
   const [studentAttendanceForm, setStudentAttendanceForm] = useState({});
   const [selectedSession, setSelectedSession] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
   const [showSessionMarkingModal, setShowSessionMarkingModal] = useState(false);
   const [sessionMarkingData, setSessionMarkingData] = useState({});
 
@@ -142,6 +143,7 @@ const DailyAttendance = () => {
 
   const markIndividualSession = async (student, sessionKey, status, notes = '') => {
     try {
+      setLoading(true);
       const studentId = getStudentId(student);
       const response = await api.post('/attendance/mark-session', {
         studentId,
@@ -160,6 +162,8 @@ const DailyAttendance = () => {
     } catch (error) {
       console.error('Error marking individual session:', error);
       setError('Failed to mark individual session. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -235,6 +239,11 @@ const DailyAttendance = () => {
   };
 
   const canManageAttendance = user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.CARETAKER;
+  const search = studentSearch.trim().toLowerCase();
+  const visibleStudents = students.filter(({ student }) =>
+    !search || [student?.fullName, student?.admissionNo].some(value => String(value || '').toLowerCase().includes(search))
+  );
+  const quickSession = sessions.find(session => session.key === selectedSession) || sessions[0];
 
   if (loading && !attendanceData) {
     return (
@@ -379,7 +388,7 @@ const DailyAttendance = () => {
                 )}
               </div>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="hidden lg:flex flex-wrap gap-2">
               {sessions.map((session, index) => (
                 <button
                   key={session.key} 
@@ -407,7 +416,13 @@ const DailyAttendance = () => {
             </h3>
             <p className="text-sm text-slate-500 mt-1">Click on student card to view/edit all sessions</p>
           </div>
-          <div className="p-4 sm:p-6">
+          <div className="p-3 sm:p-6">
+            <div className="mb-3">
+              <label htmlFor="hostel-attendance-search" className="form-label">Find student</label>
+              <input id="hostel-attendance-search" type="search" className="form-control" value={studentSearch}
+                onChange={event => setStudentSearch(event.target.value)} placeholder="Name or admission number" />
+            </div>
+            {visibleStudents.length === 0 && <p className="text-muted">No students match.</p>}
             {/* Desktop Table View */}
             <div className="hidden lg:block overflow-x-auto">
               <table className="w-full">
@@ -430,7 +445,7 @@ const DailyAttendance = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {students.map((student, index) => {
+                  {visibleStudents.map((student, index) => {
                     const presentCount = student.statistics?.presentCount || 0;
                     const totalSessions = student.statistics?.totalSessions || 14;
                     const percentage = student.statistics?.attendancePercentage || 0;
@@ -525,7 +540,7 @@ const DailyAttendance = () => {
 
             {/* Mobile Card View */}
             <div className="lg:hidden space-y-4">
-              {students.map((student, index) => {
+              {visibleStudents.map((student, index) => {
                 const presentCount = student.statistics?.presentCount || 0;
                 const totalSessions = student.statistics?.totalSessions || 14;
                 const percentage = student.statistics?.attendancePercentage || 0;
@@ -552,35 +567,23 @@ const DailyAttendance = () => {
                       </div>
                     </div>
                     
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-3">
-                      {sessions.slice(0, 6).map(session => {
+                    <div className="mb-3">
+                      {[quickSession].filter(Boolean).map(session => {
                         const sessionData = student.sessions?.[session.key];
                         const status = sessionData?.status || 'Present';
                         return (
-                          <div key={session.key} className="text-center">
-                            <div className="text-xs text-slate-500 mb-1">{session.time}</div>
+                          <div key={session.key}>
+                            <div className="text-sm text-slate-700 mb-2">{session.time} - {session.name}</div>
                             {canManageAttendance ? (
-                              <div className="flex gap-1">
-                                <button
-                                  onClick={() => markIndividualSession(student, session.key, 'Present')}
-                                  className={`flex-1 px-2 py-2 rounded-lg text-xs font-semibold min-h-[36px] ${
-                                    status === 'Present' ? 'bg-emerald-500 text-white' : 'bg-emerald-50 text-emerald-700'
-                                  }`}
-                                >
-                                  P
-                                </button>
-                                <button
-                                  onClick={() => markIndividualSession(student, session.key, 'Absent')}
-                                  className={`flex-1 px-2 py-2 rounded-lg text-xs font-semibold min-h-[36px] ${
-                                    status === 'Absent' ? 'bg-rose-500 text-white' : 'bg-rose-50 text-rose-700'
-                                  }`}
-                                >
-                                  A
-                                </button>
-                              </div>
+                              <select className={`form-select ${getStatusColor(status)}`}
+                                aria-label={`Status for ${student.student?.fullName || 'student'}`}
+                                value={status} disabled={loading}
+                                onChange={event => markIndividualSession(student, session.key, event.target.value, sessionData?.notes || '')}>
+                                {['Present', 'Absent', 'Sick', 'Leave'].map(value => <option key={value}>{value}</option>)}
+                              </select>
                             ) : (
                               <span className={`px-2 py-1 rounded-full text-xs font-semibold ${getStatusColor(status)}`}>
-                                {status.charAt(0)}
+                                {status}
                               </span>
                             )}
                           </div>
@@ -639,8 +642,8 @@ const DailyAttendance = () => {
 
       {/* Initialize Modal */}
       {showInitializeModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-md">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-800">Initialize Daily Attendance</h2>
               <button onClick={() => setShowInitializeModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
@@ -672,8 +675,8 @@ const DailyAttendance = () => {
 
       {/* Student Modal - Edit All Sessions */}
       {showStudentModal && selectedStudent && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-gradient-to-r from-violet-500 to-purple-600 px-6 py-4 flex items-center justify-between">
               <h2 className="text-white font-bold text-lg">
             Mark/Update Attendance - {selectedStudent?.student?.fullName || 'Student'}
@@ -807,8 +810,8 @@ const DailyAttendance = () => {
 
       {/* Session Marking Modal */}
       {showSessionMarkingModal && selectedSession && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-gradient-to-r from-violet-500 to-purple-600 px-6 py-4 flex items-center justify-between">
               <h2 className="text-white font-bold text-lg">Mark Session Attendance</h2>
               <button onClick={() => setShowSessionMarkingModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/20 text-white">×</button>
@@ -946,8 +949,8 @@ const DailyAttendance = () => {
 
       {/* Bulk Mark Modal */}
       {showBulkMarkModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-md">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-800">Bulk Mark Session</h2>
               <button onClick={() => setShowBulkMarkModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>

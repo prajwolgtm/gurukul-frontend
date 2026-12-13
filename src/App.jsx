@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './workspace-responsive.css';
 import { AuthProvider } from './store/auth';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleBasedRoute from './components/RoleBasedRoute';

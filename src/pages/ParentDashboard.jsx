@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { parentDashboardAPI } from '../api/parent-dashboard';
 import { getLeaveRequests, createLeaveRequest, getVisitRequests, createVisitRequest } from '../api/requests';
@@ -8,7 +9,10 @@ const ParentDashboard = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [activeTab, setActiveTab] = useState('info');
+  const [requestSaving, setRequestSaving] = useState(false);
+  const [requestError, setRequestError] = useState('');
+  const [tabParams, setTabParams] = useSearchParams();
+  const activeTab = tabParams.get('tab') || 'info';
 
   // Student Info
   const [studentInfo, setStudentInfo] = useState(null);
@@ -102,14 +106,16 @@ const ParentDashboard = () => {
   useEffect(() => {
     if (activeTab !== 'requests') return undefined;
     const intervalId = setInterval(() => {
-      loadData();
+      loadData(true);
     }, 15000);
     return () => clearInterval(intervalId);
   }, [activeTab]);
 
-  const loadData = async () => {
-    setLoading(true);
-    setError('');
+  const loadData = async (background = false) => {
+    if (!background) {
+      setLoading(true);
+      setError('');
+    }
     try {
       switch (activeTab) {
         case 'info':
@@ -145,15 +151,17 @@ const ParentDashboard = () => {
           break;
       }
     } catch (e) {
-      setError(e?.response?.data?.message || 'Failed to load data');
+      if (!background) setError(e?.response?.data?.message || 'Failed to load data');
     } finally {
-      setLoading(false);
+      if (!background) setLoading(false);
     }
   };
 
   const handleLeaveSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    if (requestSaving) return;
+    setRequestSaving(true);
+    setRequestError('');
     try {
       const response = await createLeaveRequest(leaveForm);
       if (response.success) {
@@ -164,16 +172,20 @@ const ParentDashboard = () => {
         });
         loadData();
       } else {
-        setError(response.message || 'Failed to create leave request');
+        setRequestError(response.message || 'Failed to create leave request');
       }
     } catch (e) {
-      setError(e?.response?.data?.message || 'Failed to create leave request');
+      setRequestError(e?.response?.data?.message || 'Failed to create leave request');
+    } finally {
+      setRequestSaving(false);
     }
   };
 
   const handleVisitSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    if (requestSaving) return;
+    setRequestSaving(true);
+    setRequestError('');
     try {
       const response = await createVisitRequest(visitForm);
       if (response.success) {
@@ -183,10 +195,12 @@ const ParentDashboard = () => {
         });
         loadData();
       } else {
-        setError(response.message || 'Failed to create visit request');
+        setRequestError(response.message || 'Failed to create visit request');
       }
     } catch (e) {
-      setError(e?.response?.data?.message || 'Failed to create visit request');
+      setRequestError(e?.response?.data?.message || 'Failed to create visit request');
+    } finally {
+      setRequestSaving(false);
     }
   };
 
@@ -213,7 +227,7 @@ const ParentDashboard = () => {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="parent-workspace space-y-6">
       <div>
         <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">Parent Dashboard</h1>
         <p className="text-slate-500 mt-1">View your child's academic information and manage requests</p>
@@ -228,11 +242,12 @@ const ParentDashboard = () => {
 
       {/* Tabs */}
       <div className="bg-white rounded-2xl shadow-sm overflow-hidden">
-        <div className="flex overflow-x-auto border-b border-slate-200">
+        <div className="parent-workspace-tabs flex border-b border-slate-200" aria-label="Parent sections">
           {tabs.map((tab) => (
             <button
               key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
+              onClick={() => setTabParams(tab.key === 'info' ? {} : { tab: tab.key }, { replace: true })}
+              aria-pressed={activeTab === tab.key}
               className={`px-6 py-4 text-sm font-semibold whitespace-nowrap transition-all border-b-2 ${
                 activeTab === tab.key
                   ? 'text-violet-600 border-violet-500 bg-violet-50'
@@ -244,7 +259,7 @@ const ParentDashboard = () => {
           ))}
         </div>
 
-        <div className="p-6">
+        <div className="p-3 sm:p-6">
           {loading ? (
             <div className="flex justify-center py-16">
               <div className="w-10 h-10 border-4 border-violet-200 border-t-violet-600 rounded-full animate-spin"></div>
@@ -524,13 +539,13 @@ const ParentDashboard = () => {
                 <div className="space-y-6">
                   <div className="flex flex-col sm:flex-row gap-3">
                     <button
-                      onClick={() => setShowLeaveModal(true)}
+                      onClick={() => { setRequestError(''); setShowLeaveModal(true); }}
                       className="px-6 py-3 bg-violet-600 text-white rounded-xl font-semibold hover:bg-violet-700 transition-colors shadow-lg shadow-violet-200"
                     >
                       Apply for Leave
                     </button>
                     <button
-                      onClick={() => setShowVisitModal(true)}
+                      onClick={() => { setRequestError(''); setShowVisitModal(true); }}
                       className="px-6 py-3 bg-emerald-500 text-white rounded-xl font-semibold hover:bg-emerald-600 transition-colors shadow-lg shadow-emerald-200"
                     >
                       Request Visit
@@ -658,16 +673,18 @@ const ParentDashboard = () => {
 
       {/* Leave Request Modal */}
       {showLeaveModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="parent-leave-title" className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-800">Apply for Leave</h2>
+              <h2 id="parent-leave-title" className="text-xl font-bold text-slate-800">Apply for Leave</h2>
               <button onClick={() => setShowLeaveModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
             </div>
             <form onSubmit={handleLeaveSubmit} className="p-6 space-y-4">
+              {requestError && <p className="alert alert-danger" role="alert">{requestError}</p>}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Leave Type</label>
+                <label htmlFor="parent-leave-type" className="block text-sm font-semibold text-slate-700 mb-2">Leave Type</label>
                 <select
+                  id="parent-leave-type"
                   value={leaveForm.leaveType}
                   onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
                   required
@@ -684,8 +701,9 @@ const ParentDashboard = () => {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Start Date</label>
+                  <label htmlFor="parent-leave-start-date" className="block text-sm font-semibold text-slate-700 mb-2">Start Date</label>
                   <input
+                    id="parent-leave-start-date"
                     type="date"
                     value={leaveForm.startDate}
                     onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
@@ -694,8 +712,10 @@ const ParentDashboard = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">End Date</label>
+                  <label htmlFor="parent-leave-end-date" className="block text-sm font-semibold text-slate-700 mb-2">End Date</label>
                   <input
+                    id="parent-leave-end-date"
+                    min={leaveForm.startDate || undefined}
                     type="date"
                     value={leaveForm.endDate}
                     onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
@@ -737,8 +757,9 @@ const ParentDashboard = () => {
                 </div>
               )}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Reason</label>
+                <label htmlFor="parent-leave-reason" className="block text-sm font-semibold text-slate-700 mb-2">Reason</label>
                 <textarea
+                  id="parent-leave-reason"
                   rows={3}
                   value={leaveForm.reason}
                   onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
@@ -756,9 +777,10 @@ const ParentDashboard = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Emergency Contact Phone</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2" htmlFor="parent-leave-phone">Emergency Contact Phone</label>
                 <input
-                  type="text"
+                  id="parent-leave-phone"
+                  type="tel"
                   value={leaveForm.emergencyContact.phone}
                   onChange={(e) => setLeaveForm({ ...leaveForm, emergencyContact: { ...leaveForm.emergencyContact, phone: e.target.value } })}
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base"
@@ -774,9 +796,10 @@ const ParentDashboard = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={requestSaving}
                   className="flex-1 px-6 py-3 bg-violet-600 text-white rounded-xl font-semibold hover:bg-violet-700 transition-colors shadow-lg shadow-violet-200"
                 >
-                  Submit Request
+                  {requestSaving ? 'Submitting...' : 'Submit Request'}
                 </button>
               </div>
             </form>
@@ -786,13 +809,14 @@ const ParentDashboard = () => {
 
       {/* Visit Request Modal */}
       {showVisitModal && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
               <h2 className="text-xl font-bold text-slate-800">Request Visit</h2>
               <button onClick={() => setShowVisitModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
             </div>
             <form onSubmit={handleVisitSubmit} className="p-6 space-y-4">
+              {requestError && <p className="alert alert-danger" role="alert">{requestError}</p>}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-2">Visit Type</label>
                 <select
@@ -870,9 +894,10 @@ const ParentDashboard = () => {
                 </button>
                 <button
                   type="submit"
+                  disabled={requestSaving}
                   className="flex-1 px-6 py-3 bg-violet-600 text-white rounded-xl font-semibold hover:bg-violet-700 transition-colors shadow-lg shadow-violet-200"
                 >
-                  Submit Request
+                  {requestSaving ? 'Submitting...' : 'Submit Request'}
                 </button>
               </div>
             </form>
@@ -882,8 +907,8 @@ const ParentDashboard = () => {
 
       {/* QR Code Modal */}
       {showQRModal && selectedQR && (
-        <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6">
+        <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-md p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-bold text-slate-800">
                 {selectedQR.title || (selectedQR.type === 'leave' ? 'Leave Pass' : 'Visit Pass')}

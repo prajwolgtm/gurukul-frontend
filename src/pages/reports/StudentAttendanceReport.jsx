@@ -131,7 +131,7 @@ const StudentAttendanceReport = () => {
       <Card>
         <Card.Header>Monthly Attendance (sessions x status)</Card.Header>
         <Card.Body className="table-responsive">
-          <Table bordered hover size="sm">
+          <Table responsive bordered hover size="sm">
             <thead>
               <tr>
                 <th style={{ minWidth: 160 }}>Session</th>

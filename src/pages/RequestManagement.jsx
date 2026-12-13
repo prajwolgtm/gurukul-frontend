@@ -284,7 +284,7 @@ const RequestManagement = () => {
               <span>Leave Requests ({leaveRequests.length})</span>
             </Card.Header>
             <Card.Body>
-              <Table striped hover responsive>
+              <Table striped hover responsive className="mobile-record-table">
                 <thead>
                   <tr>
                     <th>Request ID</th>
@@ -301,16 +301,16 @@ const RequestManagement = () => {
                 <tbody>
                   {leaveRequests.map(request => (
                     <tr key={request._id || request.id}>
-                      <td>
+                      <td data-label="Request ID">
                         <Badge bg="primary">{request.requestId}</Badge>
                       </td>
-                      <td>{request.student?.name || request.studentName || 'N/A'}</td>
-                      <td>{request.leaveType}</td>
-                      <td>
+                      <td data-label="Student" data-primary="true">{request.student?.name || request.studentName || 'N/A'}</td>
+                      <td data-label="Leave type">{request.leaveType}</td>
+                      <td data-label="Dates">
                         {request.startDate ? (typeof request.startDate === 'string' ? new Date(request.startDate).toLocaleDateString() : request.startDate) : 'N/A'} to {request.endDate ? (typeof request.endDate === 'string' ? new Date(request.endDate).toLocaleDateString() : request.endDate) : 'N/A'}
                       </td>
-                      <td>{request.reason}</td>
-                      <td>
+                      <td data-label="Reason">{request.reason}</td>
+                      <td data-label="Status">
                         <Badge bg={
                           request.status === 'approved' ? 'success' : 
                           request.status === 'rejected' ? 'danger' : 'warning'
@@ -318,7 +318,7 @@ const RequestManagement = () => {
                           {request.status}
                         </Badge>
                       </td>
-                      <td>
+                      <td data-label="Gate flow">
                         <div className="small">
                           <div>{request.qrPass?.gateStatus?.replaceAll('_', ' ') || 'Not started'}</div>
                           {request.qrPass?.expectedDropAt && (
@@ -329,8 +329,8 @@ const RequestManagement = () => {
                           )}
                         </div>
                       </td>
-                      <td>{request.requestedBy?.fullName || 'N/A'}{request.onBehalfOfParent && <div className="small text-muted">On behalf of parent</div>}</td>
-                      <td>
+                      <td data-label="Requested by">{request.requestedBy?.fullName || 'N/A'}{request.onBehalfOfParent && <div className="small text-muted">On behalf of parent</div>}</td>
+                      <td data-label="Actions">
                         {canCreateForParent && request.status === 'approved' && (() => {
                           const pass = request.qrPass;
                           if (!pass || pass.childReturnTime) return null;
@@ -409,7 +409,7 @@ const RequestManagement = () => {
               <span>Visit Requests ({visitRequests.length})</span>
             </Card.Header>
             <Card.Body>
-              <Table striped hover responsive>
+              <Table striped hover responsive className="mobile-record-table">
                 <thead>
                   <tr>
                     <th>Request ID</th>
@@ -425,17 +425,17 @@ const RequestManagement = () => {
                 <tbody>
                   {visitRequests.map(request => (
                     <tr key={request._id || request.id}>
-                      <td>
+                      <td data-label="Request ID">
                         <Badge bg="success">{request.requestId}</Badge>
                       </td>
-                      <td>{request.student?.name || request.studentName || 'N/A'}</td>
-                      <td>{request.visitType}</td>
-                      <td>
+                      <td data-label="Student" data-primary="true">{request.student?.name || request.studentName || 'N/A'}</td>
+                      <td data-label="Visit type">{request.visitType}</td>
+                      <td data-label="Date & time">
                         {request.preferredDate ? (typeof request.preferredDate === 'string' ? new Date(request.preferredDate).toLocaleDateString() : request.preferredDate) : 'N/A'} at {request.preferredStartTime || request.preferredTime || 'N/A'} - {request.preferredEndTime || 'N/A'}
                       </td>
-                      <td>{request.purpose}</td>
-                      <td>{request.personToMeet?.fullName || request.personToMeet || 'N/A'}</td>
-                      <td>
+                      <td data-label="Purpose">{request.purpose}</td>
+                      <td data-label="Person to meet">{request.personToMeet?.fullName || request.personToMeet || 'N/A'}</td>
+                      <td data-label="Status">
                         <Badge bg={
                           request.status === 'approved' ? 'success' : 
                           request.status === 'rejected' ? 'danger' : 'warning'
@@ -443,7 +443,7 @@ const RequestManagement = () => {
                           {request.status}
                         </Badge>
                       </td>
-                      <td>
+                      <td data-label="Actions">
                         {canReviewRequests && request.status === 'pending' && (
                           <div className="btn-group btn-group-sm">
                             <Button 
@@ -509,7 +509,7 @@ const RequestManagement = () => {
           <div className="text-muted">{displayPass?.requestId}</div>
           {displayPass && <img src={displayPass.qrCode} alt={displayPass.title} style={{ width: 300, maxWidth: '100%', height: 'auto' }} />}
         </Modal.Body>
-        <Modal.Footer><Button variant="outline-secondary" onClick={() => setDisplayPass(null)}>Close</Button><Button as="a" href={displayPass?.qrCode} download={`${displayPass?.requestId}-${displayPass?.title}.png`}>Download QR</Button></Modal.Footer>
+        <Modal.Footer><Button variant="outline-secondary" onClick={() => setDisplayPass(null)}>Close</Button><a className="btn btn-primary" href={displayPass?.qrCode} download={`${displayPass?.requestId}-${displayPass?.title}.png`}>Download QR</a></Modal.Footer>
       </Modal>
 
       {/* Leave Request Modal */}

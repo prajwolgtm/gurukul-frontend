@@ -450,7 +450,7 @@ const DepartmentManagement = () => {
                   <p className="text-muted">No departments found. Create your first department to get started.</p>
                 </div>
               ) : (
-                <Table striped hover responsive>
+                <Table striped hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
                       <th>Code</th>
@@ -465,19 +465,19 @@ const DepartmentManagement = () => {
                   <tbody>
                     {departments.map(dept => (
                       <tr key={dept._id || dept.id}>
-                        <td><Badge bg="primary">{dept.code}</Badge></td>
-                        <td><strong>{dept.name}</strong></td>
-                        <td>{dept.description || <span className="text-muted">-</span>}</td>
-                        <td>
+                        <td data-label="Code"><Badge bg="primary">{dept.code}</Badge></td>
+                        <td data-label="Veda" data-primary="true"><strong>{dept.name}</strong></td>
+                        <td data-label="Description">{dept.description || <span className="text-muted">-</span>}</td>
+                        <td data-label="HOD">
                           {dept.hod ? (
                             <span>{dept.hod.fullName || dept.hod}</span>
                           ) : (
                             <span className="text-muted">Not assigned</span>
                           )}
                         </td>
-                        <td><Badge bg="info">{dept.totalStudents || 0}</Badge></td>
-                        <td><Badge bg="secondary">{dept.totalBatches || 0}</Badge></td>
-                        <td>
+                        <td data-label="Students"><Badge bg="info">{dept.totalStudents || 0}</Badge></td>
+                        <td data-label="Batches"><Badge bg="secondary">{dept.totalBatches || 0}</Badge></td>
+                        <td data-label="Actions">
                           {canManageDepartments && (
                             <div className="btn-group btn-group-sm">
                               <Button 
@@ -526,7 +526,7 @@ const DepartmentManagement = () => {
                   <p className="text-muted">No sub-departments found. Create your first sub-department to get started.</p>
                 </div>
               ) : (
-                <Table striped hover responsive>
+                <Table striped hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
                       <th>Code</th>
@@ -541,9 +541,9 @@ const DepartmentManagement = () => {
                   <tbody>
                     {subDepartments.map(subDept => (
                       <tr key={subDept._id || subDept.id}>
-                        <td><Badge bg="success">{subDept.code}</Badge></td>
-                        <td><strong>{subDept.name}</strong></td>
-                        <td>
+                        <td data-label="Code"><Badge bg="success">{subDept.code}</Badge></td>
+                        <td data-label="Shakha" data-primary="true"><strong>{subDept.name}</strong></td>
+                        <td data-label="Veda">
                           {subDept.department ? (
                             <Badge bg="primary">
                               {subDept.department.name || subDept.department} ({subDept.department.code || ''})
@@ -552,16 +552,16 @@ const DepartmentManagement = () => {
                             <span className="text-muted">-</span>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Coordinator">
                           {subDept.coordinator ? (
                             <span>{subDept.coordinator.fullName || subDept.coordinator}</span>
                           ) : (
                             <span className="text-muted">Not assigned</span>
                           )}
                         </td>
-                        <td><Badge bg="info">{subDept.totalStudents || 0}</Badge></td>
-                        <td><Badge bg="secondary">{subDept.totalBatches || 0}</Badge></td>
-                        <td>
+                        <td data-label="Students"><Badge bg="info">{subDept.totalStudents || 0}</Badge></td>
+                        <td data-label="Batches"><Badge bg="secondary">{subDept.totalBatches || 0}</Badge></td>
+                        <td data-label="Actions">
                           {canManageSubDepartments && (
                             <div className="btn-group btn-group-sm">
                               <Button 
@@ -604,7 +604,7 @@ const DepartmentManagement = () => {
                   <p className="text-muted">No batches found. Create your first batch to get started.</p>
                 </div>
               ) : (
-                <Table striped hover responsive>
+                <Table striped hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
                       <th>Code</th>
@@ -621,9 +621,9 @@ const DepartmentManagement = () => {
                   <tbody>
                     {batches.map(batch => (
                       <tr key={batch._id || batch.id}>
-                        <td><Badge bg="warning">{batch.code}</Badge></td>
-                        <td><strong>{batch.name}</strong></td>
-                        <td>
+                        <td data-label="Code"><Badge bg="warning">{batch.code}</Badge></td>
+                        <td data-label="Batch" data-primary="true"><strong>{batch.name}</strong></td>
+                        <td data-label="Veda">
                           {batch.department ? (
                             <Badge bg="primary">
                               {batch.department.name || batch.department} ({batch.department.code || ''})
@@ -632,7 +632,7 @@ const DepartmentManagement = () => {
                             <span className="text-muted">-</span>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Shakha">
                           {batch.subDepartment ? (
                             <Badge bg="success">
                               {batch.subDepartment.name || batch.subDepartment} ({batch.subDepartment.code || ''})
@@ -641,21 +641,21 @@ const DepartmentManagement = () => {
                             <span className="text-muted">-</span>
                           )}
                         </td>
-                        <td>{batch.academicYear}</td>
-                        <td><Badge bg="info">{batch.standard || 'N/A'}</Badge></td>
-                        <td>
+                        <td data-label="Academic year">{batch.academicYear}</td>
+                        <td data-label="Standard"><Badge bg="info">{batch.standard || 'N/A'}</Badge></td>
+                        <td data-label="Students">
                           <Badge bg="info">
                             {batch.currentStudentCount || 0} {batch.maxStudents ? `/ ${batch.maxStudents}` : '(Unlimited)'}
                           </Badge>
                         </td>
-                        <td>
+                        <td data-label="Class teacher">
                           {batch.classTeacher ? (
                             <span>{batch.classTeacher.fullName || batch.classTeacher}</span>
                           ) : (
                             <span className="text-muted">Not assigned</span>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Actions">
                           {canManageBatches && (
                             <div className="btn-group btn-group-sm">
                               <Button 

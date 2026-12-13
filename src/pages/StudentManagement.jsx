@@ -1,3 +1,4 @@
+import TouchMultiSelect from '../components/TouchMultiSelect';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -71,6 +72,7 @@ const StudentManagement = () => {
   });
 
   // Filter states
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     department: '',
@@ -560,6 +562,8 @@ const StudentManagement = () => {
     setFilters(prev => ({ ...prev, page }));
   };
 
+  const activeFilterCount = [filters.department, filters.subDepartment, filters.batch, filters.status !== 'active', showLeftout].filter(Boolean).length;
+
   return (
     <Container fluid className="py-4 student-management-page">
       <Row>
@@ -608,8 +612,8 @@ const StudentManagement = () => {
               <h6 className="mb-0">Filters & Search</h6>
             </Card.Header>
             <Card.Body>
-              <Row className="filter-grid g-3 align-items-end">
-                <Col xs={12} md={6} xl={3}>
+              <Row className="filter-grid workspace-filter-grid g-3 align-items-end" data-expanded={showMobileFilters} id="workspace-filters">
+                <Col xs={12} md={6} xl={3} className="workspace-filter-search">
                   <Form.Group>
                     <Form.Label>Search</Form.Label>
                     <Form.Control
@@ -621,6 +625,12 @@ const StudentManagement = () => {
                       onChange={handleFilterChange}
                     />
                   </Form.Group>
+                </Col>
+                <Col xs={12} className="workspace-filter-toggle">
+                  <Button variant="outline-secondary" size="sm" aria-expanded={showMobileFilters} aria-controls="workspace-filters"
+                    onClick={() => setShowMobileFilters(value => !value)}>
+                    {showMobileFilters ? 'Hide filters' : 'Filters'}{activeFilterCount > 0 && ` (${activeFilterCount})`}
+                  </Button>
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
@@ -759,7 +769,20 @@ const StudentManagement = () => {
                 </div>
               ) : (
                 <div className="student-table-scroll">
-                  <Table hover className="mb-0 student-data-table">
+                  <div className="mobile-record-sort">
+                    <Form.Label htmlFor="mobile-student-sort" className="mb-0">Sort by</Form.Label>
+                    <Form.Select id="mobile-student-sort" value={sortConfig.key}
+                      onChange={event => handleSort(event.target.value)}>
+                      <option value="admissionNo">Admission No</option><option value="fullName">Student Name</option>
+                      <option value="fatherName">Father's Name</option><option value="department">Department</option>
+                      <option value="status">Status</option>
+                    </Form.Select>
+                    <Button variant="outline-secondary" size="sm" onClick={() => handleSort(sortConfig.key)}
+                      aria-label={sortConfig.direction === 'asc' ? 'Ascending order; change to descending' : 'Descending order; change to ascending'}>
+                      {sortConfig.direction === 'asc' ? '\u2191' : '\u2193'}
+                    </Button>
+                  </div>
+                  <Table hover className="mb-0 student-data-table mobile-record-table">
                     <thead>
                       <tr>
                         <th 
@@ -826,10 +849,10 @@ const StudentManagement = () => {
                     <tbody>
                       {students.map(student => (
                         <tr key={student._id}>
-                          <td>
+                          <td data-label="Admission No">
                             <strong>{student.admissionNo}</strong>
                           </td>
-                          <td>
+                          <td data-label="Student" data-primary="true">
                             <div>
                               <strong>{student.fullName}</strong>
                               <br />
@@ -839,13 +862,13 @@ const StudentManagement = () => {
                               </small>
                             </div>
                           </td>
-                          <td>{student.fatherName}</td>
-                          <td>
+                          <td data-label="Father">{student.fatherName}</td>
+                          <td data-label="Department">
                             <Badge className="student-pill student-pill-department">
                               {student.department?.name || 'N/A'}
                             </Badge>
                           </td>
-                          <td>
+                          <td data-label="Standard">
                             {student.currentStandard ? (
                               <Badge className="student-pill student-pill-standard">
                                 {student.currentStandard}
@@ -854,7 +877,7 @@ const StudentManagement = () => {
                               <span className="text-muted">N/A</span>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Shakhas">
                             {student.subDepartments?.length > 0 ? (
                               student.subDepartments.map(sd => (
                                 <Badge key={sd._id} className="student-pill student-pill-subdept">
@@ -865,7 +888,7 @@ const StudentManagement = () => {
                               <span className="text-muted">None</span>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Batches">
                             {student.batches?.length > 0 ? (
                               student.batches.map(batch => (
                                 <Badge key={batch._id} className="student-pill student-pill-batch">
@@ -876,7 +899,7 @@ const StudentManagement = () => {
                               <span className="text-muted">None</span>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Status">
                             <Badge
                               className={`student-status-pill student-status-${String(student.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}`}
                               bg={
@@ -892,7 +915,7 @@ const StudentManagement = () => {
                               {student.status}
                             </Badge>
                           </td>
-                          <td className="student-actions-cell">
+                          <td data-label="Actions" className="student-actions-cell">
                             <div className="student-row-actions">
                               <Button
                                 variant="outline-secondary"
@@ -1225,46 +1248,26 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Sub-Departments (Multiple allowed)</Form.Label>
-                      <Form.Select
-                        multiple
-                        name="subDepartments"
-                        value={formData.subDepartments}
-                        onChange={handleFormChange}
-                        disabled={!formData.department}
-                        size={4}
-                      >
+                      <TouchMultiSelect label="Shakhas" value={formData.subDepartments} disabled={!formData.department}
+                        onChange={selected => setFormData(previous => ({ ...previous, subDepartments: selected }))}>
                         {subDepartments.map(subDept => (
                           <option key={subDept._id} value={subDept._id}>
                             {subDept.name} ({subDept.code})
                           </option>
                         ))}
-                      </Form.Select>
-                      <Form.Text className="text-muted">
-                        Hold Ctrl/Cmd to select multiple sub-departments
-                      </Form.Text>
+                      </TouchMultiSelect>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Batches (Multiple allowed)</Form.Label>
-                      <Form.Select
-                        multiple
-                        name="batches"
-                        value={formData.batches}
-                        onChange={handleFormChange}
-                        disabled={!formData.department}
-                        size={4}
-                      >
+                      <TouchMultiSelect label="Batches" value={formData.batches} disabled={!formData.department}
+                        onChange={selected => setFormData(previous => ({ ...previous, batches: selected }))}>
                         {batches.map(batch => (
                           <option key={batch._id} value={batch._id}>
                             {batch.name} ({batch.code}) - {batch.academicYear}
                           </option>
                         ))}
-                      </Form.Select>
-                      <Form.Text className="text-muted">
-                        Hold Ctrl/Cmd to select multiple batches
-                      </Form.Text>
+                      </TouchMultiSelect>
                     </Form.Group>
                   </Col>
                   <Col md={4}>

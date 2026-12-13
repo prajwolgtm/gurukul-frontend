@@ -1,3 +1,4 @@
+import TouchMultiSelect from '../components/TouchMultiSelect';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
@@ -52,6 +53,7 @@ const TeacherManagement = () => {
   });
 
   // Filter states
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     department: '',
@@ -222,10 +224,7 @@ const TeacherManagement = () => {
     }
   };
 
-  const handleAssignmentChange = (e) => {
-    const { name, value } = e.target;
-    const selectedOptions = Array.from(e.target.selectedOptions, option => option.value);
-    
+  const handleAssignmentChange = (name, selectedOptions) => {
     setAssignmentData(prev => ({
       ...prev,
       [name]: selectedOptions
@@ -469,6 +468,8 @@ const TeacherManagement = () => {
     setFilters(prev => ({ ...prev, page }));
   };
 
+  const activeFilterCount = [filters.department, filters.status, filters.isVerified].filter(Boolean).length;
+
   return (
     <Container fluid className="py-4">
       <Row>
@@ -508,8 +509,8 @@ const TeacherManagement = () => {
               <h6 className="mb-0">Filters & Search</h6>
             </Card.Header>
             <Card.Body>
-              <Row className="filter-grid g-3 align-items-end">
-                <Col xs={12} md={6} xl={3}>
+              <Row className="filter-grid workspace-filter-grid g-3 align-items-end" data-expanded={showMobileFilters} id="workspace-filters">
+                <Col xs={12} md={6} xl={3} className="workspace-filter-search">
                   <Form.Group>
                     <Form.Label>Search</Form.Label>
                     <Form.Control
@@ -520,6 +521,12 @@ const TeacherManagement = () => {
                       onChange={handleFilterChange}
                     />
                   </Form.Group>
+                </Col>
+                <Col xs={12} className="workspace-filter-toggle">
+                  <Button variant="outline-secondary" size="sm" aria-expanded={showMobileFilters} aria-controls="workspace-filters"
+                    onClick={() => setShowMobileFilters(value => !value)}>
+                    {showMobileFilters ? 'Hide filters' : 'Filters'}{activeFilterCount > 0 && ` (${activeFilterCount})`}
+                  </Button>
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
@@ -605,7 +612,7 @@ const TeacherManagement = () => {
                 </div>
               ) : (
                 <div className="table-responsive">
-                  <Table striped hover className="mb-0">
+                  <Table striped hover className="mb-0 mobile-record-table">
                     <thead className="table-dark">
                       <tr>
                         <th>Employee ID</th>
@@ -621,15 +628,15 @@ const TeacherManagement = () => {
                     <tbody>
                       {teachers.map(teacher => (
                         <tr key={teacher._id}>
-                          <td>
+                          <td data-label="Employee ID">
                             <strong>{teacher.employeeId}</strong>
                           </td>
-                          <td>
+                          <td data-label="Role">
                             <Badge bg={teacher.user?.role === ROLES.TEACHER ? 'secondary' : 'primary'}>
                               {teacher.user?.role || ROLES.TEACHER}
                             </Badge>
                           </td>
-                          <td>
+                          <td data-label="Teacher" data-primary="true">
                             <div>
                               <strong>{teacher.user?.fullName}</strong>
                               <br />
@@ -639,7 +646,7 @@ const TeacherManagement = () => {
                               </small>
                             </div>
                           </td>
-                          <td>
+                          <td data-label="Qualification">
                             <div>
                               {teacher.qualification && (
                                 <div>{teacher.qualification}</div>
@@ -652,7 +659,7 @@ const TeacherManagement = () => {
                               )}
                             </div>
                           </td>
-                          <td>
+                          <td data-label="Departments">
                             {teacher.departments?.length > 0 ? (
                               teacher.departments.map(dept => (
                                 <Badge key={dept._id} bg="primary" className="me-1">
@@ -681,7 +688,7 @@ const TeacherManagement = () => {
                               </div>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Verification">
                             {canVerify ? (
                               <Form.Select
                                 size="sm"
@@ -707,7 +714,7 @@ const TeacherManagement = () => {
                               </small>
                             )}
                           </td>
-                          <td>
+                          <td data-label="Status">
                             {canManage ? (
                               <Form.Select
                                 size="sm"
@@ -726,7 +733,7 @@ const TeacherManagement = () => {
                             )}
                           </td>
                           {canManage && (
-                            <td>
+                            <td data-label="Actions">
                               <div className="d-flex gap-1 flex-wrap">
                                 <Button
                                   variant="outline-primary"
@@ -1332,67 +1339,38 @@ const TeacherManagement = () => {
             <Row>
               <Col md={12}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Departments (Multiple allowed)</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="departments"
-                    value={assignmentData.departments}
-                    onChange={handleAssignmentChange}
-                    size={4}
-                  >
+                  <TouchMultiSelect label="Departments" value={assignmentData.departments}
+                    onChange={selected => handleAssignmentChange('departments', selected)}>
                     {departments.map(dept => (
                       <option key={dept._id} value={dept._id}>
                         {dept.name} ({dept.code})
                       </option>
                     ))}
-                  </Form.Select>
-                  <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple departments
-                  </Form.Text>
+                  </TouchMultiSelect>
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Sub-Departments (Multiple allowed)</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="subDepartments"
-                    value={assignmentData.subDepartments}
-                    onChange={handleAssignmentChange}
-                    disabled={assignmentData.departments.length === 0}
-                    size={4}
-                  >
+                  <TouchMultiSelect label="Shakhas" value={assignmentData.subDepartments} disabled={assignmentData.departments.length === 0}
+                    onChange={selected => handleAssignmentChange('subDepartments', selected)}>
                     {subDepartments.map(subDept => (
                       <option key={subDept._id} value={subDept._id}>
                         {subDept.name} ({subDept.code})
                       </option>
                     ))}
-                  </Form.Select>
-                  <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple sub-departments
-                  </Form.Text>
+                  </TouchMultiSelect>
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Batches (Multiple allowed)</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="batches"
-                    value={assignmentData.batches}
-                    onChange={handleAssignmentChange}
-                    disabled={assignmentData.departments.length === 0}
-                    size={4}
-                  >
+                  <TouchMultiSelect label="Batches" value={assignmentData.batches} disabled={assignmentData.departments.length === 0}
+                    onChange={selected => handleAssignmentChange('batches', selected)}>
                     {batches.map(batch => (
                       <option key={batch._id} value={batch._id}>
                         {batch.name} ({batch.code}) - {batch.academicYear}
                       </option>
                     ))}
-                  </Form.Select>
-                  <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple batches
-                  </Form.Text>
+                  </TouchMultiSelect>
                 </Form.Group>
               </Col>
             </Row>

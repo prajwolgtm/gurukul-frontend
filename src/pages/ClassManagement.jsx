@@ -1,3 +1,4 @@
+import TouchMultiSelect from '../components/TouchMultiSelect';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal, Badge,
@@ -863,7 +864,7 @@ const ClassManagement = () => {
           <p className="text-muted">Manage classes, assignments, and schedules</p>
         </Col>
         <Col xs="auto">
-          <div className="d-flex gap-2">
+            <div className="d-flex flex-wrap gap-2">
             {/* View Subjects - Available to all users who can manage classes */}
             {canManage && (
               <Button 
@@ -990,7 +991,7 @@ const ClassManagement = () => {
                   <p>No classes found</p>
                 </div>
               ) : (
-                <Table responsive hover>
+                <Table responsive hover className="mobile-record-table">
                   <thead>
                     <tr>
                       <th>Class Name</th>
@@ -1005,14 +1006,14 @@ const ClassManagement = () => {
                   <tbody>
                     {classes.map((classItem) => (
                       <tr key={classItem._id}>
-                        <td>
+                        <td data-label="Class" data-primary="true">
                           <strong>{classItem.className}</strong>
                           {classItem.description && (
                             <div className="text-muted small">{classItem.description}</div>
                           )}
                         </td>
-                        <td>{classItem.subject}</td>
-                        <td>
+                        <td data-label="Subject">{classItem.subject}</td>
+                        <td data-label="Teacher">
                           {classItem.classTeacher?.personalInfo?.fullName || classItem.classTeacher?.fullName || 'Not assigned'}
                           {classItem.additionalTeachers?.length > 0 && (
                             <div className="text-muted small">
@@ -1020,10 +1021,10 @@ const ClassManagement = () => {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td data-label="Students">
                           <Badge bg="info">{classItem.students?.length || 0} students</Badge>
                         </td>
-                        <td>
+                        <td data-label="Schedule">
                           {classItem.schedule?.dayOfWeek?.length > 0 || classItem.schedule?.days?.length > 0 ? (
                             <div>
                               <div>{(classItem.schedule.dayOfWeek || classItem.schedule.days || []).join(', ')}</div>
@@ -1035,9 +1036,9 @@ const ClassManagement = () => {
                             <span className="text-muted">Not scheduled</span>
                           )}
                         </td>
-                        <td>{getStatusBadge(classItem.status)}</td>
-                        <td>
-                          <Dropdown>
+                        <td data-label="Status">{getStatusBadge(classItem.status)}</td>
+                        <td data-label="Actions">
+                          <Dropdown className="class-record-actions">
                             <Dropdown.Toggle variant="outline-secondary" size="sm">
                               Actions
                             </Dropdown.Toggle>
@@ -1561,25 +1562,14 @@ const ClassManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Sub-Departments *</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="targetSubDepartments"
-                    value={classForm.targetSubDepartments}
-                    onChange={handleClassFormChange}
-                    disabled={!classForm.targetDepartment}
-                    size={4}
-                    required
-                  >
+                  <TouchMultiSelect label="Shakhas *" value={classForm.targetSubDepartments} disabled={!classForm.targetDepartment}
+                    onChange={selected => setClassForm(previous => ({ ...previous, targetSubDepartments: selected }))}>
                     {subDepartments.map(subDept => (
                       <option key={subDept._id} value={subDept._id}>
                         {subDept.name} ({subDept.code})
                   </option>
                 ))}
-              </Form.Select>
-              <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple sub-departments
-              </Form.Text>
+                  </TouchMultiSelect>
             </Form.Group>
               </>
             )}
@@ -1603,25 +1593,14 @@ const ClassManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Batches *</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="targetBatches"
-                    value={classForm.targetBatches}
-                    onChange={handleClassFormChange}
-                    disabled={!classForm.targetDepartment}
-                    size={4}
-                    required
-                  >
+                  <TouchMultiSelect label="Batches *" value={classForm.targetBatches} disabled={!classForm.targetDepartment}
+                    onChange={selected => setClassForm(previous => ({ ...previous, targetBatches: selected }))}>
                     {batches.map(batch => (
                       <option key={batch._id} value={batch._id}>
                         {batch.name} ({batch.code}) - {batch.academicYear}
                       </option>
                     ))}
-                  </Form.Select>
-                  <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple batches
-                  </Form.Text>
+                  </TouchMultiSelect>
                 </Form.Group>
               </>
             )}
@@ -1974,25 +1953,14 @@ const ClassManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Sub-Departments *</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="targetSubDepartments"
-                    value={classForm.targetSubDepartments}
-                    onChange={handleClassFormChange}
-                    disabled={!classForm.targetDepartment}
-                    size={4}
-                    required
-                  >
+                  <TouchMultiSelect label="Shakhas *" value={classForm.targetSubDepartments} disabled={!classForm.targetDepartment}
+                    onChange={selected => setClassForm(previous => ({ ...previous, targetSubDepartments: selected }))}>
                     {subDepartments.map(subDept => (
                       <option key={subDept._id} value={subDept._id}>
                         {subDept.name} ({subDept.code})
                       </option>
                     ))}
-                  </Form.Select>
-                  <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple sub-departments
-                  </Form.Text>
+                  </TouchMultiSelect>
                 </Form.Group>
               </>
             )}
@@ -2016,25 +1984,14 @@ const ClassManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Batches *</Form.Label>
-                  <Form.Select
-                    multiple
-                    name="targetBatches"
-                    value={classForm.targetBatches}
-                    onChange={handleClassFormChange}
-                    disabled={!classForm.targetDepartment}
-                    size={4}
-                    required
-                  >
+                  <TouchMultiSelect label="Batches *" value={classForm.targetBatches} disabled={!classForm.targetDepartment}
+                    onChange={selected => setClassForm(previous => ({ ...previous, targetBatches: selected }))}>
                     {batches.map(batch => (
                       <option key={batch._id} value={batch._id}>
                         {batch.name} ({batch.code}) - {batch.academicYear}
                       </option>
                     ))}
-                  </Form.Select>
-                  <Form.Text className="text-muted">
-                    Hold Ctrl/Cmd to select multiple batches
-                  </Form.Text>
+                  </TouchMultiSelect>
                 </Form.Group>
               </>
             )}
@@ -2356,8 +2313,8 @@ const ClassManagement = () => {
                       </Button>
                     </div>
                   </div>
-                  <div style={{ maxHeight: '400px', overflowY: 'auto', border: '1px solid #dee2e6', borderRadius: '4px', padding: '10px' }}>
-                    <Table striped hover size="sm">
+                  <div className="class-attendance-roster">
+                    <Table striped hover size="sm" className="mobile-record-table">
                       <thead>
                         <tr>
                           <th>Student</th>
@@ -2368,10 +2325,11 @@ const ClassManagement = () => {
                       <tbody>
                         {classStudents.map((student) => (
                           <tr key={student._id}>
-                            <td><strong>{student.fullName}</strong></td>
-                            <td>{student.admissionNo}</td>
-                            <td>
+                            <td data-primary="true"><strong>{student.fullName}</strong></td>
+                            <td data-label="Admission">{student.admissionNo}</td>
+                            <td data-label="Status">
                               <Form.Select
+                                aria-label={`Class status for ${student.fullName}`}
                                 size="sm"
                                 value={attendanceData[student._id] || 'present'}
                                 onChange={(e) => {
