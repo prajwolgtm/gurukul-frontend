@@ -143,9 +143,6 @@ const Login = () => {
               </button>
             </form>
 
-            <div className="login-test-box">
-              <p><span className="font-semibold">Admin:</span> admin@demo.com / admin123</p>
-            </div>
           </div>
         </div>
 

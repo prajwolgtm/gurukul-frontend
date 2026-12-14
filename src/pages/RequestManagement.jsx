@@ -24,6 +24,7 @@ const RequestManagement = () => {
   // Modal states
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showStaffLeaveModal, setShowStaffLeaveModal] = useState(false);
+  const [activeTab, setActiveTab] = useState('leave');
   const [displayPass, setDisplayPass] = useState(null);
   const [notice, setNotice] = useState('');
   const [showVisitModal, setShowVisitModal] = useState(false);
@@ -245,7 +246,10 @@ const RequestManagement = () => {
           <p className="text-muted">Manage leave and visit requests</p>
         </Col>
         {canCreateForParent && (
-          <Col xs={12} md="auto"><Button onClick={() => setShowStaffLeaveModal(true)}>Request Leave for Parent</Button></Col>
+          <Col xs={12} md="auto" className="d-flex flex-wrap gap-2">
+            <Button onClick={() => setShowStaffLeaveModal('leave')}>Request Leave for Parent</Button>
+            <Button variant="outline-primary" onClick={() => setShowStaffLeaveModal('visit')}>Request Visit for Parent</Button>
+          </Col>
         )}
         {isParent && (
           <Col xs="auto">
@@ -277,7 +281,7 @@ const RequestManagement = () => {
         </Col>
       </Row>
 
-      <Tabs defaultActiveKey="leave" className="mb-4">
+      <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
         <Tab eventKey="leave" title="Leave Requests">
           <Card>
             <Card.Header>
@@ -444,6 +448,11 @@ const RequestManagement = () => {
                         </Badge>
                       </td>
                       <td data-label="Actions">
+                        {canCreateForParent && request.status === 'approved' && request.qrPass?.qrCode && (
+                          <Button variant="outline-primary" size="sm" onClick={() => setDisplayPass({
+                            ...request.qrPass, title: 'Visit QR', requestId: request.requestId, student: request.student?.name
+                          })}>Visit QR</Button>
+                        )}
                         {canReviewRequests && request.status === 'pending' && (
                           <div className="btn-group btn-group-sm">
                             <Button 
@@ -497,9 +506,10 @@ const RequestManagement = () => {
         </Tab>
       </Tabs>
 
-      {showStaffLeaveModal && <StaffLeaveModal onClose={() => setShowStaffLeaveModal(false)} onCreated={() => {
+      {showStaffLeaveModal && <StaffLeaveModal visit={showStaffLeaveModal === 'visit'} onClose={() => setShowStaffLeaveModal(false)} onCreated={() => {
+        setActiveTab(showStaffLeaveModal);
+        setNotice(showStaffLeaveModal === 'visit' ? 'Visit submitted. Approve it to generate the visit QR.' : 'Leave request submitted. Approve the request to generate the parent entry QR.');
         setShowStaffLeaveModal(false);
-        setNotice('Leave request submitted. Approve the request to generate the parent entry QR.');
         loadRequests();
       }} />}
       <Modal show={!!displayPass} onHide={() => setDisplayPass(null)} centered scrollable>

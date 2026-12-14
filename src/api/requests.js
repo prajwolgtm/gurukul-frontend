@@ -1,5 +1,10 @@
 import api from './client';
 
+export const createStaffVisitRequest = async (payload) => {
+  const { data } = await api.post('/requests/visit/on-behalf', payload);
+  return data;
+};
+
 export const findLeaveStudents = async (search = '') => {
   const { data } = await api.get('/requests/leave/on-behalf/students', { params: { search } });
   return data;
