@@ -20,8 +20,8 @@ export const examsAPI = {
     return response.data;
   },
 
-  deleteSubject: async (id) => {
-    const response = await api.delete(`/exam-management/subjects/${id}`);
+  deleteSubject: async (id, permanent = false) => {
+    const response = await api.delete(`/exam-management/subjects/${id}`, { params: { permanent } });
     return response.data;
   },
 

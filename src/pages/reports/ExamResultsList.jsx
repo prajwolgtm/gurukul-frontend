@@ -369,7 +369,7 @@ const ExamResultsList = () => {
                               {r.marks.subjectMarks && r.marks.subjectMarks.length > 0 ? (
                                 <div className="small">
                                   {r.marks.subjectMarks.map((sm, i) => (
-                                    <div key={i}>
+                                    <div key={i} className={sm.status === 'Fail' ? 'bg-danger rounded px-1' : ''}>
                                       <strong>{sm.name || sm.subjectName || sm.subject?.name || sm.subject || 'Subject'}</strong>{' '}
                                       {sm.status === 'Absent' ? 'AB' : sm.marksObtained ?? '-'}/{sm.maxMarks ?? '-'}{' '}
                                       ({sm.status || 'Recorded'})
@@ -384,7 +384,7 @@ const ExamResultsList = () => {
                             <td>{r.marks.obtained ?? '-'}/{r.marks.total}</td>
                             <td>{r.marks.percentage == null ? '-' : `${r.marks.percentage.toFixed(2)}%`}</td>
                             <td>{r.result.grade || '-'}</td>
-                            <td>{r.result.status}</td>
+                            <td className={r.result.status === 'Fail' ? 'bg-danger fw-bold' : ''}>{r.result.status}</td>
                             <td className="print-hide">
                               <Button 
                                 size="sm" 

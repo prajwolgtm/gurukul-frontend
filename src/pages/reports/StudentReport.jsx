@@ -147,7 +147,7 @@ const StudentReport = () => {
                   <td>{r.marks.obtained}/{r.marks.total}</td>
                   <td>{Math.round(r.marks.percentage)}%</td>
                   <td>{r.grade || '-'}</td>
-                  <td>{r.status}</td>
+                  <td className={r.status === 'Fail' ? 'bg-danger fw-bold' : ''}>{r.status}</td>
                 </tr>
               ))}
             </tbody>

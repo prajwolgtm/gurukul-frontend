@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Html5Qrcode } from 'html5-qrcode';
 import api from '../api/client';
+import GateHistory from '../components/GateHistory';
 
 const isSecureCameraContext = () => {
   if (typeof window === 'undefined') return true;
@@ -421,6 +422,7 @@ const SecurityQRScanner = () => {
           <h1 className="text-3xl font-bold text-slate-800 mb-2">Security QR Scanner</h1>
           <p className="text-slate-600">Scan QR codes to verify leave and visit passes</p>
         </div>
+        <details className="bg-white rounded-lg p-3 mb-4"><summary className="fw-semibold">Gate records and history</summary><GateHistory /></details>
 
         {cameraNotice && !error && (
           <div className="bg-amber-50 border-l-4 border-amber-400 text-amber-800 p-4 rounded-xl mb-6">

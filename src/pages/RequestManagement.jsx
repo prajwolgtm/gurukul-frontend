@@ -12,6 +12,7 @@ import {
 } from '../api/requests';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import StaffLeaveModal from '../components/StaffLeaveModal';
+import GateHistory from '../components/GateHistory';
 
 const RequestManagement = () => {
   const { user } = useAuth();
@@ -25,6 +26,7 @@ const RequestManagement = () => {
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showStaffLeaveModal, setShowStaffLeaveModal] = useState(false);
   const [activeTab, setActiveTab] = useState('leave');
+  const [visitApproval, setVisitApproval] = useState(null);
   const [displayPass, setDisplayPass] = useState(null);
   const [notice, setNotice] = useState('');
   const [showVisitModal, setShowVisitModal] = useState(false);
@@ -435,9 +437,14 @@ const RequestManagement = () => {
                       <td data-label="Student" data-primary="true">{request.student?.name || request.studentName || 'N/A'}</td>
                       <td data-label="Visit type">{request.visitType}</td>
                       <td data-label="Date & time">
-                        {request.preferredDate ? (typeof request.preferredDate === 'string' ? new Date(request.preferredDate).toLocaleDateString() : request.preferredDate) : 'N/A'} at {request.preferredStartTime || request.preferredTime || 'N/A'} - {request.preferredEndTime || 'N/A'}
+                        {new Date(request.approvedDate || request.preferredDate).toLocaleDateString()} {!request.approvedDate && request.preferredEndDate && `- ${new Date(request.preferredEndDate).toLocaleDateString()}`} {request.approvedStartTime || request.preferredStartTime ? `at ${request.approvedStartTime || request.preferredStartTime} - ${request.approvedEndTime || request.preferredEndTime} IST` : 'Time pending'}
                       </td>
-                      <td data-label="Purpose">{request.purpose}</td>
+                      <td data-label="Purpose">{request.purpose}
+                        <div className="small">{request.meetingTargets?.join(', ').replaceAll('_',' ')}</div>
+                        <div className="small">Visitors: {request.visitors?.map(v=>v.name).join(', ') || '-'}</div>
+                        {request.wantsShortOuting && <Badge bg="warning">Short outing requested</Badge>}
+                        {request.vehicleDetails && <div className="small">{request.vehicleDetails}</div>}
+                      </td>
                       <td data-label="Person to meet">{request.personToMeet?.fullName || request.personToMeet || 'N/A'}</td>
                       <td data-label="Status">
                         <Badge bg={
@@ -458,7 +465,7 @@ const RequestManagement = () => {
                             <Button 
                               variant="outline-success" 
                               size="sm"
-                              onClick={() => handleStatusUpdate(request._id || request.id, 'approved', 'visit')}
+                              onClick={() => setVisitApproval(request)}
                             >
                               Approve
                             </Button>
@@ -505,7 +512,27 @@ const RequestManagement = () => {
           </Card>
         </Tab>
       </Tabs>
+      {canCreateForParent && <details><summary>Gate records and history</summary><GateHistory /></details>}
 
+      <Modal show={!!visitApproval} onHide={() => setVisitApproval(null)} scrollable>
+        <Modal.Header closeButton><Modal.Title>Approve Visit and Generate QR</Modal.Title></Modal.Header>
+        <Form onSubmit={async event => {
+          event.preventDefault();
+          const fields = new FormData(event.currentTarget);
+          try {
+            await reviewVisitRequest(visitApproval.id || visitApproval._id, { action: 'approve', approvedDate: fields.get('date'), approvedStartTime: fields.get('start'), approvedEndTime: fields.get('end') });
+            setVisitApproval(null); await loadRequests();
+          } catch (err) { setError(err.response?.data?.message || 'Unable to approve visit'); }
+        }}>
+          <Modal.Body>
+            {error && <Alert variant="danger">{error}</Alert>}
+            <Form.Group className="mb-3"><Form.Label>Visit date</Form.Label><Form.Control type="date" name="date" defaultValue={visitApproval?.preferredDate?.slice(0,10)} min={visitApproval?.preferredEndDate ? visitApproval.preferredDate?.slice(0,10) : undefined} max={visitApproval?.preferredEndDate?.slice(0,10)} required /></Form.Group>
+            <Form.Group className="mb-3"><Form.Label>Start time (IST)</Form.Label><Form.Control type="time" name="start" defaultValue={visitApproval?.preferredStartTime || ''} required /></Form.Group>
+            <Form.Group><Form.Label>End time (IST)</Form.Label><Form.Control type="time" name="end" defaultValue={visitApproval?.preferredEndTime || ''} required /></Form.Group>
+          </Modal.Body>
+          <Modal.Footer><Button variant="secondary" onClick={() => setVisitApproval(null)}>Cancel</Button><Button type="submit">Approve & Generate QR</Button></Modal.Footer>
+        </Form>
+      </Modal>
       {showStaffLeaveModal && <StaffLeaveModal visit={showStaffLeaveModal === 'visit'} onClose={() => setShowStaffLeaveModal(false)} onCreated={() => {
         setActiveTab(showStaffLeaveModal);
         setNotice(showStaffLeaveModal === 'visit' ? 'Visit submitted. Approve it to generate the visit QR.' : 'Leave request submitted. Approve the request to generate the parent entry QR.');

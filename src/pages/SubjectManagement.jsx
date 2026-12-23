@@ -62,8 +62,8 @@ const SubjectManagement = () => {
     finally { setSaving(false); }
   };
   const remove = async subject => {
-    if (!window.confirm(`Remove ${subject.name} from the active subject list? Historical exams and results will stay saved.`)) return;
-    try { await examsAPI.deleteSubject(subject._id); setMessage({ type: 'success', text: 'Subject removed. Historical exam data is unchanged.' }); await loadData(); }
+    if (!window.confirm(subject.isActive ? `Archive ${subject.name}?` : `Permanently delete archived subject ${subject.name}?`)) return;
+    try { await examsAPI.deleteSubject(subject._id, !subject.isActive); setMessage({ type: 'success', text: 'Subject removed. Historical exam data is unchanged.' }); await loadData(); }
     catch (error) { setMessage({ type: 'danger', text: error.response?.data?.message || 'Could not remove subject.' }); }
   };
 
@@ -76,7 +76,7 @@ const SubjectManagement = () => {
       <td data-label="Linked classes"><div className="subject-chip-list">{(subject.classes || []).slice(0, 3).map(item => <Badge key={idOf(item)} bg="light" text="dark">{item.className || item.subject}</Badge>)}{!subject.classes?.length && <span className="text-muted">Not linked</span>}</div></td>
       <td data-label="Assigned teachers"><div className="subject-teacher-list">{(subject.teachers || []).slice(0, 3).map(link => <span key={idOf(link.teacher)}>{teacherName(link.teacher)}</span>)}{!subject.teachers?.length && <span className="text-muted">Inherited from class</span>}</div></td>
       <td data-label="Status"><Badge bg={subject.isActive ? 'success' : 'secondary'}>{subject.isActive ? 'Active' : 'Archived'}</Badge></td>
-      <td data-label="Actions"><div className="subject-actions">{canEdit && <Button size="sm" variant="outline-primary" onClick={() => openEdit(subject)}>Edit</Button>}{canDelete && subject.isActive && <Button size="sm" variant="outline-danger" onClick={() => remove(subject)}>Delete</Button>}</div></td>
+      <td data-label="Actions"><div className="subject-actions">{canEdit && <Button size="sm" variant="outline-primary" onClick={() => openEdit(subject)}>Edit</Button>}{canDelete && <Button size="sm" variant="outline-danger" onClick={() => remove(subject)}>{subject.isActive ? 'Archive' : 'Delete permanently'}</Button>}</div></td>
     </tr>)}</tbody></table></div>}
     <Modal show={showForm} onHide={() => setShowForm(false)} size="lg" scrollable fullscreen="sm-down"><Form onSubmit={save}><Modal.Header closeButton><Modal.Title>{editing ? 'Edit subject' : 'Add subject'}</Modal.Title></Modal.Header><Modal.Body><div className="subject-form-grid">
       <Form.Group><Form.Label>Subject name *</Form.Label><Form.Control required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Form.Group>

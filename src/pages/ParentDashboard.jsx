@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import VisitFields, { emptyVisit } from '../components/VisitFields';
+import GateHistory from '../components/GateHistory';
+import api from '../api/client';
 import { useSearchParams } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { parentDashboardAPI } from '../api/parent-dashboard';
@@ -45,14 +48,11 @@ const ParentDashboard = () => {
     emergencyContact: { name: '', phone: '', relationship: '' }
   });
   
-  const [visitForm, setVisitForm] = useState({
-    visitType: '',
-    preferredDate: '',
-    preferredStartTime: '',
-    preferredEndTime: '',
-    purpose: '',
-    numberOfVisitors: 1
-  });
+  const [visitForm, setVisitForm] = useState(emptyVisit);
+  const [lastVisit, setLastVisit] = useState(null);
+  useEffect(() => {
+    if (showVisitModal) api.get('/requests/gate/history').then(({data}) => setLastVisit(data.lastVisit)).catch(()=>setLastVisit(null));
+  }, [showVisitModal]);
 
   const [showQRModal, setShowQRModal] = useState(false);
   const [selectedQR, setSelectedQR] = useState(null);
@@ -187,12 +187,10 @@ const ParentDashboard = () => {
     setRequestSaving(true);
     setRequestError('');
     try {
-      const response = await createVisitRequest(visitForm);
+      const response = await createVisitRequest({ ...visitForm, visitType: 'meet_student' });
       if (response.success) {
         setShowVisitModal(false);
-        setVisitForm({
-          visitType: '', preferredDate: '', preferredStartTime: '', preferredEndTime: '', purpose: '', numberOfVisitors: 1
-        });
+        setVisitForm(emptyVisit());
         loadData();
       } else {
         setRequestError(response.message || 'Failed to create visit request');
@@ -636,8 +634,8 @@ const ParentDashboard = () => {
                                 <span className="font-medium text-slate-800">{req.visitType}</span>
                                 {getStatusBadge(req.status)}
                               </div>
-                              <p className="text-sm text-slate-600 mb-1">{new Date(req.preferredDate || req.approvedDate).toLocaleDateString()}</p>
-                              <p className="text-sm text-slate-600 mb-1">{(req.approvedStartTime || req.preferredStartTime)} - {(req.approvedEndTime || req.preferredEndTime)}</p>
+                              <p className="text-sm text-slate-600 mb-1">{new Date(req.approvedDate || req.preferredDate).toLocaleDateString()}</p>
+                              <p className="text-sm text-slate-600 mb-1">{req.approvedStartTime ? `${req.approvedStartTime} - ${req.approvedEndTime} IST` : 'Time awaiting Gurukul confirmation'}</p>
                               <p className="text-sm text-slate-500 mb-3">{req.purpose}</p>
                               {req.status === 'approved' && req.qrPass?.qrData && (
                                 <button
@@ -808,6 +806,7 @@ const ParentDashboard = () => {
       )}
 
       {/* Visit Request Modal */}
+      {activeTab === 'requests' && <GateHistory />}
       {showVisitModal && (
         <div className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
           <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -817,73 +816,9 @@ const ParentDashboard = () => {
             </div>
             <form onSubmit={handleVisitSubmit} className="p-6 space-y-4">
               {requestError && <p className="alert alert-danger" role="alert">{requestError}</p>}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Visit Type</label>
-                <select
-                  value={visitForm.visitType}
-                  onChange={(e) => setVisitForm({ ...visitForm, visitType: e.target.value })}
-                  required
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base bg-white"
-                >
-                  <option value="">Select type</option>
-                  <option value="meet_student">Meet Student</option>
-                  <option value="academic_discussion">Academic Discussion</option>
-                  <option value="general_inquiry">General Inquiry</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Preferred Date</label>
-                <input
-                  type="date"
-                  value={visitForm.preferredDate}
-                  onChange={(e) => setVisitForm({ ...visitForm, preferredDate: e.target.value })}
-                  required
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base"
-                />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Preferred Start Time</label>
-                  <input
-                    type="time"
-                    value={visitForm.preferredStartTime}
-                    onChange={(e) => setVisitForm({ ...visitForm, preferredStartTime: e.target.value })}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-2">Preferred End Time</label>
-                  <input
-                    type="time"
-                    value={visitForm.preferredEndTime}
-                    onChange={(e) => setVisitForm({ ...visitForm, preferredEndTime: e.target.value })}
-                    required
-                    className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Purpose</label>
-                <textarea
-                  rows={3}
-                  value={visitForm.purpose}
-                  onChange={(e) => setVisitForm({ ...visitForm, purpose: e.target.value })}
-                  required
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Number of Visitors</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={visitForm.numberOfVisitors}
-                  onChange={(e) => setVisitForm({ ...visitForm, numberOfVisitors: parseInt(e.target.value) })}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-100 text-base"
-                />
-              </div>
+              <p className="text-sm text-slate-600">Last visit: {lastVisit ? new Date(lastVisit).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'}) : 'No recorded visit'}</p>
+              <VisitFields value={visitForm} onChange={setVisitForm} />
+              <p className="text-sm text-slate-600">Gurukul will confirm the date and time before issuing the QR.</p>
               <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-slate-200">
                 <button
                   type="button"

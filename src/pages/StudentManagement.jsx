@@ -1,4 +1,5 @@
 import TouchMultiSelect from '../components/TouchMultiSelect';
+import { downloadProfilePdf } from '../api/studentProfile';
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -583,6 +584,12 @@ const StudentManagement = () => {
                 >
                   Bulk Upload
                 </Button>
+                <Button variant="outline-primary" onClick={async event => {
+                  const button = event.currentTarget;
+                  button.disabled = true;
+                  try { await downloadProfilePdf(); } catch { setMessage({ type: 'danger', text: 'Unable to export student profiles' }); }
+                  finally { button.disabled = false; }
+                }}>Download All Profiles PDF</Button>
                 <Button 
                   variant="primary" 
                   onClick={() => { resetForm(); setShowModal(true); }}

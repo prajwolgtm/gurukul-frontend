@@ -14,7 +14,8 @@ import {
   Spinner,
   Table
 } from 'react-bootstrap';
-import studentProfileAPI from '../api/studentProfile';
+import studentProfileAPI, { downloadProfilePdf } from '../api/studentProfile';
+import GateHistory from '../components/GateHistory';
 import studentsAPI from '../api/students';
 import { useAuth } from '../store/auth';
 import { getLeaveRequests, getVisitRequests } from '../api/requests';
@@ -53,6 +54,27 @@ const StudentProfile = () => {
   const { studentId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const canManageProfile = ['Admin', 'Principal', 'Coordinator'].includes(user?.role);
+  const [photoSaving, setPhotoSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [profileActionError, setProfileActionError] = useState('');
+  const savePhoto = async file => {
+    if (!file) return;
+    setPhotoSaving(true); setProfileActionError('');
+    try {
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 480 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      const photo = canvas.toDataURL('image/jpeg', 0.8);
+      await studentProfileAPI.savePhoto(studentId, photo);
+      setProfile(previous => ({ ...previous, student: { ...previous.student, profilePhoto: photo } }));
+    } catch { setProfileActionError('Unable to save image. Choose a JPEG or PNG photo.'); }
+    finally { setPhotoSaving(false); }
+  };
 
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -381,7 +403,8 @@ const StudentProfile = () => {
 
       <section className="student-profile-hero">
         <div className="student-avatar">
-          {profile.student.fullName?.split(' ').map(part => part[0]).join('').slice(0, 2) || 'S'}
+          {profile.student.profilePhoto ? <img src={profile.student.profilePhoto} alt="Student portrait" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }} /> :
+          profile.student.fullName?.split(' ').map(part => part[0]).join('').slice(0, 2) || 'S'}
         </div>
         <div className="student-hero-main">
           <div className="student-hero-title-row">
@@ -398,10 +421,23 @@ const StudentProfile = () => {
             <span>{profile.student.academic?.department?.name || 'No Veda assigned'}</span>
             <span>{profile.student.academic?.currentStandard || profile.student.academic?.admittedToStandard || 'No standard'}</span>
             <span>Joined {formatDate(profile.student.academic?.dateOfAdmission)}</span>
+            <span>DOB {profile.student.dateOfBirth ? new Date(profile.student.dateOfBirth).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : 'Not recorded'}</span>
           </div>
+          {canManageProfile && <div className="d-flex flex-wrap gap-2 mt-3">
+            <Button as="label" variant="outline-primary" disabled={photoSaving}>
+              {photoSaving ? 'Saving...' : 'Upload / Change Photo'}
+              <input hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={photoSaving} onChange={event => { savePhoto(event.target.files?.[0]); event.target.value = ''; }} />
+            </Button>
+            <Button disabled={exporting} onClick={async () => {
+              setExporting(true); setProfileActionError('');
+              try { await downloadProfilePdf(studentId); } catch { setProfileActionError('Unable to download profile PDF'); } finally { setExporting(false); }
+            }}>{exporting ? 'Preparing PDF...' : 'Download Profile PDF'}</Button>
+          </div>}
+          {profileActionError && <Alert variant="danger" className="mt-2">{profileActionError}</Alert>}
         </div>
       </section>
 
+      {['Admin','Principal','Coordinator','Parent'].includes(user?.role) && <details className="mb-3"><summary>Gate records and history</summary><GateHistory studentId={studentId} /></details>}
       <div className="profile-stat-grid">
         <StatCard
           label="Attendance"
