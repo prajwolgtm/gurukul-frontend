@@ -1,5 +1,5 @@
 import { useLanguage as usePageLanguage } from '../i18n/language';
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, ChevronDown, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
@@ -2856,6 +2856,24 @@ const ExamManagement = () => {
               <strong>{resultSummary.average.toFixed(1)}%</strong>
             </div>
           </div>
+
+          <details key={selectedExam?._id} className="marks-exam-details mb-3">
+            <summary>
+              <FileText size={17} aria-hidden="true" />
+              {translateLabel("Instructions & remarks")}
+              <ChevronDown className="marks-exam-chevron" size={16} aria-hidden="true" />
+            </summary>
+            <dl>
+              <div>
+                <dt>{translateLabel("Instructions")}</dt>
+                <dd>{selectedExam?.instructions?.trim() || translateLabel("No instructions added.")}</dd>
+              </div>
+              <div>
+                <dt>{translateLabel("Remarks")}</dt>
+                <dd>{selectedExam?.remarks?.trim() || translateLabel("No remarks added.")}</dd>
+              </div>
+            </dl>
+          </details>
 
           <Tabs activeKey={marksTab} onSelect={key => setMarksTab(key)} className="mb-3">
             <Tab eventKey="overview" title={translateLabel("Result Overview")}>

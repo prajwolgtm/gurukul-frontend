@@ -46,7 +46,7 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   getCurrentAcademicYear.mockResolvedValue({ success: true, data: { academicYear: '2026-2027' } });
   getAcademicYearList.mockResolvedValue({ success: true, data: [{ value: '2026-2027', isCurrent: true }] });
   examsAPI.getExams.mockResolvedValue({ exams: [exam], total: 1 });
-  examsAPI.getExam.mockResolvedValue({ exam, eligibleStudents });
+  examsAPI.getExam.mockResolvedValue({ exam: { ...exam, instructions: 'Bring a pencil.', remarks: 'Check attendance before grading.' }, eligibleStudents });
   examMarksAPI.getExamMarks.mockResolvedValue({ examMarks: [] });
   examMarksAPI.bulkSaveSubjectMarks.mockResolvedValue({ success: true });
 
@@ -61,6 +61,14 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   expect(order()).toEqual(['2/2026', '12/2025', '9/2025', '110/2024']);
 
   fireEvent.change(dialog.getByRole('spinbutton', { name: 'Marks for Karan Test' }), { target: { value: '78' } });
+  const detailsToggle = dialog.getByText('Instructions & remarks');
+  const details = detailsToggle.closest('details');
+  expect(details).not.toHaveAttribute('open');
+  fireEvent.click(detailsToggle);
+  expect(details).toHaveAttribute('open');
+  expect(within(details).getByText('Bring a pencil.')).toBeVisible();
+  expect(within(details).getByText('Check attendance before grading.')).toBeVisible();
+  expect(dialog.getByRole('spinbutton', { name: 'Marks for Karan Test' })).toHaveValue(78);
   fireEvent.change(dialog.getByLabelText('Standard'), { target: { value: 'pratham 1st year' } });
   expect(order()).toEqual(['2/2026', '9/2025']);
   fireEvent.click(dialog.getByRole('button', { name: 'Student', exact: true }));
