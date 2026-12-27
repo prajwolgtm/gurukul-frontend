@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import ExamManagement from './ExamManagement';
+import examsAPI, { examMarksAPI } from '../api/exams';
+import academicAPI from '../api/academic';
+import teachersAPI from '../api/teachers';
+import { getCurrentAcademicYear, getAcademicYearList } from '../api/academicYear';
+
+jest.mock('../store/auth', () => ({
+  useAuth: () => ({ user: { _id: 'admin', role: 'Admin' } })
+}));
+jest.mock('../api/academic', () => ({
+  getDepartments: jest.fn()
+}));
+jest.mock('../api/teachers', () => ({
+  getTeachers: jest.fn()
+}));
+jest.mock('../api/students', () => ({
+  getStudents: jest.fn()
+}));
+jest.mock('../api/academicYear', () => ({
+  getCurrentAcademicYear: jest.fn(),
+  getAcademicYearList: jest.fn()
+}));
+jest.mock('../api/exams', () => ({
+  __esModule: true,
+  default: { getSubjects: jest.fn(), getExams: jest.fn(), getExam: jest.fn() },
+  examMarksAPI: { getExamMarks: jest.fn(), bulkSaveSubjectMarks: jest.fn() }
+}));
+
+test('marks entry sorts admission numbers newest first, filters by standard and preserves edits', async () => {
+  const subject = { subject: { _id: 'subject-1', name: 'Sanskrit' }, maxMarks: 100 };
+  const exam = {
+    _id: 'exam-1', name: 'Sample Exam', status: 'scheduled', examType: 'unit',
+    examDate: '2026-12-27', selectionType: 'department', subjects: [subject]
+  };
+  const eligibleStudents = [
+    { _id: 'asha', fullName: 'Asha Test', admissionNo: '9/2025', currentStandard: 'Pratham 1st Year' },
+    { _id: 'karan', fullName: 'Karan Test', admissionNo: '12/2025', currentStandard: 'Pratham 2nd Year' },
+    { _id: 'zoya', fullName: 'Zoya Test', admissionNo: '2/2026', currentStandard: 'Pratham 1st Year' },
+    { _id: 'iman', fullName: 'Iman Test', admissionNo: '110/2024' }
+  ];
+  examsAPI.getSubjects.mockResolvedValue({ subjects: [] });
+  academicAPI.getDepartments.mockResolvedValue({ departments: [] });
+  teachersAPI.getTeachers.mockResolvedValue({ teachers: [] });
+  getCurrentAcademicYear.mockResolvedValue({ success: true, data: { academicYear: '2026-2027' } });
+  getAcademicYearList.mockResolvedValue({ success: true, data: [{ value: '2026-2027', isCurrent: true }] });
+  examsAPI.getExams.mockResolvedValue({ exams: [exam], total: 1 });
+  examsAPI.getExam.mockResolvedValue({ exam, eligibleStudents });
+  examMarksAPI.getExamMarks.mockResolvedValue({ examMarks: [] });
+  examMarksAPI.bulkSaveSubjectMarks.mockResolvedValue({ success: true });
+
+  render(<MemoryRouter><ExamManagement /></MemoryRouter>);
+  fireEvent.click(await screen.findByTitle('Manage marks'));
+  const dialog = within(await screen.findByRole('dialog'));
+  const admission = dialog.getByRole('columnheader', { name: 'Admission' });
+  expect(admission).toHaveAttribute('aria-sort', 'descending');
+  const table = within(dialog.getByRole('table', { name: 'Marks Entry' }));
+  const order = () => table.getAllByRole('row').slice(1)
+    .map(row => within(row).getAllByRole('cell')[0].textContent);
+  expect(order()).toEqual(['2/2026', '12/2025', '9/2025', '110/2024']);
+
+  fireEvent.change(dialog.getByRole('spinbutton', { name: 'Marks for Karan Test' }), { target: { value: '78' } });
+  fireEvent.change(dialog.getByLabelText('Standard'), { target: { value: 'pratham 1st year' } });
+  expect(order()).toEqual(['2/2026', '9/2025']);
+  fireEvent.click(dialog.getByRole('button', { name: 'Student', exact: true }));
+  expect(order()).toEqual(['9/2025', '2/2026']);
+  fireEvent.click(dialog.getByRole('button', { name: 'Admission', exact: true }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Admission', exact: true }));
+  expect(admission).toHaveAttribute('aria-sort', 'ascending');
+  expect(order()).toEqual(['9/2025', '2/2026']);
+  fireEvent.change(dialog.getByLabelText('Search Students'), { target: { value: 'zoya' } });
+  expect(order()).toEqual(['2/2026']);
+
+  fireEvent.click(dialog.getByRole('button', { name: 'Save Subject Marks' }));
+  await waitFor(() => expect(examMarksAPI.bulkSaveSubjectMarks).toHaveBeenCalledWith('exam-1', 'subject-1', [
+    expect.objectContaining({ student: 'karan', marksObtained: '78' })
+  ]));
+});

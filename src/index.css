@@ -833,6 +833,21 @@
   z-index: 2;
 }
 
+.marks-sort-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.marks-sort-heading:hover, .marks-grid-table th[aria-sort] .marks-sort-heading {
+  color: var(--app-primary, #12634f);
+}
+
 .marks-grid-table .form-control {
   min-height: 38px;
   padding-bottom: 0.45rem;

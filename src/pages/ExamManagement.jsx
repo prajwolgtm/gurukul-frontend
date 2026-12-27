@@ -1,7 +1,7 @@
 import { useLanguage as usePageLanguage } from '../i18n/language';
-import { BookOpen, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
   Badge, Alert, Spinner, Tabs, Tab, Pagination, ListGroup
@@ -14,6 +14,7 @@ import academicAPI from '../api/academic';
 import teachersAPI from '../api/teachers';
 import studentsAPI from '../api/students';
 import AcademicYearFilter from '../components/AcademicYearFilter';
+import { defaultMarksSort, getMarksRoster, marksStandardOptions } from '../utils/marksRoster';
 
 // Standard options for student selection
 const STANDARD_OPTIONS = [
@@ -88,6 +89,8 @@ const ExamManagement = () => {
   const [selectedSubjectForEntry, setSelectedSubjectForEntry] = useState('');
   const [subjectMarksGrid, setSubjectMarksGrid] = useState({});
   const [marksSearch, setMarksSearch] = useState('');
+  const [marksStandard, setMarksStandard] = useState('');
+  const [marksSort, setMarksSort] = useState(defaultMarksSort);
   const [savingSubjectMarks, setSavingSubjectMarks] = useState(false);
   const [marksFormData, setMarksFormData] = useState({
     isPresent: true,
@@ -1090,6 +1093,8 @@ const ExamManagement = () => {
     const firstSubjectId = getSubjectId(exam.subjects?.[0]) || '';
     setSelectedSubjectForEntry(firstSubjectId);
     setMarksSearch('');
+    setMarksStandard('');
+    setMarksSort(defaultMarksSort);
     await loadEligibleStudents(exam._id);
     await loadExamMarks(exam._id);
     setShowMarksModal(true);
@@ -1337,16 +1342,28 @@ const ExamManagement = () => {
   )?.permission;
   const canEditSelectedSubject = [ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role) || selectedSubjectPermission === 'edit';
   const selectedSubjectMaxMarks = selectedSubjectConfig?.maxMarks || 100;
-  const filteredEligibleStudents = eligibleStudents.filter(student => {
-    const searchText = marksSearch.trim().toLowerCase();
-    if (!searchText) return true;
-    return [
-      student.fullName,
-      student.admissionNo,
-      student.department?.name,
-      student.currentStandard
-    ].filter(Boolean).some(value => value.toLowerCase().includes(searchText));
-  });
+  const marksStandards = useMemo(() => marksStandardOptions(eligibleStudents), [eligibleStudents]);
+  const filteredEligibleStudents = useMemo(() => getMarksRoster(eligibleStudents, marksSearch, marksStandard, marksSort),
+    [eligibleStudents, marksSearch, marksStandard, marksSort]);
+  const changeMarksSort = key => {
+    setMarksSort(previous => ({
+      key,
+      direction: previous.key === key
+        ? (previous.direction === 'asc' ? 'desc' : 'asc')
+        : (key === defaultMarksSort.key ? defaultMarksSort.direction : 'asc')
+    }));
+    setMobileMarksIndex(0);
+  };
+  const marksSortHeading = (key, label) => {
+    const active = marksSort.key === key;
+    const ascending = marksSort.direction === 'asc';
+    const Icon = active ? (ascending ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return <th scope="col" aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}>
+      <button type="button" className="marks-sort-heading" onClick={() => changeMarksSort(key)}>
+        {translateLabel(label)}<Icon size={14} aria-hidden="true" />
+      </button>
+    </th>;
+  };
 
   const activeFilterCount = [filters.department, filters.examType, filters.status].filter(Boolean).length;
 
@@ -2908,7 +2925,7 @@ const ExamManagement = () => {
               <Card className="marks-entry-panel">
                 <Card.Body>
                   <Row className="g-3 align-items-end mb-3">
-                    <Col md={5}>
+                    <Col md={4}>
                       <Form.Group>
                         <Form.Label htmlFor="marks-entry-subject">{translateLabel("Subject")}</Form.Label>
                         <Form.Select
@@ -2938,22 +2955,44 @@ const ExamManagement = () => {
                         />
                       </Form.Group>
                     </Col>
+                    <Col md={4}>
+                      <Form.Group controlId="marks-entry-standard">
+                        <Form.Label>{translateLabel("Standard")}</Form.Label>
+                        <Form.Select value={marksStandard} onChange={event => { setMarksStandard(event.target.value); setMobileMarksIndex(0); }}>
+                          <option value="">{translateLabel("All standards")}</option>
+                          {marksStandards.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
                   </Row>
 
                   {filteredEligibleStudents.length > 0 && (
-                    <nav className="mobile-marks-pagination" aria-label={translateLabel("Marks entry students")}>
-                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(Math.max(0, mobileMarksIndex - 1))} disabled={mobileMarksIndex === 0}>{translateLabel("Previous")}</Button>
-                      <span aria-live="polite">{Math.min(mobileMarksIndex + 1, filteredEligibleStudents.length)} / {filteredEligibleStudents.length}</span>
-                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(mobileMarksIndex + 1)} disabled={mobileMarksIndex >= filteredEligibleStudents.length - 1}>{translateLabel("Next")}</Button>
-                    </nav>
+                    <>
+                      <div className="mobile-record-sort">
+                        <Form.Label htmlFor="mobile-marks-sort" className="mb-0">{translateLabel("Sort by")}</Form.Label>
+                        <Form.Select id="mobile-marks-sort" value={marksSort.key} onChange={event => changeMarksSort(event.target.value)}>
+                          <option value="admissionNo">{translateLabel("Admission")}</option>
+                          <option value="fullName">{translateLabel("Student")}</option>
+                        </Form.Select>
+                        <Button variant="outline-secondary" size="sm" onClick={() => changeMarksSort(marksSort.key)}
+                          aria-label={marksSort.direction === 'asc' ? translateLabel("Ascending order; change to descending") : translateLabel("Descending order; change to ascending")}>
+                          {marksSort.direction === 'asc' ? <ArrowUp size={16} aria-hidden="true" /> : <ArrowDown size={16} aria-hidden="true" />}
+                        </Button>
+                      </div>
+                      <nav className="mobile-marks-pagination" aria-label={translateLabel("Marks entry students")}>
+                        <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(Math.max(0, mobileMarksIndex - 1))} disabled={mobileMarksIndex === 0}>{translateLabel("Previous")}</Button>
+                        <span aria-live="polite">{Math.min(mobileMarksIndex + 1, filteredEligibleStudents.length)} / {filteredEligibleStudents.length}</span>
+                        <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(mobileMarksIndex + 1)} disabled={mobileMarksIndex >= filteredEligibleStudents.length - 1}>{translateLabel("Next")}</Button>
+                      </nav>
+                    </>
                   )}
                   {!filteredEligibleStudents.length && <p className="text-muted mb-0">{translateLabel("No students match.")}</p>}
                   <div className="marks-grid-table">
-                    <Table hover className="mb-0 mobile-record-table mobile-marks-table">
+                    <Table hover className="mb-0 mobile-record-table mobile-marks-table" aria-label={translateLabel("Marks Entry")}>
                       <thead>
                         <tr>
-                          <th>{translateLabel("Admission")}</th>
-                          <th>{translateLabel("Student")}</th>
+                          {marksSortHeading('admissionNo', 'Admission')}
+                          {marksSortHeading('fullName', 'Student')}
                           <th>{translateLabel("Status")}</th>
                           {selectedSubjectConfig?.useDivisions ? (
                             selectedSubjectConfig.divisions?.map((division, index) => (
