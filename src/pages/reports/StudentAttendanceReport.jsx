@@ -1,3 +1,4 @@
+import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Col, Form, Row, Spinner, Table } from 'react-bootstrap';
@@ -71,10 +72,12 @@ const StudentAttendanceReport = () => {
   const student = report.student || {};
 
   return (
-    <div className="mt-3">
-      <Row className="align-items-center mb-3">
-        <Col>
-          <h4 className="mb-1">Student Attendance Report</h4>
+    <div className="academic-page">
+      <AcademicHeader title="Student attendance">
+        <Button as={Link} to={`/reports/student/${studentId}`} variant="outline-secondary">Exam report</Button>
+        <Button as={Link} to={`/students/${studentId}/profile`} variant="outline-primary">Back to profile</Button>
+      </AcademicHeader>
+      <div className="academic-note">
           <div className="text-muted small">
             <strong>{student.name}</strong>{' '}
             {student.admissionNo && <Badge bg="secondary">Adm: {student.admissionNo}</Badge>}{' '}
@@ -83,16 +86,7 @@ const StudentAttendanceReport = () => {
           <div className="text-muted small">
             Dept: {student.department?.name || '-'} • Batches: {student.batches?.map(b => b.name).join(', ') || '-'}
           </div>
-        </Col>
-        <Col className="text-end">
-          <Link to={`/reports/student/${studentId}`}>
-            <Button variant="outline-secondary" size="sm" className="me-2">Exam Report</Button>
-          </Link>
-          <Link to={`/students/${studentId}/profile`}>
-            <Button variant="outline-primary" size="sm">Back to Profile</Button>
-          </Link>
-        </Col>
-      </Row>
+      </div>
 
       <Card className="mb-3">
         <Card.Header>Filters</Card.Header>
@@ -100,6 +94,7 @@ const StudentAttendanceReport = () => {
           <Form onSubmit={(e) => { e.preventDefault(); load(); }}>
             <Row className="g-3 align-items-end">
               <Col md={3}>
+                <Form.Label>Academic year</Form.Label>
                 <AcademicYearFilter
                   value={filters.academicYear}
                   onChange={(year) => setFilters({...filters, academicYear: year})}
@@ -129,7 +124,7 @@ const StudentAttendanceReport = () => {
       </Card>
 
       <Card>
-        <Card.Header>Monthly Attendance (sessions x status)</Card.Header>
+        <Card.Header>Monthly attendance by session</Card.Header>
         <Card.Body className="table-responsive">
           <Table responsive bordered hover size="sm">
             <thead>

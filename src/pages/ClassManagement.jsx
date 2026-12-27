@@ -1,8 +1,10 @@
+import { BookOpen, CalendarDays, Plus, Search } from 'lucide-react';
+import { AcademicHeader, AcademicEmpty } from './AcademicUI';
 import TouchMultiSelect from '../components/TouchMultiSelect';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal, Badge,
-  Alert, Spinner, Tabs, Tab, InputGroup, ListGroup, Dropdown
+  Alert, Spinner, Tabs, Tab, ListGroup, Dropdown
 } from 'react-bootstrap';
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
@@ -30,6 +32,47 @@ const STANDARD_OPTIONS = [
   'M.A. 2nd Year'
 ];
 
+const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const startTime = ({ schedule }) => schedule.startTime || schedule.sessionStartTime || '';
+const classDays = schedule => {
+  const days = schedule?.dayOfWeek?.length ? schedule.dayOfWeek : schedule?.days;
+  return Array.isArray(days) ? days.map(day => String(day).toLowerCase()) : [];
+};
+
+function ClassWeek({ classes }) {
+  const today = weekdays[(new Date().getDay() + 6) % 7];
+  const groups = weekdays.map(day => ({
+    day,
+    items: classes.filter(({ schedule }) => classDays(schedule).includes(day))
+      .sort((a, b) => startTime(a).localeCompare(startTime(b)))
+  })).filter(group => group.items.length);
+  if (!groups.length) {
+    return <AcademicEmpty icon={CalendarDays} title="No scheduled classes">Classes with assigned weekdays will appear here.</AcademicEmpty>;
+  }
+  return (
+    <div className="academic-week">
+      {groups.map(({ day, items }) => (
+        <section className="academic-day" data-today={day === today} key={day}>
+          <h3>{day[0].toUpperCase() + day.slice(1)}{day === today && <span>Today</span>}</h3>
+          {items.map(item => {
+            const schedule = item.schedule;
+            const times = [startTime(item), schedule.endTime || schedule.sessionEndTime].filter(Boolean);
+            const location = [schedule.room || schedule.venue?.room, schedule.building || schedule.venue?.building];
+            const teacher = item.classTeacher?.personalInfo?.fullName || item.classTeacher?.fullName;
+            return (
+              <div key={item._id}>
+                <span>{times.join(' – ') || 'Time pending'}</span>
+                <strong>{item.className}</strong>
+                <small>{[teacher, ...location].filter(Boolean).join(' · ')}</small>
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </div>
+  );
+}
+
 const ClassManagement = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
@@ -40,6 +83,7 @@ const ClassManagement = () => {
   const [activeTab, setActiveTab] = useState('list');
 
   // Filters and search
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     subject: '',
@@ -857,14 +901,8 @@ const ClassManagement = () => {
   }
 
   return (
-    <Container fluid>
-      <Row className="mb-4">
-        <Col>
-          <h2>Class Management</h2>
-          <p className="text-muted">Manage classes, assignments, and schedules</p>
-        </Col>
-        <Col xs="auto">
-            <div className="d-flex flex-wrap gap-2">
+    <Container fluid className="academic-page">
+      <AcademicHeader title="Classes" description="Manage classes, teacher assignments and weekly schedules.">
             {/* View Subjects - Available to all users who can manage classes */}
             {canManage && (
               <Button 
@@ -883,9 +921,8 @@ const ClassManagement = () => {
                   }
                 }}
                 disabled={loading}
-                className="me-2"
               >
-                View Subjects
+                <BookOpen size={16} aria-hidden="true" /> Subjects
               </Button>
             )}
             {/* Add Subject - Available to admins and coordinators */}
@@ -894,41 +931,47 @@ const ClassManagement = () => {
                 variant="outline-primary" 
                 onClick={() => { resetSubjectForm(); setShowSubjectModal(true); }}
                 disabled={loading}
-                className="me-2"
               >
-                Add Subject
+                <Plus size={16} aria-hidden="true" /> Add subject
               </Button>
             )}
             {/* Create Class - Available to admins, principals, and HODs */}
             {(user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.HOD) && (
               <Button variant="primary" onClick={() => setShowCreateClass(true)}>
-                Create New Class
+                <Plus size={16} aria-hidden="true" /> Create class
               </Button>
             )}
-          </div>
-        </Col>
-      </Row>
+      </AcademicHeader>
 
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
       {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
 
       <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
-        <Tab eventKey="list" title="Classes List">
+        <Tab eventKey="list" title="Class list">
           <Card className="filter-panel">
             <Card.Header className="filter-panel-header">
-              <Row className="filter-grid g-3 align-items-end">
-                <Col xs={12} md={6} xl={3}>
-                  <InputGroup>
+              <Row id="class-filters" className="filter-grid workspace-filter-grid academic-class-filters g-3 align-items-end" data-expanded={showMobileFilters}>
+                <Col xs={12} md={6} xl={3} className="workspace-filter-search">
+                  <div className="academic-search">
+                    <Search size={17} aria-hidden="true" />
                     <Form.Control
-                      type="text"
-                      placeholder="Search classes..."
+                      type="search"
+                      aria-label="Search classes"
+                      placeholder="Search classes"
                       value={filters.search}
                       onChange={(e) => setFilters({...filters, search: e.target.value})}
                     />
-                  </InputGroup>
+                  </div>
+                </Col>
+                <Col xs="auto" className="workspace-filter-toggle">
+                  <Button variant="outline-secondary" size="sm" aria-controls="class-filters" aria-expanded={showMobileFilters}
+                    onClick={() => setShowMobileFilters(show => !show)}>
+                    {showMobileFilters ? 'Hide filters' : 'Filters'}
+                  </Button>
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Select
+                    aria-label="Class subject"
                     value={filters.subject}
                     onChange={(e) => setFilters({...filters, subject: e.target.value})}
                   >
@@ -941,6 +984,7 @@ const ClassManagement = () => {
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Select
+                    aria-label="Class status"
                     value={filters.status}
                     onChange={(e) => setFilters({...filters, status: e.target.value})}
                   >
@@ -951,6 +995,7 @@ const ClassManagement = () => {
                 </Col>
                 <Col xs={12} sm={6} xl={3}>
                   <Form.Select
+                    aria-label="Academic year"
                     value={filters.showAllYears === 'true' ? 'all' : filters.academicYear}
                     onChange={(e) => {
                       if (e.target.value === 'all') {
@@ -963,7 +1008,7 @@ const ClassManagement = () => {
                     <option value="all">Show All Years</option>
                     {academicYears.map(year => (
                       <option key={year.value} value={year.value}>
-                        {year.label}
+                        {year.label || year.value}
                       </option>
                     ))}
                   </Form.Select>
@@ -972,10 +1017,10 @@ const ClassManagement = () => {
                   <Col xs={12} sm={6} xl={2}>
                     <Form.Check
                       type="checkbox"
-                      label="My Classes Only"
+                      label="My classes only"
                       checked={filters.myClasses === 'true'}
                       onChange={(e) => setFilters({...filters, myClasses: e.target.checked ? 'true' : 'false'})}
-                      className="filter-switch"
+                      id="my-classes-only" className="class-owner-check"
                     />
                   </Col>
                 )}
@@ -987,11 +1032,9 @@ const ClassManagement = () => {
                   <Spinner animation="border" size="sm" /> Loading classes...
                 </div>
               ) : classes.length === 0 ? (
-                <div className="text-center text-muted">
-                  <p>No classes found</p>
-                </div>
+                <AcademicEmpty icon={BookOpen} title="No matching classes">Try another subject, year or status.</AcademicEmpty>
               ) : (
-                <Table responsive hover className="mobile-record-table">
+                <Table responsive hover className="mobile-record-table mb-0">
                   <thead>
                     <tr>
                       <th>Class Name</th>
@@ -1025,9 +1068,9 @@ const ClassManagement = () => {
                           <Badge bg="info">{classItem.students?.length || 0} students</Badge>
                         </td>
                         <td data-label="Schedule">
-                          {classItem.schedule?.dayOfWeek?.length > 0 || classItem.schedule?.days?.length > 0 ? (
+                          {classDays(classItem.schedule).length > 0 ? (
                             <div>
-                              <div>{(classItem.schedule.dayOfWeek || classItem.schedule.days || []).join(', ')}</div>
+                              <div>{classDays(classItem.schedule).map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')}</div>
                               <div className="text-muted small">
                                 {classItem.schedule.startTime || classItem.schedule.sessionStartTime || ''} - {classItem.schedule.endTime || classItem.schedule.sessionEndTime || ''}
                               </div>
@@ -1042,7 +1085,7 @@ const ClassManagement = () => {
                             <Dropdown.Toggle variant="outline-secondary" size="sm">
                               Actions
                             </Dropdown.Toggle>
-                            <Dropdown.Menu>
+                            <Dropdown.Menu align="end" popperConfig={{ strategy: 'fixed' }}>
                               <Dropdown.Item onClick={async () => {
                                 setLoading(true);
                                 try {
@@ -1100,21 +1143,16 @@ const ClassManagement = () => {
           </Card>
         </Tab>
 
-        <Tab eventKey="schedule" title="Schedule View">
+        <Tab eventKey="schedule" title="Weekly schedule">
           <Card>
-            <Card.Header>
-              <h5>Weekly Schedule</h5>
-            </Card.Header>
+            <Card.Header>Weekly schedule · Current class selection</Card.Header>
             <Card.Body>
-              <div className="text-center text-muted">
-                <p>Schedule view will be implemented here</p>
-                <p>This will show a weekly calendar view of all classes</p>
-              </div>
+              {loading ? <Spinner size="sm" role="status" /> : <ClassWeek classes={classes} />}
             </Card.Body>
           </Card>
         </Tab>
 
-        <Tab eventKey="attendance-reports" title="Attendance Reports">
+        <Tab eventKey="attendance-reports" title="Reports">
           <Card>
             <Card.Header>
               <h5 className="mb-0">Class Attendance Reports</h5>
@@ -1123,7 +1161,7 @@ const ClassManagement = () => {
               <Row className="g-3">
                 {/* Per Class Attendance Report */}
                 <Col md={6}>
-                  <Card className="h-100" style={{ border: '2px solid #0d6efd' }}>
+                  <Card className="h-100">
                     <Card.Body>
                       <h6 className="mb-3">Per Class Attendance Report</h6>
                       <Form.Group className="mb-3">
@@ -1170,7 +1208,7 @@ const ClassManagement = () => {
 
                 {/* All Classes Attendance by Date */}
                 <Col md={6}>
-                  <Card className="h-100" style={{ border: '2px solid #28a745' }}>
+                  <Card className="h-100">
                     <Card.Body>
                       <h6 className="mb-3">All Classes Attendance by Date</h6>
                       <Form.Group className="mb-3">
@@ -1198,9 +1236,9 @@ const ClassManagement = () => {
 
                 {/* Per Student Class Attendance Report */}
                 <Col md={12}>
-                  <Card className="h-100" style={{ border: '2px solid #ffc107' }}>
+                  <Card className="h-100">
                     <Card.Body>
-                      <h6 className="mb-3">👤 Per Student Class Attendance Report</h6>
+                      <h6 className="mb-3">Per Student Class Attendance Report</h6>
                       <Row>
                         <Col md={4}>
                           <Form.Group className="mb-3">
@@ -1261,7 +1299,7 @@ const ClassManagement = () => {
                         disabled={loading || !selectedReportStudent}
                         className="w-100"
                       >
-                        {loading ? <Spinner animation="border" size="sm" /> : '👤 Generate Report'}
+                        {loading ? <Spinner animation="border" size="sm" /> : 'Generate Report'}
                       </Button>
                     </Card.Body>
                   </Card>
@@ -1397,7 +1435,7 @@ const ClassManagement = () => {
             <Form.Group className="mb-3">
               <Form.Label>Days of Week *</Form.Label>
               <div className="d-flex flex-wrap gap-2">
-                {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => (
+                {weekdays.map(day => (
                   <Form.Check
                     key={day}
                     type="checkbox"
@@ -1479,7 +1517,7 @@ const ClassManagement = () => {
             </Row>
 
             <hr />
-            <h6 className="mb-3">📍 Venue</h6>
+            <h6 className="mb-3">Venue</h6>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -1508,7 +1546,7 @@ const ClassManagement = () => {
             </Row>
             
             <hr />
-            <h6 className="mb-3">👥 Student Selection</h6>
+            <h6 className="mb-3">Student Selection</h6>
             <Form.Group className="mb-3">
               <Form.Label>Selection Type *</Form.Label>
               <Form.Select
@@ -1788,7 +1826,7 @@ const ClassManagement = () => {
             <Form.Group className="mb-3">
               <Form.Label>Days of Week *</Form.Label>
               <div className="d-flex flex-wrap gap-2">
-                {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => (
+                {weekdays.map(day => (
                 <Form.Check
                     key={day}
                   type="checkbox"
@@ -1870,7 +1908,7 @@ const ClassManagement = () => {
             </Row>
 
             <hr />
-            <h6 className="mb-3">📍 Venue</h6>
+            <h6 className="mb-3">Venue</h6>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
@@ -1899,7 +1937,7 @@ const ClassManagement = () => {
             </Row>
             
             <hr />
-            <h6 className="mb-3">👥 Student Selection</h6>
+            <h6 className="mb-3">Student Selection</h6>
             <Form.Group className="mb-3">
               <Form.Label>Selection Type *</Form.Label>
               <Form.Select
@@ -2720,7 +2758,7 @@ const ClassManagement = () => {
       {/* Per Student Class Attendance Report Modal */}
       <Modal show={showStudentClassReportModal} onHide={() => setShowStudentClassReportModal(false)} size="xl">
         <Modal.Header closeButton>
-          <Modal.Title>👤 Student Class Attendance Report</Modal.Title>
+          <Modal.Title>Student Class Attendance Report</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {loading ? (

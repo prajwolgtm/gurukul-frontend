@@ -1,3 +1,5 @@
+import { BookOpen, Search, Plus } from 'lucide-react';
+import { AcademicHeader, AcademicEmpty } from './AcademicUI';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Badge, Button, Form, Modal, Spinner } from 'react-bootstrap';
 import { examsAPI } from '../api/exams';
@@ -67,17 +69,25 @@ const SubjectManagement = () => {
     catch (error) { setMessage({ type: 'danger', text: error.response?.data?.message || 'Could not remove subject.' }); }
   };
 
-  return <div className="subject-page">
-    <header className="subject-page-header"><div><span className="page-eyebrow">Academic setup</span><h1>Subjects</h1><p>Manage subjects, linked classes, and teaching responsibility.</p></div>{canEdit && <Button onClick={openCreate}>Add subject</Button>}</header>
+  return <div className="academic-page subject-page">
+    <AcademicHeader title="Subjects" description="Link classes and assign teachers to each subject.">
+      {canEdit && <Button onClick={openCreate}><Plus size={16} aria-hidden="true" /> Add subject</Button>}
+    </AcademicHeader>
     {message && <Alert variant={message.type} dismissible onClose={() => setMessage(null)}>{message.text}</Alert>}
-    <div className="subject-toolbar"><Form.Control value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by subject name or code" /><span>{filtered.length} subjects</span></div>
-    {loading ? <div className="text-center py-5"><Spinner /></div> : <div className="subject-table-wrap"><table className="subject-table mobile-record-table"><thead><tr><th>Subject</th><th>Linked classes</th><th>Assigned teachers</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map(subject => <tr key={subject._id} className={!subject.isActive ? 'is-inactive' : ''}>
+    <div className="subject-toolbar">
+      <div className="academic-search">
+        <Search size={17} aria-hidden="true" />
+        <Form.Control aria-label="Search subjects" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by subject name or code" />
+      </div>
+      <span>{filtered.length} {filtered.length === 1 ? 'subject' : 'subjects'}</span>
+    </div>
+    {loading ? <div className="text-center py-5"><Spinner /></div> : <div className="subject-table-wrap">{filtered.length === 0 ? <AcademicEmpty icon={BookOpen} title={search ? "No matching subjects" : "No subjects yet"} /> : <table className="subject-table mobile-record-table"><thead><tr><th>Subject</th><th>Linked classes</th><th>Assigned teachers</th><th>Status</th><th>Actions</th></tr></thead><tbody>{filtered.map(subject => <tr key={subject._id} className={!subject.isActive ? 'is-inactive' : ''}>
       <td data-primary="true"><strong>{subject.name}</strong><span>{subject.code}</span></td>
       <td data-label="Linked classes"><div className="subject-chip-list">{(subject.classes || []).slice(0, 3).map(item => <Badge key={idOf(item)} bg="light" text="dark">{item.className || item.subject}</Badge>)}{!subject.classes?.length && <span className="text-muted">Not linked</span>}</div></td>
       <td data-label="Assigned teachers"><div className="subject-teacher-list">{(subject.teachers || []).slice(0, 3).map(link => <span key={idOf(link.teacher)}>{teacherName(link.teacher)}</span>)}{!subject.teachers?.length && <span className="text-muted">Inherited from class</span>}</div></td>
       <td data-label="Status"><Badge bg={subject.isActive ? 'success' : 'secondary'}>{subject.isActive ? 'Active' : 'Archived'}</Badge></td>
       <td data-label="Actions"><div className="subject-actions">{canEdit && <Button size="sm" variant="outline-primary" onClick={() => openEdit(subject)}>Edit</Button>}{canDelete && <Button size="sm" variant="outline-danger" onClick={() => remove(subject)}>{subject.isActive ? 'Archive' : 'Delete permanently'}</Button>}</div></td>
-    </tr>)}</tbody></table></div>}
+    </tr>)}</tbody></table>}</div>}
     <Modal show={showForm} onHide={() => setShowForm(false)} size="lg" scrollable fullscreen="sm-down"><Form onSubmit={save}><Modal.Header closeButton><Modal.Title>{editing ? 'Edit subject' : 'Add subject'}</Modal.Title></Modal.Header><Modal.Body><div className="subject-form-grid">
       <Form.Group><Form.Label>Subject name *</Form.Label><Form.Control required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} /></Form.Group>
       <Form.Group><Form.Label>Subject code *</Form.Label><Form.Control required value={form.code} onChange={e => setForm({ ...form, code: e.target.value.toUpperCase() })} /></Form.Group>

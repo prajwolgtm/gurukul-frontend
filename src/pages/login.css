@@ -1,0 +1,65 @@
+.signin {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: 53fr 47fr;
+  padding: 20px;
+  background: #fffefa;
+}
+.signin-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #fbe9c7;
+}
+.signin-campus { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 44% 50%; z-index: -1; }
+.signin-school {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  color: #163e31;
+  padding: clamp(40px,8vh,110px) 20px 30px;
+  font: 580 clamp(2rem,3.1vw,3.5rem)/1.12 var(--font-display);
+  letter-spacing: -.05em;
+}
+.signin-school img { width: clamp(68px, 6.3vw, 100px); }
+.signin-school small { display: block; font: 640 .76rem var(--bs-body-font-family); letter-spacing: .2em; text-transform: uppercase; margin: 8px 0 0 3px; }
+.signin-side { display: grid; place-items: center; padding: 48px 7%; }
+.signin-panel { width: min(100%,408px); }
+.signin-eyebrow { font-size: .745rem; color: var(--app-primary); font-weight: 720; letter-spacing: .145em; text-transform: uppercase; display: flex; gap: 12px; align-items: center; }
+.signin-eyebrow::before { content: ''; width: 30px; height: 2px; background: #d9993f; }
+.signin h1 { font: 530 clamp(2.4rem,3.5vw,3.1rem)/1.12 var(--font-display); margin: 14px 0 10px; letter-spacing: -.045em; color: #17382e; }
+.signin p { color: var(--app-muted); margin: 0 0 32px; font-size: .965rem; }
+.signin-modes { display: grid; grid-template-columns: 1fr 1fr; padding: 5px; border-radius: 12px; background: #edf0eb; margin-bottom: 26px; }
+.signin-modes button, .signin-submit { min-height: 42px; font-size: .94rem; font-weight: 620; border-radius: 9px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #5d6e65; }
+.signin-modes button[aria-pressed=true] { background: #fff; color: var(--app-primary); box-shadow: 0 1px 4px #203f3121; }
+.signin label { display: block; font-size: .9rem; font-weight: 590; margin-bottom: 8px; }
+.signin form { display: grid; gap: 21px; }
+.signin-field { display: flex; align-items: center; border: 1px solid #cfd8cf; border-radius: 10px; padding-left: 15px; background: #fff; color: #697b72; }
+.signin-field:focus-within { border-color: var(--app-primary); box-shadow: 0 0 0 3px #12634f1c; }
+.signin-field input { flex: 1; width: 0; min-height: 50px; padding: 0 12px; font-size: .94rem; color: var(--app-text); border-radius: 10px; outline: 0; }
+.signin-field input::placeholder { color: #798680; }
+.signin-field button { width: 46px; height: 46px; border-radius: 8px; }
+.signin-field button:hover { color: var(--app-primary); }
+.signin form small { color: var(--app-muted); margin-top: 7px; display: block; }
+.signin-submit { min-height: 52px; margin-top: 7px; color: white; background: var(--app-primary); transition: background .15s; }
+.signin-submit:hover { background: var(--app-primary-strong); }
+.signin-submit:disabled { opacity: .62; cursor: default; }
+.signin-error { display: flex; align-items: center; gap: 8px; margin: -6px 0 20px; padding: 12px; background: #fff0ed; color: #9b3240; border-radius: 8px; font-size: .9rem; }
+@media (max-width: 850px) {
+  .signin { display: block; padding: 0; }
+  .signin-art { height: clamp(182px, 30svh, 320px); border-radius: 0; }
+  .signin-campus { object-position: 52% 55%; }
+  .signin-school { padding: 22px 0; gap: 10px; font-size: 1.82rem; background: linear-gradient(#fff0d0ed, #fff1d82b); }
+  .signin-school img { width: 54px; }
+  .signin-school small { font-size: .59rem; margin-top: 4px; }
+  .signin-side { padding: 32px 24px; }
+  .signin-eyebrow { display: none; }
+  .signin h1 { margin: 0 0 6px; font-size: 2.06rem; }
+  .signin p { margin-bottom: 20px; font-size: .9rem; }
+  .signin-modes { margin-bottom: 19px; }
+  .signin form { gap: 16px; }
+  .signin-field input { font-size: 1rem; min-height: 46px; }
+}
+@media (max-width: 520px) { .signin-art { height: clamp(158px, 50vw, 245px); } .signin-school { padding: 12px 0; font-size: 1.5rem; } .signin-school img { width: 44px; } }

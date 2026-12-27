@@ -1,149 +1,157 @@
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../store/auth';
+import {
+  LayoutDashboard, ClipboardCheck, School, GraduationCap, Contact, NotebookPen,
+  Inbox, LibraryBig, BookOpen, ChartNoAxesCombined, Award, KeyRound, ScanLine,
+  UserRoundPlus, CalendarCog, CalendarCheck, CalendarDays
+} from 'lucide-react';
 import { ROLES } from '../utils/roles';
 
-const NavLink = ({ to, children, mobile, onClick }) => {
-  const location = useLocation();
-  const [path, query] = to.split('?');
-  const isActive = location.pathname === path
-    ? (query ? location.search === '?' + query : location.pathname !== '/parent-dashboard' || !location.search)
-    : path !== '/' && location.pathname.startsWith(path + '/');
-  const initial = String(children || '').slice(0, 1).toUpperCase();
-  
-  if (mobile) {
-    return (
-      <Link
-        to={to}
-        onClick={onClick}
-        aria-current={isActive ? 'page' : undefined}
-        className={`app-nav-link app-nav-link-mobile ${isActive ? 'active' : ''}`}
-      >
-        <span className="app-nav-icon" aria-hidden="true">{initial}</span>
-        <span>{children}</span>
-      </Link>
-    );
-  }
+const sections = [
+  ['Workspace', [
+    ['/', LayoutDashboard], ['/parent-dashboard', LayoutDashboard],
+    ['/attendance', ClipboardCheck], ['/my-attendance', CalendarCheck],
+    ['/requests', Inbox], ['/parent-dashboard?tab=requests', CalendarDays], ['/security-scanner', ScanLine]
+  ]],
+  ['Academics', [
+    ['/students', GraduationCap], ['/teachers', Contact], ['/departments', School],
+    ['/classes', LibraryBig], ['/subjects', BookOpen], ['/exams', NotebookPen],
+    ['/exam-results', Award], ['/reports', ChartNoAxesCombined]
+  ]],
+  ['Administration', [
+    ['/register-staff', UserRoundPlus], ['/academic-year-settings', CalendarCog], ['/password-reset', KeyRound]
+  ]]
+];
 
-  return (
-    <Link
-      to={to}
-      aria-current={isActive ? 'page' : undefined}
-      className={`app-nav-link ${isActive ? 'active' : ''}`}
-    >
-      <span className="app-nav-icon" aria-hidden="true">{initial}</span>
-      <span>{children}</span>
-    </Link>
-  );
+const navItems = {
+  [ROLES.ADMIN]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/attendance', label: 'Hostel attendance' },
+    { to: '/departments', label: 'Departments' },
+    { to: '/students', label: 'Students' },
+    { to: '/teachers', label: 'Teachers' },
+    { to: '/exams', label: 'Exams' },
+    { to: '/requests', label: 'Requests' },
+    { to: '/classes', label: 'Classes' },
+    { to: '/subjects', label: 'Subjects' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/exam-results', label: 'Results' },
+    { to: '/password-reset', label: 'Reset password' },
+    { to: '/security-scanner', label: 'QR scanner' },
+    { to: '/register-staff', label: 'Create staff account' },
+    { to: '/academic-year-settings', label: 'Academic year' },
+  ],
+  [ROLES.COORDINATOR]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/departments', label: 'Departments' },
+    { to: '/students', label: 'Students' },
+    { to: '/teachers', label: 'Teachers' },
+    { to: '/exams', label: 'Exams' },
+    { to: '/requests', label: 'Requests' },
+    { to: '/classes', label: 'Classes' },
+    { to: '/subjects', label: 'Subjects' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/exam-results', label: 'Results' },
+    { to: '/password-reset', label: 'Reset password' },
+    { to: '/security-scanner', label: 'QR scanner' },
+  ],
+  [ROLES.PRINCIPAL]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/attendance', label: 'Hostel attendance' },
+    { to: '/departments', label: 'Departments' },
+    { to: '/students', label: 'Students' },
+    { to: '/teachers', label: 'Teachers' },
+    { to: '/exams', label: 'Exams' },
+    { to: '/requests', label: 'Requests' },
+    { to: '/classes', label: 'Classes' },
+    { to: '/subjects', label: 'Subjects' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/exam-results', label: 'Results' },
+    { to: '/security-scanner', label: 'QR scanner' },
+    { to: '/academic-year-settings', label: 'Academic year' },
+  ],
+  [ROLES.HOD]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/departments', label: 'Department' },
+    { to: '/students', label: 'Students' },
+    { to: '/exams', label: 'Exams' },
+    { to: '/requests', label: 'Requests' },
+    { to: '/classes', label: 'Classes' },
+    { to: '/subjects', label: 'Subjects' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/exam-results', label: 'Results' },
+  ],
+  [ROLES.TEACHER]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/my-attendance', label: 'My attendance' },
+    { to: '/classes', label: 'Classes' },
+    { to: '/subjects', label: 'Subjects' },
+    { to: '/exams', label: 'Exams' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/exam-results', label: 'Results' },
+  ],
+  [ROLES.PARENT]: [
+    { to: '/parent-dashboard', label: 'Dashboard' },
+    { to: '/parent-dashboard?tab=requests', label: 'Leave & visits' },
+  ],
+  [ROLES.CARETAKER]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/attendance', label: 'Hostel attendance' },
+    { to: '/students', label: 'Students' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/security-scanner', label: 'QR scanner' },
+  ],
+  [ROLES.SECURITY]: [
+    { to: '/security-scanner', label: 'Gate scanner' },
+  ],
+  [ROLES.OFFICE_STAFF]: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/students', label: 'Students' },
+    { to: '/teachers', label: 'Teachers' },
+    { to: '/classes', label: 'Classes' },
+    { to: '/subjects', label: 'Subjects' },
+    { to: '/exams', label: 'Exams' },
+    { to: '/reports', label: 'Reports' },
+    { to: '/exam-results', label: 'Results' },
+  ],
 };
 
-const RoleBasedNav = ({ mobile, onItemClick }) => {
-  const { user } = useAuth();
+export const getNavigation = (role) => {
+  const items = navItems[role] || [{ to: '/', label: 'Dashboard' }];
+  return sections.flatMap(([section, links]) => links.flatMap(([path, Icon]) => {
+    const item = items.find(i => i.to === path);
+    return item ? [{ ...item, section, Icon }] : [];
+  }));
+};
 
-  if (!user) return null;
+export const currentItem = (items, { pathname, search }) => {
+  if (pathname === '/parent-dashboard') {
+    const requests = new URLSearchParams(search).get('tab') === 'requests';
+    return items.find(item => item.to === (requests ? '/parent-dashboard?tab=requests' : pathname));
+  }
+  return items.find(({ to }) => pathname === to || (to !== '/' && pathname.startsWith(to + '/')));
+};
 
-  const navItems = {
-    [ROLES.ADMIN]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/attendance', label: 'Hostel Attendance' },
-      { to: '/departments', label: 'Departments' },
-      { to: '/students', label: 'Students' },
-      { to: '/teachers', label: 'Teachers' },
-      { to: '/exams', label: 'Exams' },
-      { to: '/requests', label: 'Requests' },
-      { to: '/classes', label: 'Classes' },
-      { to: '/subjects', label: 'Subjects' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/exam-results', label: 'Results' },
-      { to: '/password-reset', label: 'Reset Password' },
-      { to: '/security-scanner', label: 'QR Scanner' },
-      { to: '/register-staff', label: 'Create Staff Account' },
-      { to: '/academic-year-settings', label: 'Academic Year Settings' },
-    ],
-    [ROLES.COORDINATOR]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/departments', label: 'Departments' },
-      { to: '/students', label: 'Students' },
-      { to: '/teachers', label: 'Teachers' },
-      { to: '/exams', label: 'Exams' },
-      { to: '/requests', label: 'Requests' },
-      { to: '/classes', label: 'Classes' },
-      { to: '/subjects', label: 'Subjects' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/exam-results', label: 'Results' },
-      { to: '/password-reset', label: 'Reset Password' },
-      { to: '/security-scanner', label: 'QR Scanner' },
-    ],
-    [ROLES.PRINCIPAL]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/attendance', label: 'Hostel Attendance' },
-      { to: '/departments', label: 'Departments' },
-      { to: '/students', label: 'Students' },
-      { to: '/teachers', label: 'Teachers' },
-      { to: '/exams', label: 'Exams' },
-      { to: '/requests', label: 'Requests' },
-      { to: '/classes', label: 'Classes' },
-      { to: '/subjects', label: 'Subjects' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/exam-results', label: 'Results' },
-      { to: '/security-scanner', label: 'QR Scanner' },
-      { to: '/academic-year-settings', label: 'Academic Year Settings' },
-    ],
-    [ROLES.HOD]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/departments', label: 'Department' },
-      { to: '/students', label: 'Students' },
-      { to: '/exams', label: 'Exams' },
-      { to: '/requests', label: 'Requests' },
-      { to: '/classes', label: 'Classes' },
-      { to: '/subjects', label: 'Subjects' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/exam-results', label: 'Results' },
-    ],
-    [ROLES.TEACHER]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/my-attendance', label: 'My Attendance' },
-      { to: '/classes', label: 'Classes' },
-      { to: '/subjects', label: 'Subjects' },
-      { to: '/exams', label: 'Exams' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/exam-results', label: 'Results' },
-    ],
-    [ROLES.PARENT]: [
-      { to: '/parent-dashboard', label: 'Dashboard' },
-      { to: '/parent-dashboard?tab=requests', label: 'Leave & Visits' },
-    ],
-    [ROLES.CARETAKER]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/attendance', label: 'Hostel Attendance' },
-      { to: '/students', label: 'Students' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/security-scanner', label: 'QR Scanner' },
-    ],
-    [ROLES.SECURITY]: [
-      { to: '/security-scanner', label: 'Gate Scanner' },
-    ],
-    [ROLES.OFFICE_STAFF]: [
-      { to: '/', label: 'Dashboard' },
-      { to: '/students', label: 'Students' },
-      { to: '/teachers', label: 'Teachers' },
-      { to: '/classes', label: 'Classes' },
-      { to: '/subjects', label: 'Subjects' },
-      { to: '/exams', label: 'Exams' },
-      { to: '/reports', label: 'Reports' },
-      { to: '/exam-results', label: 'Results' },
-    ],
-  };
-
-  const items = navItems[user.role] || [{ to: '/', label: 'Dashboard' }];
-
+const RoleBasedNav = ({ items, onItemClick, compact }) => {
+  const active = currentItem(items, useLocation());
   return (
-    <>
-      {items.map((item) => (
-        <NavLink key={item.to} to={item.to} mobile={mobile} onClick={onItemClick}>
-          {item.label}
-        </NavLink>
-      ))}
-    </>
+    <nav className="portal-links" aria-label="Main navigation">
+      {sections.map(([section]) => {
+        const group = items.filter(item => item.section === section);
+        if (!group.length) return null;
+        return (
+          <div key={section} className="portal-group">
+            <span className="portal-category">{section}</span>
+            {group.map(({ to, Icon, label }) => (
+              <Link key={to} to={to} onClick={onItemClick} title={compact ? label : undefined}
+                aria-label={label} aria-current={active?.to === to ? 'page' : undefined}>
+                <Icon size={18} aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            ))}
+          </div>
+        );
+      })}
+    </nav>
   );
 };
 

@@ -1,3 +1,5 @@
+import { Plus } from 'lucide-react';
+import { AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect } from 'react';
 import { 
   Container, Row, Col, Card, Button, Form, Table, 
@@ -409,13 +411,8 @@ const DepartmentManagement = () => {
   }
 
   return (
-    <Container>
-      <Row className="mb-4">
-        <Col>
-          <h2>Department Management</h2>
-          <p className="text-muted">Manage academic structure and organization</p>
-        </Col>
-      </Row>
+    <Container fluid className="academic-page">
+      <AcademicHeader title="Departments" description="View Vedas, their branches and the batches assigned to each." />
 
       {error && (
         <Alert variant="danger" onClose={() => setError('')} dismissible>
@@ -433,14 +430,14 @@ const DepartmentManagement = () => {
         <Tab eventKey="departments" title="Departments">
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>Departments</span>
+              <span>Departments <span className="text-muted ms-1">{departments.length}</span></span>
               {canManageDepartments && (
                 <Button variant="primary" size="sm" onClick={() => {
                 setDeptForm({ name: '', code: '', description: '', hodId: '' });
                 setSelectedDepartment(null);
                 setShowDeptModal(true);
               }}>
-                  <i className="bi bi-plus-circle"></i> Add Department
+                  <Plus size={16} aria-hidden="true" /> Add Department
                 </Button>
               )}
             </Card.Header>
@@ -509,14 +506,14 @@ const DepartmentManagement = () => {
         <Tab eventKey="subdepartments" title="Sub-Departments">
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>Sub-Departments</span>
+              <span>Sub-departments <span className="text-muted ms-1">{subDepartments.length}</span></span>
               {canManageSubDepartments && (
                 <Button variant="primary" size="sm" onClick={() => {
                   setSubDeptForm({ name: '', code: '', department: '', description: '', coordinatorId: '' });
                   setSelectedSubDepartment(null);
                   setShowSubDeptModal(true);
                 }}>
-                  <i className="bi bi-plus-circle"></i> Add Sub-Department
+                  <Plus size={16} aria-hidden="true" /> Add Sub-Department
                 </Button>
               )}
             </Card.Header>
@@ -587,14 +584,14 @@ const DepartmentManagement = () => {
         <Tab eventKey="batches" title="Batches">
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>Batches</span>
+              <span>Batches <span className="text-muted ms-1">{batches.length}</span></span>
               {canManageBatches && (
                 <Button variant="primary" size="sm" onClick={() => {
                   setBatchForm({ name: '', code: '', department: '', subDepartment: '', academicYear: '', standard: '', maxStudents: '', classTeacherId: '' });
                   setSelectedBatch(null);
                   setShowBatchModal(true);
                 }}>
-                  <i className="bi bi-plus-circle"></i> Add Batch
+                  <Plus size={16} aria-hidden="true" /> Add Batch
                 </Button>
               )}
             </Card.Header>

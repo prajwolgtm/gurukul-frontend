@@ -1,8 +1,60 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import App from './App';
+import Dashboard from './pages/Dashboard';
+import { currentItem, getNavigation } from './components/RoleBasedNav';
+import { ROLES } from './utils/roles';
+import api from './api/client';
 
-test('renders learn react link', () => {
+jest.mock('./api/client', () => ({ get: jest.fn() }));
+jest.mock('./store/auth', () => ({
+  ...jest.requireActual('./store/auth'),
+  useAuth: () => ({ user: { fullName: 'Test Admin', role: 'Admin' } })
+}));
+
+test('staff and parent sign-in show the correct credentials', async () => {
+  window.history.pushState({}, '', '/login');
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  const password = await screen.findByLabelText('Password');
+  expect(password).toHaveAttribute('type', 'password');
+  fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+  expect(password).toHaveAttribute('type', 'text');
+  fireEvent.click(screen.getByRole('button', { name: 'Parent' }));
+  expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  expect(screen.getByLabelText('Parent phone or email')).toBeInTheDocument();
+  const submit = screen.getByRole('button', { name: 'Sign in' });
+  expect(submit).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Child’s date of birth'), { target: { value: '16082012' } });
+  expect(submit).toBeEnabled();
+});
+
+test('role-specific navigation highlights the current parent tab and nested profile', () => {
+  const parent = getNavigation(ROLES.PARENT);
+  expect(parent.map(item => item.to)).toEqual(['/parent-dashboard', '/parent-dashboard?tab=requests']);
+  expect(currentItem(parent, { pathname: '/parent-dashboard', search: '?tab=marks' }).to).toBe('/parent-dashboard');
+  expect(currentItem(parent, { pathname: '/parent-dashboard', search: '?tab=requests' }).to).toContain('requests');
+  expect(currentItem(getNavigation(ROLES.ADMIN), { pathname: '/students/sample/profile' }).to).toBe('/students');
+  expect(getNavigation(ROLES.SECURITY).map(item => item.to)).toEqual(['/security-scanner']);
+  expect(getNavigation(ROLES.TEACHER).some(item => item.to === '/register-staff')).toBe(false);
+});
+
+test('the dashboard reports actual department totals and switches request summaries', async () => {
+  api.get.mockImplementation(async path => {
+    const year = '2026-2027';
+    if (path === '/academic-year/current') return { data: { success: true, data: { academicYear: year } } };
+    if (path === '/academic-year/list') return { data: { success: true, data: [{ value: year, isCurrent: true }] } };
+    return { data: { success: true, data: { statistics: {
+      students: { byDepartment: [{ department: 'Rigveda', count: 52 }, { department: 'Samaveda', count: 31 }] },
+      requests: { leave: { total: 16, pending: 13, approved: 3 }, visit: { total: 14, pending: 11, rejected: 3 } }
+    } } } };
+  });
+  render(<MemoryRouter><Dashboard /></MemoryRouter>);
+  expect(await screen.findByText('83')).toBeVisible();
+  expect(screen.getByText('No results published yet')).toBeVisible();
+  expect(screen.getByText('13')).toBeVisible();
+  const toggle = within(screen.getByRole('group', { name: 'Request type' }));
+  fireEvent.click(toggle.getByRole('button', { name: /Visits/ }));
+  expect(screen.getByText('11')).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/requests?tab=visit&year=2026-2027');
+  expect(screen.queryByText('13')).not.toBeInTheDocument();
 });

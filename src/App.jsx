@@ -1,7 +1,11 @@
 import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import 'bootstrap/dist/css/bootstrap.min.css';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/source-serif-4';
+import './theme.css';
 import './workspace-responsive.css';
+import './portal.css';
 import { AuthProvider } from './store/auth';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleBasedRoute from './components/RoleBasedRoute';
@@ -54,7 +58,7 @@ function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route element={<ProtectedRoute />}>
-              <Route element={<Layout><Outlet /></Layout>}>
+              <Route element={<Layout><Suspense fallback={<LoadingSpinner />}><Outlet /></Suspense></Layout>}>
                 <Route index element={
                   <RoleBasedRoute allowedRoles={[ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL, ROLES.HOD, ROLES.TEACHER, ROLES.CARETAKER, ROLES.OFFICE_STAFF]}>
                     <Dashboard />

@@ -1,3 +1,4 @@
+import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
@@ -41,8 +42,8 @@ const InstallAppButton = ({ mobile = false }) => {
   return (
     <div className={`install-app-wrap ${mobile ? 'install-app-wrap-mobile' : ''}`}>
       <button type="button" className="install-app-button" onClick={install}>
-        <span aria-hidden="true">↓</span>
-        Install App
+        <Download size={16} aria-hidden="true" />
+        Install app
       </button>
       {showIOSHelp && (
         <div className="install-ios-help" role="status">

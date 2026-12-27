@@ -1,3 +1,5 @@
+import { CircleCheck, BookOpen } from 'lucide-react';
+import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal, Badge,
@@ -311,13 +313,8 @@ const ClassAttendance = () => {
   }
 
   return (
-    <Container fluid>
-      <Row className="mb-4">
-        <Col>
-          <h2>Class Attendance</h2>
-          <p className="text-muted">Manage attendance for class sessions</p>
-        </Col>
-      </Row>
+    <Container fluid className="academic-page">
+      <AcademicHeader title="Class attendance" description="Select a class to open its attendance sessions." />
 
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
       {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
@@ -330,33 +327,21 @@ const ClassAttendance = () => {
             </Card.Header>
             <Card.Body>
               {classes.length === 0 ? (
-                <div className="text-center text-muted">
-                  <p>No classes found</p>
-                </div>
+                <AcademicEmpty icon={BookOpen} title="No classes found" />
               ) : (
-                <Row>
-                  {classes.map((classItem) => (
-                    <Col md={4} key={classItem._id} className="mb-3">
-                      <Card 
-                        className={`h-100 ${selectedClass?._id === classItem._id ? 'border-primary' : ''}`}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => setSelectedClass(classItem)}
-                      >
-                        <Card.Body>
-                          <Card.Title>{classItem.className}</Card.Title>
-                          <Card.Text>
-                            <strong>Subject:</strong> {classItem.subject}<br />
-                            <strong>Students:</strong> {classItem.students?.length || 0}<br />
-                            <strong>Status:</strong> {getStatusBadge(classItem.status)}
-                          </Card.Text>
-                          {selectedClass?._id === classItem._id && (
-                            <Badge bg="primary">Selected</Badge>
-                          )}
-                        </Card.Body>
-                      </Card>
-                    </Col>
-                  ))}
-                </Row>
+                <div className="academic-classes">
+                  {classes.map(item => {
+                    const selected = selectedClass?._id === item._id;
+                    return (
+                      <button key={item._id} type="button" aria-pressed={selected}
+                        onClick={() => setSelectedClass(item)}>
+                        <span><strong>{item.className}</strong>{selected && <CircleCheck size={18} aria-hidden="true" />}</span>
+                        <small>{item.subject?.name || item.subject}</small>
+                        <span>{item.students?.length || 0} students {getStatusBadge(item.status)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </Card.Body>
           </Card>
@@ -718,12 +703,12 @@ const ClassAttendance = () => {
                     <strong>⏰ Time:</strong> {selectedSession.sessionStartTime} - {selectedSession.sessionEndTime}
                   </Col>
                   <Col md={4}>
-                    <strong>👥 Students:</strong> {selectedClass?.students?.length || 0}
+                    <strong>Students:</strong> {selectedClass?.students?.length || 0}
                   </Col>
                 </Row>
                 {selectedSession.sessionInfo?.venue?.room && (
                   <div className="mt-2">
-                    <strong>📍 Venue:</strong> {selectedSession.sessionInfo.venue.room}
+                    <strong>Venue:</strong> {selectedSession.sessionInfo.venue.room}
                     {selectedSession.sessionInfo.venue.building && `, ${selectedSession.sessionInfo.venue.building}`}
                   </div>
                 )}
@@ -876,7 +861,7 @@ const ClassAttendance = () => {
                 Saving...
               </>
             ) : (
-              '💾 Save Attendance'
+              'Save Attendance'
             )}
           </Button>
         </Modal.Footer>

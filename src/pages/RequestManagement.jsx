@@ -1,18 +1,36 @@
-import React, { useState, useEffect } from 'react';
+import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, History, Inbox, QrCode, Users, X } from 'lucide-react';
+import '../family.css';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { 
-  Container, Row, Col, Card, Button, Form, Table, 
-  Modal, Badge, Alert, Spinner, Tabs, Tab 
+  Row, Col, Button, Form,
+  Modal, Alert, Spinner
 } from 'react-bootstrap';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
 import { 
   getLeaveRequests, createLeaveRequest, reviewLeaveRequest,
   getVisitRequests, createVisitRequest, reviewVisitRequest,
-  rescheduleLeaveRequest, rescheduleVisitRequest, approveLeaveChildExit
+  rescheduleLeaveRequest, rescheduleVisitRequest, approveLeaveChildExit, approveVisitChildExit
 } from '../api/requests';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import StaffLeaveModal from '../components/StaffLeaveModal';
 import GateHistory from '../components/GateHistory';
+
+const dateLabel = date => date ? new Date(date).toLocaleDateString('en-IN', {
+  day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata'
+}) : '—';
+const humanize = value => value?.replaceAll('_', ' ');
+const dateRange = (start, end) => {
+  if (!start || !end) return dateLabel(start || end);
+  const format = new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata'
+  });
+  const from = new Date(start);
+  const to = new Date(end);
+  if (format.formatRange && from <= to) return format.formatRange(from, to);
+  return dateLabel(start) + ' – ' + dateLabel(end);
+};
 
 const RequestManagement = () => {
   const { user } = useAuth();
@@ -20,12 +38,18 @@ const RequestManagement = () => {
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [visitRequests, setVisitRequests] = useState([]);
   const [error, setError] = useState('');
-  const [academicYear, setAcademicYear] = useState(null); // null initially, will be set by AcademicYearFilter
+  const [query, setQuery] = useSearchParams();
+  const queryYear = query.get('year') || '';
+  const [academicYear, setAcademicYear] = useState(/^\d{4}-\d{4}$/.test(queryYear) ? queryYear : null);
   
   // Modal states
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showStaffLeaveModal, setShowStaffLeaveModal] = useState(false);
-  const [activeTab, setActiveTab] = useState('leave');
+  const activeTab = query.get('tab') === 'visit' ? 'visit' : 'leave';
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState({});
+  const latestLoad = useRef(0);
   const [visitApproval, setVisitApproval] = useState(null);
   const [displayPass, setDisplayPass] = useState(null);
   const [notice, setNotice] = useState('');
@@ -33,6 +57,8 @@ const RequestManagement = () => {
   const [showRescheduleLeaveModal, setShowRescheduleLeaveModal] = useState(false);
   const [showRescheduleVisitModal, setShowRescheduleVisitModal] = useState(false);
   const [showChildExitModal, setShowChildExitModal] = useState(false);
+  const [childExitType, setChildExitType] = useState('leave');
+  const [reviewRequest, setReviewRequest] = useState(null);
   const [selectedRequest, setSelectedRequest] = useState(null);
   
   // Form states
@@ -55,39 +81,36 @@ const RequestManagement = () => {
     visitors: ''
   });
 
-  useEffect(() => {
-    loadRequests();
-  }, [academicYear]);
-
-  const loadRequests = async () => {
+  const loadRequests = useCallback(async () => {
+    const current = ++latestLoad.current;
     setLoading(true);
     setError('');
     try {
-      // Build query params with academic year filter
-      // Only filter if academicYear is explicitly set and not 'all'
-      const params = {};
-      if (academicYear && academicYear !== 'all' && academicYear !== '') {
-        params.academicYear = academicYear;
-      }
-      
-      // Load leave requests
-      const leaveResponse = await getLeaveRequests(params);
-      if (leaveResponse.success) {
-        setLeaveRequests(leaveResponse.data || leaveResponse.leaveRequests || []);
-      }
+      const params = { page };
+      if (academicYear && academicYear !== 'all') params.academicYear = academicYear;
+      if (status) params.status = status;
 
-      // Load visit requests
-      const visitResponse = await getVisitRequests(params);
-      if (visitResponse.success) {
-        setVisitRequests(visitResponse.data || visitResponse.visitRequests || []);
-      }
+      const [leave, visit] = await Promise.all([
+        getLeaveRequests(params),
+        getVisitRequests(params)
+      ]);
+      if (current !== latestLoad.current) return;
+      if (!leave.success || !visit.success) throw new Error('Unable to load requests');
+      setLeaveRequests(leave.data || leave.leaveRequests || []);
+      setVisitRequests(visit.data || visit.visitRequests || []);
+      setPagination({ leave: leave.pagination, visit: visit.pagination });
     } catch (error) {
-      console.error('Error loading requests:', error);
-      setError('Failed to load requests. Please try again.');
+      if (current === latestLoad.current) setError('Failed to load requests. Please try again.');
     } finally {
-      setLoading(false);
+      if (current === latestLoad.current) setLoading(false);
     }
-  };
+  }, [academicYear, page, status]);
+
+  useEffect(() => {
+    if (academicYear === null) return;
+    loadRequests();
+    return () => { latestLoad.current += 1; };
+  }, [loadRequests, academicYear]);
 
   const handleLeaveSubmit = async (e) => {
     e.preventDefault();
@@ -129,15 +152,15 @@ const RequestManagement = () => {
     }
   };
 
-  const handleStatusUpdate = async (requestId, newStatus, requestType) => {
+  const handleStatusUpdate = async (requestId, newStatus, requestType, comments = '') => {
     try {
       if (requestType === 'leave') {
-        const response = await reviewLeaveRequest(requestId, { action: newStatus === 'approved' ? 'approve' : 'reject' });
+        const response = await reviewLeaveRequest(requestId, { action: newStatus === 'approved' ? 'approve' : 'reject', comments });
         if (response.success) {
           await loadRequests(); // Reload data
         }
       } else {
-        const response = await reviewVisitRequest(requestId, { action: newStatus === 'approved' ? 'approve' : 'reject' });
+        const response = await reviewVisitRequest(requestId, { action: newStatus === 'approved' ? 'approve' : 'reject', comments });
         if (response.success) {
           await loadRequests(); // Reload data
         }
@@ -205,11 +228,14 @@ const RequestManagement = () => {
     if (!selectedRequest) return;
     try {
       const formData = new FormData(e.target);
-      const response = await approveLeaveChildExit(selectedRequest._id || selectedRequest.id, {
+      const approvalPayload = {
         expectedDropDate: formData.get('expectedDropDate'),
         expectedDropTime: formData.get('expectedDropTime'),
         notes: formData.get('notes')
-      });
+      };
+      const response = childExitType === 'visit'
+        ? await approveVisitChildExit(selectedRequest._id || selectedRequest.id, approvalPayload)
+        : await approveLeaveChildExit(selectedRequest._id || selectedRequest.id, approvalPayload);
 
       if (response.success) {
         setShowChildExitModal(false);
@@ -230,289 +256,191 @@ const RequestManagement = () => {
   const isParent = user?.role === ROLES.PARENT;
   const canCreateForParent = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.COORDINATOR].includes(user?.role);
 
-  if (loading) {
+  const isVisit = activeTab === 'visit';
+  const requests = isVisit ? visitRequests : leaveRequests;
+  const totalPages = pagination[activeTab]?.totalPages || 1;
+  const changeTab = key => {
+    setQuery(prev => {
+      prev.set('tab', key);
+      return prev;
+    }, { replace: true });
+    setPage(1);
+  };
+
+  const requestActions = request => {
+    const { qrPass: pass, status } = request;
+    const pending = status === 'pending';
+    const approved = status === 'approved';
+    const needsExit = !isVisit || request.wantsShortOuting;
+    const review = canReviewRequests && pending;
+    const reschedule = canReschedule && (approved || pending);
+    const approveExit = canApproveChildExit && approved && needsExit && pass?.entryTime && !pass?.childExitApprovedAt;
+    let qr;
+    let title;
+    if (canCreateForParent && approved && pass && !pass.childReturnTime) {
+      if (needsExit && pass.childOutTime) {
+        qr = pass.childReturnPass;
+        title = isVisit ? 'Student Return QR' : 'Child Return QR';
+      } else if (needsExit && pass.childExitApprovedAt) {
+        qr = pass.childExitPass;
+        title = isVisit ? 'Student Exit QR' : 'Child Exit QR';
+      } else if (!pass.entryTime) {
+        qr = pass;
+        title = isVisit ? 'Visit QR' : 'Parent Entry QR';
+      }
+    }
+    if (!review && !reschedule && !approveExit && !qr?.qrCode) return null;
     return (
-      <div className="text-center p-5">
-        <Spinner animation="border" role="status">
-          <span className="visually-hidden">Loading...</span>
-        </Spinner>
+      <div className="request-actions">
+        {qr?.qrCode && (
+          <Button variant="outline-primary" size="sm" onClick={() => setDisplayPass({
+            ...qr, title, requestId: request.requestId, student: request.student?.name
+          })}><QrCode size={15} />{title}</Button>
+        )}
+        {review && <>
+          <Button size="sm" onClick={() => isVisit ? setVisitApproval(request) :
+            setReviewRequest({ request, type: activeTab, action: 'approved' })}>
+            <Check size={15} /> Approve
+          </Button>
+          <Button variant="outline-danger" size="sm" onClick={() =>
+            setReviewRequest({ request, type: activeTab, action: 'rejected' })}>
+            <X size={15} /> Reject
+          </Button>
+        </>}
+        {approveExit && <Button size="sm" onClick={() => {
+          setSelectedRequest(request);
+          setChildExitType(activeTab);
+          setShowChildExitModal(true);
+        }}>{isVisit ? 'Approve Student Outing' : 'Approve Child Exit'}</Button>}
+        {reschedule && <Button variant="outline-secondary" size="sm" onClick={() => {
+          setSelectedRequest(request);
+          if (isVisit) setShowRescheduleVisitModal(true);
+          else setShowRescheduleLeaveModal(true);
+        }}><CalendarDays size={15} /> Reschedule</Button>}
       </div>
     );
-  }
+  };
 
   return (
-    <Container>
-      <Row className="mb-4">
-        <Col>
-          <h2>Request Management</h2>
-          <p className="text-muted">Manage leave and visit requests</p>
-        </Col>
-        {canCreateForParent && (
-          <Col xs={12} md="auto" className="d-flex flex-wrap gap-2">
-            <Button onClick={() => setShowStaffLeaveModal('leave')}>Request Leave for Parent</Button>
-            <Button variant="outline-primary" onClick={() => setShowStaffLeaveModal('visit')}>Request Visit for Parent</Button>
-          </Col>
-        )}
-        {isParent && (
-          <Col xs="auto">
-            <Button variant="primary" className="me-2" onClick={() => setShowLeaveModal(true)}>
-              Request Leave
+    <div className="family-workspace requests-page">
+      <header className="family-heading">
+        <div>
+          <h1>Leave &amp; visits</h1>
+          <p>{canReviewRequests ? 'Review requests, confirm schedules and issue gate passes.' : 'Track leave and visit requests.'}</p>
+        </div>
+        {(canCreateForParent || isParent) && (
+          <div className="family-actions">
+            <Button onClick={() => isParent ? setShowLeaveModal(true) : setShowStaffLeaveModal('leave')}>
+              <CalendarPlus size={17} /> {isParent ? 'Request leave' : 'Leave for parent'}
             </Button>
-            <Button variant="success" onClick={() => setShowVisitModal(true)}>
-              Schedule Visit
+            <Button variant="outline-primary" onClick={() => isParent ? setShowVisitModal(true) : setShowStaffLeaveModal('visit')}>
+              <Users size={17} /> {isParent ? 'Schedule visit' : 'Visit for parent'}
             </Button>
-          </Col>
+          </div>
         )}
-      </Row>
+      </header>
 
       {notice && <Alert variant="success" dismissible onClose={() => setNotice('')}>{notice}</Alert>}
-      {error && (
-        <Alert variant="danger" onClose={() => setError('')} dismissible>
-          {error}
-        </Alert>
-      )}
+      {error && <Alert variant="danger" onClose={() => setError('')} dismissible>{error}</Alert>}
 
-      <Row className="mb-3">
-        <Col md={4}>
-          <AcademicYearFilter
-            value={academicYear}
-            onChange={setAcademicYear}
-            size="sm"
-            label="Filter by Academic Year"
-          />
-        </Col>
-      </Row>
-
-      <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
-        <Tab eventKey="leave" title="Leave Requests">
-          <Card>
-            <Card.Header>
-              <span>Leave Requests ({leaveRequests.length})</span>
-            </Card.Header>
-            <Card.Body>
-              <Table striped hover responsive className="mobile-record-table">
-                <thead>
-                  <tr>
-                    <th>Request ID</th>
-                    <th>Student</th>
-                    <th>Leave Type</th>
-                    <th>Duration</th>
-                    <th>Reason</th>
-                    <th>Status</th>
-                    <th>Gate Flow</th>
-                    <th>Requested By</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leaveRequests.map(request => (
-                    <tr key={request._id || request.id}>
-                      <td data-label="Request ID">
-                        <Badge bg="primary">{request.requestId}</Badge>
-                      </td>
-                      <td data-label="Student" data-primary="true">{request.student?.name || request.studentName || 'N/A'}</td>
-                      <td data-label="Leave type">{request.leaveType}</td>
-                      <td data-label="Dates">
-                        {request.startDate ? (typeof request.startDate === 'string' ? new Date(request.startDate).toLocaleDateString() : request.startDate) : 'N/A'} to {request.endDate ? (typeof request.endDate === 'string' ? new Date(request.endDate).toLocaleDateString() : request.endDate) : 'N/A'}
-                      </td>
-                      <td data-label="Reason">{request.reason}</td>
-                      <td data-label="Status">
-                        <Badge bg={
-                          request.status === 'approved' ? 'success' : 
-                          request.status === 'rejected' ? 'danger' : 'warning'
-                        }>
-                          {request.status}
-                        </Badge>
-                      </td>
-                      <td data-label="Gate flow">
-                        <div className="small">
-                          <div>{request.qrPass?.gateStatus?.replaceAll('_', ' ') || 'Not started'}</div>
-                          {request.qrPass?.expectedDropAt && (
-                            <div className="text-muted">Drop by {new Date(request.qrPass.expectedDropAt).toLocaleString()}</div>
-                          )}
-                          {request.qrPass?.childReturnLateByMinutes > 0 && (
-                            <Badge bg="danger">Dropped late by {request.qrPass.childReturnLateByMinutes} min</Badge>
-                          )}
-                        </div>
-                      </td>
-                      <td data-label="Requested by">{request.requestedBy?.fullName || 'N/A'}{request.onBehalfOfParent && <div className="small text-muted">On behalf of parent</div>}</td>
-                      <td data-label="Actions">
-                        {canCreateForParent && request.status === 'approved' && (() => {
-                          const pass = request.qrPass;
-                          if (!pass || pass.childReturnTime) return null;
-                          const stage = pass.childOutTime ? pass.childReturnPass : pass.childExitApprovedAt ? pass.childExitPass : !pass.entryTime ? pass : null;
-                          const title = pass.childOutTime ? 'Child Return QR' : pass.childExitApprovedAt ? 'Child Exit QR' : 'Parent Entry QR';
-                          return stage?.qrCode ? <Button variant="outline-primary" size="sm" className="me-1" onClick={() => setDisplayPass({ ...stage, title, requestId: request.requestId, student: request.student?.name })}>{title}</Button> : null;
-                        })()}
-                        {canReviewRequests && request.status === 'pending' && (
-                          <div className="btn-group btn-group-sm">
-                            <Button 
-                              variant="outline-success" 
-                              size="sm"
-                              onClick={() => handleStatusUpdate(request._id || request.id, 'approved', 'leave')}
-                            >
-                              Approve
-                            </Button>
-                            <Button 
-                              variant="outline-danger" 
-                              size="sm"
-                              onClick={() => handleStatusUpdate(request._id || request.id, 'rejected', 'leave')}
-                            >
-                              Reject
-                            </Button>
-                          </div>
-                        )}
-                        {canReschedule && (request.status === 'approved' || request.status === 'pending') && (
-                          <Button 
-                            variant="outline-info" 
-                            size="sm"
-                            className="ms-1"
-                            onClick={() => {
-                              setSelectedRequest(request);
-                              setShowRescheduleLeaveModal(true);
-                            }}
-                          >
-                            Reschedule
-                          </Button>
-                        )}
-                        {canApproveChildExit && request.status === 'approved' && request.qrPass?.entryTime && !request.qrPass?.childExitApprovedAt && (
-                          <Button
-                            variant="outline-primary"
-                            size="sm"
-                            className="ms-1"
-                            onClick={() => {
-                              setSelectedRequest(request);
-                              setShowChildExitModal(true);
-                            }}
-                          >
-                            Approve Child Exit
-                          </Button>
-                        )}
-                        {isParent && request.status === 'pending' && (
-                          <Button 
-                            variant="outline-warning" 
-                            size="sm"
-                            className="ms-1"
-                            onClick={() => {
-                              // Edit logic here
-                            }}
-                          >
-                            Edit
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card.Body>
-          </Card>
-        </Tab>
-
-        <Tab eventKey="visit" title="Visit Requests">
-          <Card>
-            <Card.Header>
-              <span>Visit Requests ({visitRequests.length})</span>
-            </Card.Header>
-            <Card.Body>
-              <Table striped hover responsive className="mobile-record-table">
-                <thead>
-                  <tr>
-                    <th>Request ID</th>
-                    <th>Student</th>
-                    <th>Visit Type</th>
-                    <th>Preferred Date/Time</th>
-                    <th>Purpose</th>
-                    <th>Person to Meet</th>
-                    <th>Status</th>
-                    <th>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visitRequests.map(request => (
-                    <tr key={request._id || request.id}>
-                      <td data-label="Request ID">
-                        <Badge bg="success">{request.requestId}</Badge>
-                      </td>
-                      <td data-label="Student" data-primary="true">{request.student?.name || request.studentName || 'N/A'}</td>
-                      <td data-label="Visit type">{request.visitType}</td>
-                      <td data-label="Date & time">
-                        {new Date(request.approvedDate || request.preferredDate).toLocaleDateString()} {!request.approvedDate && request.preferredEndDate && `- ${new Date(request.preferredEndDate).toLocaleDateString()}`} {request.approvedStartTime || request.preferredStartTime ? `at ${request.approvedStartTime || request.preferredStartTime} - ${request.approvedEndTime || request.preferredEndTime} IST` : 'Time pending'}
-                      </td>
-                      <td data-label="Purpose">{request.purpose}
-                        <div className="small">{request.meetingTargets?.join(', ').replaceAll('_',' ')}</div>
-                        <div className="small">Visitors: {request.visitors?.map(v=>v.name).join(', ') || '-'}</div>
-                        {request.wantsShortOuting && <Badge bg="warning">Short outing requested</Badge>}
-                        {request.vehicleDetails && <div className="small">{request.vehicleDetails}</div>}
-                      </td>
-                      <td data-label="Person to meet">{request.personToMeet?.fullName || request.personToMeet || 'N/A'}</td>
-                      <td data-label="Status">
-                        <Badge bg={
-                          request.status === 'approved' ? 'success' : 
-                          request.status === 'rejected' ? 'danger' : 'warning'
-                        }>
-                          {request.status}
-                        </Badge>
-                      </td>
-                      <td data-label="Actions">
-                        {canCreateForParent && request.status === 'approved' && request.qrPass?.qrCode && (
-                          <Button variant="outline-primary" size="sm" onClick={() => setDisplayPass({
-                            ...request.qrPass, title: 'Visit QR', requestId: request.requestId, student: request.student?.name
-                          })}>Visit QR</Button>
-                        )}
-                        {canReviewRequests && request.status === 'pending' && (
-                          <div className="btn-group btn-group-sm">
-                            <Button 
-                              variant="outline-success" 
-                              size="sm"
-                              onClick={() => setVisitApproval(request)}
-                            >
-                              Approve
-                            </Button>
-                            <Button 
-                              variant="outline-danger" 
-                          size="sm"
-                              onClick={() => handleStatusUpdate(request._id || request.id, 'rejected', 'visit')}
-                            >
-                              Reject
-                            </Button>
-                          </div>
-                        )}
-                        {canReschedule && (request.status === 'approved' || request.status === 'pending') && (
-                          <Button 
-                            variant="outline-info" 
-                            size="sm"
-                            className="ms-1"
-                            onClick={() => {
-                              setSelectedRequest(request);
-                              setShowRescheduleVisitModal(true);
-                            }}
-                          >
-                            Reschedule
-                          </Button>
-                        )}
-                        {isParent && request.status === 'pending' && (
-                          <Button 
-                            variant="outline-warning" 
-                            size="sm"
-                            className="ms-1"
-                            onClick={() => {
-                              // Edit logic here
-                            }}
-                          >
-                            Edit
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-            </Card.Body>
-          </Card>
-        </Tab>
-      </Tabs>
-      {canCreateForParent && <details><summary>Gate records and history</summary><GateHistory /></details>}
+      <section className="family-panel request-panel" aria-label="Requests">
+        <div className="request-toolbar">
+          <div className="family-tabs" role="group" aria-label="Request type">
+            {[
+              { key: 'leave', label: 'Leave', Icon: CalendarDays, rows: leaveRequests },
+              { key: 'visit', label: 'Visits', Icon: Users, rows: visitRequests }
+            ].map(({ key, label, Icon, rows }) =>
+              <button key={key} aria-pressed={activeTab === key} onClick={() => changeTab(key)}>
+                <Icon size={17} /> {label}
+                <span>{pagination[key]?.totalRequests ?? rows.length}</span>
+              </button>
+            )}
+          </div>
+          <div className="request-filters">
+            <Form.Select aria-label="Request status" value={status} onChange={event => {
+              setPage(1);
+              setStatus(event.target.value);
+            }}>
+              <option value="">All statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="rejected">Rejected</option>
+              <option value="cancelled">Cancelled</option>
+            </Form.Select>
+            <label><span className="visually-hidden">Academic year</span>
+              <AcademicYearFilter value={academicYear} onChange={year => {
+                setPage(1);
+                setAcademicYear(year);
+                if (queryYear && queryYear !== year) {
+                  setQuery(prev => {
+                    prev.delete('year');
+                    return prev;
+                  }, { replace: true });
+                }
+              }} size="sm" />
+            </label>
+          </div>
+        </div>
+        {loading ? (
+          <div className="family-empty" role="status"><Spinner size="sm" /> Loading requests…</div>
+        ) : error && !requests.length ? (
+          <div className="family-empty"><Button variant="outline-primary" onClick={loadRequests}>Try again</Button></div>
+        ) : !requests.length ? (
+          <div className="family-empty" role="status">
+            <Inbox size={28} />
+            <strong>No {status} {isVisit ? 'visit' : 'leave'} requests</strong>
+            {status && <button onClick={() => { setPage(1); setStatus(''); }}>Show all statuses</button>}
+          </div>
+        ) : (
+          <ul className="request-list">
+            {requests.map(request => {
+              const student = request.student?.name || request.student?.fullName || request.studentName || request.requestedBy?.fullName || 'Visitor';
+              const startTime = request.approvedStartTime || request.preferredStartTime;
+              const endTime = request.approvedEndTime || request.preferredEndTime;
+              const meeting = request.personToMeet?.fullName || (typeof request.personToMeet === 'string' ? request.personToMeet : '');
+              return (
+                <li key={request._id || request.id}>
+                  <div className="request-identity">
+                    <strong>{student}</strong>
+                    <small>{request.requestId}</small>
+                    {request.requestedBy?.fullName && <small>By {request.requestedBy.fullName}{request.onBehalfOfParent && ' for parent'}</small>}
+                  </div>
+                  <div className="request-schedule">
+                    <strong>{isVisit ? dateLabel(request.approvedDate || request.preferredDate) :
+                      dateRange(request.startDate, request.endDate)}</strong>
+                    <span>{humanize(isVisit ? request.visitType : request.leaveType)}</span>
+                    {isVisit && <small>{startTime ? [startTime, endTime].filter(Boolean).join(' – ') + ' IST' : 'Time pending'}</small>}
+                    {!isVisit && <small>Gate · {humanize(request.qrPass?.gateStatus) || 'Not started'}</small>}
+                    {request.qrPass?.expectedDropAt && <small>Return by {new Date(request.qrPass.expectedDropAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>}
+                    {request.qrPass?.childReturnLateByMinutes > 0 && <small className="text-danger">Returned {request.qrPass.childReturnLateByMinutes} min late</small>}
+                  </div>
+                  <div className="request-details">
+                    <span className="family-status" data-status={request.status}>{request.status}</span>
+                    <div>{isVisit ? request.purpose : request.reason}</div>
+                    {isVisit && <>
+                      {(meeting || request.meetingTargets?.length > 0) && <small>Meeting · {[meeting, humanize(request.meetingTargets?.join(', '))].filter(Boolean).join(' · ')}</small>}
+                      {request.visitors?.length > 0 && <small>Visitors · {request.visitors.map(visitor => visitor.name).join(', ')}</small>}
+                      {request.vehicleDetails && <small>Vehicle · {request.vehicleDetails}</small>}
+                      {request.wantsShortOuting && <small className="request-outing">Short outing requested</small>}
+                    </>}
+                    {request.reviewComments && <small className="request-note">Note · {request.reviewComments}</small>}
+                  </div>
+                  {requestActions(request)}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!loading && (page > 1 || totalPages > 1) && <div className="family-pager">
+          <Button variant="outline-secondary" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /> Previous</Button>
+          <span>Page {page} of {Math.max(page, totalPages)}</span>
+          <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next <ChevronRight size={15} /></Button>
+        </div>}
+      </section>
+      {canCreateForParent && <details className="family-panel gate-disclosure">
+        <summary><History size={19} /> Gate records and history <ChevronDown size={18} /></summary>
+        <GateHistory />
+      </details>}
 
       <Modal show={!!visitApproval} onHide={() => setVisitApproval(null)} scrollable>
         <Modal.Header closeButton><Modal.Title>Approve Visit and Generate QR</Modal.Title></Modal.Header>
@@ -520,24 +448,53 @@ const RequestManagement = () => {
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
           try {
-            await reviewVisitRequest(visitApproval.id || visitApproval._id, { action: 'approve', approvedDate: fields.get('date'), approvedStartTime: fields.get('start'), approvedEndTime: fields.get('end') });
+            await reviewVisitRequest(visitApproval.id || visitApproval._id, { action: 'approve', approvedDate: fields.get('date'), approvedStartTime: fields.get('start'), approvedEndTime: fields.get('end'), comments: fields.get('comments') });
             setVisitApproval(null); await loadRequests();
           } catch (err) { setError(err.response?.data?.message || 'Unable to approve visit'); }
         }}>
           <Modal.Body>
             {error && <Alert variant="danger">{error}</Alert>}
-            <Form.Group className="mb-3"><Form.Label>Visit date</Form.Label><Form.Control type="date" name="date" defaultValue={visitApproval?.preferredDate?.slice(0,10)} min={visitApproval?.preferredEndDate ? visitApproval.preferredDate?.slice(0,10) : undefined} max={visitApproval?.preferredEndDate?.slice(0,10)} required /></Form.Group>
-            <Form.Group className="mb-3"><Form.Label>Start time (IST)</Form.Label><Form.Control type="time" name="start" defaultValue={visitApproval?.preferredStartTime || ''} required /></Form.Group>
-            <Form.Group><Form.Label>End time (IST)</Form.Label><Form.Control type="time" name="end" defaultValue={visitApproval?.preferredEndTime || ''} required /></Form.Group>
+            <div className="mb-3"><strong>{visitApproval?.student?.name || visitApproval?.studentName || 'Visitor'}</strong> · {visitApproval?.requestId}</div>
+            <Form.Group controlId="approved-visit-date" className="mb-3"><Form.Label>Visit date</Form.Label><Form.Control type="date" name="date" defaultValue={visitApproval?.preferredDate?.slice(0,10)} required /></Form.Group>
+            <Form.Group controlId="approved-visit-start" className="mb-3"><Form.Label>Start time (IST)</Form.Label><Form.Control type="time" name="start" defaultValue={visitApproval?.preferredStartTime || ''} required /></Form.Group>
+            <Form.Group controlId="approved-visit-end" className="mb-3"><Form.Label>End time (IST)</Form.Label><Form.Control type="time" name="end" defaultValue={visitApproval?.preferredEndTime || ''} required /></Form.Group>
+            <Form.Group controlId="approved-visit-note"><Form.Label>Approval note</Form.Label><Form.Control as="textarea" rows={3} name="comments" maxLength={300} placeholder="Add a note for the parent (optional)" /></Form.Group>
           </Modal.Body>
           <Modal.Footer><Button variant="secondary" onClick={() => setVisitApproval(null)}>Cancel</Button><Button type="submit">Approve & Generate QR</Button></Modal.Footer>
         </Form>
       </Modal>
+      <Modal show={!!reviewRequest} onHide={() => setReviewRequest(null)} centered>
+        <Modal.Header closeButton>
+          <Modal.Title>{reviewRequest?.action === 'approved' ? 'Approve' : 'Reject'} {reviewRequest?.type === 'leave' ? 'Leave' : 'Visit'} Request</Modal.Title>
+        </Modal.Header>
+        <Form onSubmit={async event => {
+          event.preventDefault();
+          const comments = new FormData(event.currentTarget).get('comments');
+          await handleStatusUpdate(reviewRequest.request._id || reviewRequest.request.id, reviewRequest.action, reviewRequest.type, comments);
+          setReviewRequest(null);
+        }}>
+          <Modal.Body>
+            <div className="mb-3"><strong>{reviewRequest?.request?.requestId}</strong> · {reviewRequest?.request?.student?.name || 'Student'}</div>
+            <Form.Group>
+              <Form.Label>{reviewRequest?.action === 'approved' ? 'Approval' : 'Rejection'} note</Form.Label>
+              <Form.Control as="textarea" rows={4} name="comments" maxLength={300} placeholder="Add a note for the parent (optional)" autoFocus />
+              <Form.Text muted>This note will be saved with the decision.</Form.Text>
+            </Form.Group>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="secondary" onClick={() => setReviewRequest(null)}>Cancel</Button>
+            <Button variant={reviewRequest?.action === 'approved' ? 'success' : 'danger'} type="submit">
+              {reviewRequest?.action === 'approved' ? 'Approve' : 'Reject'} Request
+            </Button>
+          </Modal.Footer>
+        </Form>
+      </Modal>
       {showStaffLeaveModal && <StaffLeaveModal visit={showStaffLeaveModal === 'visit'} onClose={() => setShowStaffLeaveModal(false)} onCreated={() => {
-        setActiveTab(showStaffLeaveModal);
+        changeTab(showStaffLeaveModal);
+        setStatus('');
         setNotice(showStaffLeaveModal === 'visit' ? 'Visit submitted. Approve it to generate the visit QR.' : 'Leave request submitted. Approve the request to generate the parent entry QR.');
         setShowStaffLeaveModal(false);
-        loadRequests();
+        if (!status && page === 1) loadRequests();
       }} />}
       <Modal show={!!displayPass} onHide={() => setDisplayPass(null)} centered scrollable>
         <Modal.Header closeButton><Modal.Title>{displayPass?.title}</Modal.Title></Modal.Header>
@@ -731,7 +688,7 @@ const RequestManagement = () => {
 
       <Modal show={showChildExitModal} onHide={() => { setShowChildExitModal(false); setSelectedRequest(null); }} size="lg">
         <Modal.Header closeButton>
-          <Modal.Title>Approve Child Exit</Modal.Title>
+          <Modal.Title>{childExitType === 'visit' ? 'Approve Student Outing' : 'Approve Child Exit'}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleApproveChildExit}>
           <Modal.Body>
@@ -745,25 +702,27 @@ const RequestManagement = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Expected Drop Date</Form.Label>
+                      <Form.Label>Expected Return Date</Form.Label>
                       <Form.Control
                         type="date"
                         name="expectedDropDate"
-                        defaultValue={selectedRequest.endDate ? new Date(selectedRequest.endDate).toISOString().slice(0, 10) : ''}
+                        defaultValue={childExitType === 'visit'
+                          ? new Date(selectedRequest.approvedDate || selectedRequest.preferredDate).toISOString().slice(0, 10)
+                          : selectedRequest.endDate ? new Date(selectedRequest.endDate).toISOString().slice(0, 10) : ''}
                         required
                       />
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Expected Drop Time</Form.Label>
-                      <Form.Control type="time" name="expectedDropTime" defaultValue="18:00" required />
+                      <Form.Label>Expected Return Time</Form.Label>
+                      <Form.Control type="time" name="expectedDropTime" defaultValue={childExitType === 'visit' ? (selectedRequest.approvedEndTime || selectedRequest.preferredEndTime || '') : '18:00'} required />
                     </Form.Group>
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Approval Notes</Form.Label>
-                  <Form.Control as="textarea" rows={3} name="notes" placeholder="Optional note for leave handover..." />
+                  <Form.Label>Approval Note</Form.Label>
+                  <Form.Control as="textarea" rows={3} name="notes" maxLength={300} placeholder={childExitType === 'visit' ? 'Optional note for the short outing...' : 'Optional note for leave handover...'} />
                 </Form.Group>
               </>
             )}
@@ -772,7 +731,7 @@ const RequestManagement = () => {
             <Button variant="secondary" onClick={() => { setShowChildExitModal(false); setSelectedRequest(null); }}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">Approve and Generate Child Exit QR</Button>
+            <Button variant="primary" type="submit">Approve and Generate Exit/Return Passes</Button>
           </Modal.Footer>
         </Form>
       </Modal>
@@ -863,7 +822,7 @@ const RequestManagement = () => {
           </Modal.Footer>
         </Form>
       </Modal>
-    </Container>
+    </div>
   );
 };
 

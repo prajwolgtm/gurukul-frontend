@@ -1,3 +1,4 @@
+import { AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect } from 'react';
 import { Container, Card, Row, Col, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { useAuth } from '../store/auth';
@@ -100,27 +101,22 @@ const AcademicYearSettings = () => {
   }
 
   return (
-    <Container>
-      <Row className="mb-4">
-        <Col>
-          <h2>Academic Year Settings</h2>
-          <p className="text-muted">Configure when the academic year starts</p>
-        </Col>
-      </Row>
+    <Container fluid className="academic-page">
+      <AcademicHeader title="Academic year" description="Set the date when a new academic year begins." />
 
       {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
       {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
 
       <Card>
         <Card.Header>
-          <h5>Academic Year Start Date</h5>
+          <h5>Start date</h5>
         </Card.Header>
         <Card.Body>
           <Form onSubmit={handleSubmit}>
             <Row>
               <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Start Month *</Form.Label>
+                <Form.Group controlId="start-month" className="mb-3">
+                  <Form.Label>Month</Form.Label>
                   <Form.Select
                     value={config.startMonth}
                     onChange={(e) => {
@@ -140,14 +136,11 @@ const AcademicYearSettings = () => {
                       </option>
                     ))}
                   </Form.Select>
-                  <Form.Text className="text-muted">
-                    Select the month when the academic year starts
-                  </Form.Text>
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Start Day *</Form.Label>
+                <Form.Group controlId="start-day" className="mb-3">
+                  <Form.Label>Day</Form.Label>
                   <Form.Select
                     value={config.startDay}
                     onChange={(e) => setConfig({ ...config, startDay: parseInt(e.target.value) })}
@@ -159,21 +152,15 @@ const AcademicYearSettings = () => {
                       </option>
                     ))}
                   </Form.Select>
-                  <Form.Text className="text-muted">
-                    Select the day of the month when the academic year starts
-                  </Form.Text>
                 </Form.Group>
               </Col>
             </Row>
 
-            <Alert variant="info" className="mt-3">
-              <strong>Current Configuration:</strong><br />
-              Academic year starts on: <strong>{config.startDay} {monthNames[config.startMonth]}</strong><br />
-              Current academic year: <strong>{currentYear}</strong><br />
-              <small className="text-muted">
-                Example: If set to "5 April", then April 5, 2026 will start the 2026-2027 academic year.
-              </small>
-            </Alert>
+            <div className="academic-note">
+              <strong>Every year on {config.startDay} {monthNames[config.startMonth]}</strong>
+              <span>Current academic year · {currentYear}</span>
+              <p>Saving applies the date immediately. New classes, exams and records use the current year. Select “All years” to find earlier records.</p>
+            </div>
 
             <div className="mt-3">
               <Button type="submit" variant="primary" disabled={saving}>
@@ -183,7 +170,7 @@ const AcademicYearSettings = () => {
                     Saving...
                   </>
                 ) : (
-                  'Save Configuration'
+                  'Save changes'
                 )}
               </Button>
               <Button 
@@ -200,25 +187,6 @@ const AcademicYearSettings = () => {
         </Card.Body>
       </Card>
 
-      <Card className="mt-4">
-        <Card.Header>
-          <h5>How It Works</h5>
-        </Card.Header>
-        <Card.Body>
-          <ul>
-            <li>The academic year automatically switches on the configured start date</li>
-            <li>For example, if set to "5 April":
-              <ul>
-                <li>Before April 5: Previous academic year is current</li>
-                <li>On/After April 5: New academic year becomes current</li>
-              </ul>
-            </li>
-            <li>Changes take effect immediately</li>
-            <li>All new exams, classes, and records will use the current academic year</li>
-            <li>Previous years' data remains accessible via "Show All Years" filter</li>
-          </ul>
-        </Card.Body>
-      </Card>
     </Container>
   );
 };

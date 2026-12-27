@@ -1,3 +1,5 @@
+import { BadgeCheck, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
+import './people.css';
 import React, { useState } from 'react';
 import { Container, Card, Form, Button, Alert, Spinner, Table, Badge } from 'react-bootstrap';
 import { useAuth } from '../store/auth';
@@ -165,12 +167,17 @@ const PasswordReset = () => {
   }, [canManageAccounts]);
 
   return (
-    <Container className="py-4">
-      <h2 className="mb-4">Account Management & Password Reset</h2>
+    <Container fluid className="people-page people-accounts">
+      <div className="people-page-heading">
+        <div>
+          <h1>Account management</h1>
+          <p>Reset passwords and verify staff accounts.</p>
+        </div>
+      </div>
 
       {!canManageAccounts ? (
         <Alert variant="danger">
-          You do not have permission to access this page. Only Admins and Coordinators can reset passwords.
+          You do not have permission to access this page. Only admins, coordinators and principals can reset passwords.
         </Alert>
       ) : (
         <>
@@ -180,16 +187,16 @@ const PasswordReset = () => {
             </Alert>
           )}
 
-          <div className="row g-4">
+          <div className="row g-3">
             {/* Password Reset Form */}
-            <div className="col-md-6">
+            <div className="col-lg-6">
               <Card>
                 <Card.Header>
-                  <h5 className="mb-0">Reset User Password</h5>
+                  <h2><KeyRound size={18} aria-hidden="true" /> Reset password</h2>
                 </Card.Header>
                 <Card.Body>
                   <Form onSubmit={handleResetPassword}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="account-user-email" className="mb-3">
                       <Form.Label>User Email</Form.Label>
                       <Form.Control
                         type="email"
@@ -201,23 +208,25 @@ const PasswordReset = () => {
                       />
                     </Form.Group>
 
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="account-new-password" className="mb-3">
                       <Form.Label>New Password</Form.Label>
                       <Form.Control
                         type="password"
+                        autoComplete="new-password"
                         name="newPassword"
                         value={resetForm.newPassword}
                         onChange={handleResetFormChange}
-                        placeholder="Enter new password (min 6 characters)"
+                        placeholder="At least 6 characters"
                         required
                         minLength={6}
                       />
                     </Form.Group>
 
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="account-confirm-password" className="mb-3">
                       <Form.Label>Confirm Password</Form.Label>
                       <Form.Control
                         type="password"
+                        autoComplete="new-password"
                         name="confirmPassword"
                         value={resetForm.confirmPassword}
                         onChange={handleResetFormChange}
@@ -227,7 +236,7 @@ const PasswordReset = () => {
                       />
                     </Form.Group>
 
-                    <div className="d-flex gap-2">
+                    <div className="d-flex flex-wrap gap-2">
                       <Button
                         type="submit"
                         variant="primary"
@@ -237,11 +246,11 @@ const PasswordReset = () => {
                       </Button>
                       <Button
                         type="button"
-                        variant="warning"
+                        variant="outline-secondary"
                         onClick={handleFixDoubleHashed}
                         disabled={loading || !resetForm.email}
                       >
-                        Fix Double-Hashed
+                        Repair password hash
                       </Button>
                     </div>
                   </Form>
@@ -250,22 +259,22 @@ const PasswordReset = () => {
             </div>
 
             {/* Quick Actions */}
-            <div className="col-md-6">
+            <div className="col-lg-6">
               <Card>
                 <Card.Header>
-                  <h5 className="mb-0">Quick Actions</h5>
+                  <h2><ShieldCheck size={19} aria-hidden="true" /> Account verification</h2>
                 </Card.Header>
                 <Card.Body>
                   <div className="d-grid gap-2">
                     <Button
-                      variant="info"
+                      variant="outline-secondary"
                       onClick={loadPendingAccounts}
                       disabled={loadingPending}
                     >
                       {loadingPending ? <><Spinner size="sm" className="me-2" /> Loading...</> : 'Refresh Pending Accounts'}
                     </Button>
                     <Button
-                      variant="success"
+                      variant="outline-primary"
                       onClick={handleSyncVerification}
                       disabled={loading}
                     >
@@ -283,7 +292,7 @@ const PasswordReset = () => {
                   </div>
                   <div className="mt-3">
                     <small className="text-muted">
-                      <strong>Sync Teacher Verification:</strong> Syncs verification status from Teacher model to User model for all verified teachers.
+                      Sync verification to update the login accounts of teachers who are already verified.
                     </small>
                   </div>
                 </Card.Body>
@@ -294,9 +303,9 @@ const PasswordReset = () => {
           {/* Pending Accounts */}
           <Card className="mt-4">
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h5 className="mb-0">Pending Accounts ({pendingAccounts.length})</h5>
+              <h2><BadgeCheck size={19} aria-hidden="true" /> Pending accounts ({pendingAccounts.length})</h2>
               <Button variant="outline-primary" size="sm" onClick={loadPendingAccounts} disabled={loadingPending}>
-                {loadingPending ? <Spinner size="sm" /> : 'Refresh'}
+                {loadingPending ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />} Refresh
               </Button>
             </Card.Header>
             <Card.Body>
@@ -307,7 +316,7 @@ const PasswordReset = () => {
               ) : pendingAccounts.length === 0 ? (
                 <Alert variant="info">No pending accounts found.</Alert>
               ) : (
-                <Table striped hover responsive>
+                <Table hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
                       <th>Name</th>
@@ -321,16 +330,16 @@ const PasswordReset = () => {
                   <tbody>
                     {pendingAccounts.map(account => (
                       <tr key={account._id || account.id}>
-                        <td>{account.fullName}</td>
-                        <td>{account.email}</td>
-                        <td>
+                        <td data-primary="true">{account.fullName}</td>
+                        <td data-label="Email">{account.email}</td>
+                        <td data-label="Role">
                           <Badge bg="secondary">{account.role}</Badge>
                         </td>
-                        <td>
+                        <td data-label="Status">
                           <Badge bg="warning">{account.accountStatus || 'pending'}</Badge>
                         </td>
-                        <td>{new Date(account.createdAt).toLocaleDateString()}</td>
-                        <td>
+                        <td data-label="Created">{new Date(account.createdAt).toLocaleDateString()}</td>
+                        <td data-label="Actions">
                           <Button
                             variant="outline-success"
                             size="sm"

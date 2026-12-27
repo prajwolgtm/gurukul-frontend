@@ -1,3 +1,5 @@
+import { FileDown, Sheet } from 'lucide-react';
+import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useState } from 'react';
 import { Card, Row, Col, Spinner, Alert, Badge, Button, Form, Table } from 'react-bootstrap';
 import api from '../../api/client';
@@ -115,18 +117,15 @@ const DailyAttendanceReport = () => {
   };
 
   return (
-    <div style={{ background: 'linear-gradient(180deg, #f6f8fc 0%, #ffffff 55%)', padding: '12px', borderRadius: '12px', width: '100%', boxSizing: 'border-box' }}>
-      <Card className="mb-3 border-0" style={{ boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)' }}>
-        <Card.Header className="bg-white border-0 d-flex justify-content-between align-items-center">
-          <h5 className="mb-0">Daily Attendance Report</h5>
-          <div className="d-flex gap-2">
+    <div className="academic-page">
+      <AcademicHeader title="Daily attendance" description="Review session records or export the register for a specific day.">
             <Button
               variant="outline-primary"
               size="sm"
               onClick={handleDownloadPDF}
               disabled={!attendanceData || downloading}
             >
-              {downloading ? <Spinner size="sm" /> : '📄 Download PDF'}
+              {downloading ? <Spinner size="sm" /> : <><FileDown size={16} aria-hidden="true" /> Download PDF</>}
             </Button>
             <Button
               variant="outline-success"
@@ -134,15 +133,15 @@ const DailyAttendanceReport = () => {
               onClick={handleDownloadExcel}
               disabled={!attendanceData || downloading}
             >
-              {downloading ? <Spinner size="sm" /> : 'Download Excel'}
+              {downloading ? <Spinner size="sm" /> : <><Sheet size={16} aria-hidden="true" /> Download Excel</>}
             </Button>
-          </div>
-        </Card.Header>
+      </AcademicHeader>
+      <Card className="mb-3">
         <Card.Body>
           <Row className="g-3 align-items-end">
             <Col md={4}>
-              <Form.Group>
-                <Form.Label className="fw-bold">Select Date</Form.Label>
+              <Form.Group controlId="daily-report-date">
+                <Form.Label>Attendance date</Form.Label>
                 <Form.Control
                   type="date"
                   value={selectedDate}
@@ -176,17 +175,17 @@ const DailyAttendanceReport = () => {
       {attendanceData && !loading && (
         <>
           {/* Summary Cards */}
-          <Row className="mb-3">
-            <Col md={3}>
-              <Card style={{ border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+          <Row className="g-3 mb-3">
+            <Col xs={6} md={3}>
+              <Card className="h-100">
                 <Card.Body>
                   <div className="text-muted small">Total Students</div>
                   <h4 className="mb-0">{attendanceData.totalStudents || 0}</h4>
                 </Card.Body>
               </Card>
             </Col>
-            <Col md={3}>
-              <Card style={{ border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            <Col xs={6} md={3}>
+              <Card className="h-100">
                 <Card.Body>
                   <div className="text-muted small">Date</div>
                   <h6 className="mb-0">
@@ -200,8 +199,8 @@ const DailyAttendanceReport = () => {
                 </Card.Body>
               </Card>
             </Col>
-            <Col md={3}>
-              <Card style={{ border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            <Col xs={6} md={3}>
+              <Card className="h-100">
                 <Card.Body>
                   <div className="text-muted small">Total Sessions</div>
                   <h4 className="mb-0">
@@ -210,8 +209,8 @@ const DailyAttendanceReport = () => {
                 </Card.Body>
               </Card>
             </Col>
-            <Col md={3}>
-              <Card style={{ border: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+            <Col xs={6} md={3}>
+              <Card className="h-100">
                 <Card.Body>
                   <div className="text-muted small">Average Attendance</div>
                   <h4 className="mb-0">
@@ -230,7 +229,7 @@ const DailyAttendanceReport = () => {
           </Row>
 
           {/* Attendance Table */}
-          <Card className="border-0" style={{ boxShadow: '0 4px 12px rgba(15, 23, 42, 0.06)' }}>
+          <Card>
             <Card.Header className="bg-white border-0">
               <h6 className="mb-0">Attendance Details</h6>
             </Card.Header>
@@ -246,11 +245,11 @@ const DailyAttendanceReport = () => {
                 }}
               >
                 <Table striped hover className="mb-0" style={{ width: 'auto', marginBottom: 0, tableLayout: 'auto' }}>
-                  <thead className="table-dark sticky-top" style={{ position: 'sticky', top: 0, zIndex: 10 }}>
+                  <thead className="sticky-top" style={{ position: 'sticky', top: 0, zIndex: 10 }}>
                     <tr>
-                      <th style={{ position: 'sticky', left: 0, zIndex: 11, backgroundColor: '#212529', minWidth: '50px', whiteSpace: 'nowrap', padding: '8px' }}>S.No</th>
-                      <th style={{ position: 'sticky', left: '50px', zIndex: 11, backgroundColor: '#212529', minWidth: '100px', whiteSpace: 'nowrap', padding: '8px' }}>Admission No</th>
-                      <th style={{ position: 'sticky', left: '150px', zIndex: 11, backgroundColor: '#212529', minWidth: '150px', whiteSpace: 'nowrap', padding: '8px' }}>Student Name</th>
+                      <th style={{ position: 'sticky', left: 0, zIndex: 11, backgroundColor: '#f5f8f6', minWidth: '50px', whiteSpace: 'nowrap', padding: '8px' }}>S.No</th>
+                      <th style={{ position: 'sticky', left: '50px', zIndex: 11, backgroundColor: '#f5f8f6', minWidth: '100px', whiteSpace: 'nowrap', padding: '8px' }}>Admission No</th>
+                      <th style={{ position: 'sticky', left: '150px', zIndex: 11, backgroundColor: '#f5f8f6', minWidth: '150px', whiteSpace: 'nowrap', padding: '8px' }}>Student Name</th>
                       {attendanceData.sessions?.map((session, idx) => (
                         <th key={idx} className="text-center" style={{ minWidth: '100px', whiteSpace: 'nowrap', padding: '8px' }}>
                           {session.name}

@@ -1,323 +1,224 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight, ArrowUpRight, CalendarDays, CalendarCheck, CircleAlert, ClipboardCheck, Contact,
+  GraduationCap, LibraryBig, NotebookPen, RefreshCw, Sun, UsersRound, CalendarOff, Award
+} from 'lucide-react';
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
+import { getNavigation } from '../components/RoleBasedNav';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import api from '../api/client';
+import './dashboard.css';
 
-const formatNumber = (value) => new Intl.NumberFormat('en-IN').format(value || 0);
+const number = new Intl.NumberFormat('en-IN');
+const format = value => number.format(value ?? 0);
+const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const palette = ['#21745d', '#e8aa4c', '#7197c3', '#ad90bb', '#d67a66', '#7b9d75'];
 
-const StatCard = ({ label, value, detail, tone = 'blue' }) => (
-  <section className={`dashboard-stat dashboard-stat-${tone}`}>
-    <div>
-      <p>{label}</p>
+function Stat({ label, value, icon: Icon, tone, detail, href }) {
+  const Tag = href ? Link : 'div';
+  return (
+    <Tag className={'overview-box overview-stat tone-' + tone} to={href}>
+      <div className="overview-stat-top">
+        <span className="overview-symbol"><Icon size={21} /></span>
+        {label}
+        {href && <ArrowUpRight size={16} aria-hidden="true" />}
+      </div>
       <strong>{value}</strong>
-      {detail && <span>{detail}</span>}
-    </div>
-  </section>
-);
+      <small>{detail}</small>
+    </Tag>
+  );
+}
 
-const StatusPill = ({ label, value, tone }) => (
-  <span className={`dashboard-pill dashboard-pill-${tone}`}>
-    <strong>{formatNumber(value)}</strong>
-    {label}
-  </span>
-);
+function Panel({ title, href, link = 'View all', children }) {
+  return (
+    <section className="overview-box overview-panel">
+      <header>
+        <h2>{title}</h2>
+        {href && <Link to={href}>{link}<ArrowRight size={15}/></Link>}
+      </header>
+      {children}
+    </section>
+  );
+}
 
-const Panel = ({ title, action, children }) => (
-  <section className="dashboard-panel">
-    <header>
-      <h2>{title}</h2>
-      {action}
-    </header>
-    {children}
-  </section>
-);
+function Empty({ icon: Icon, children }) {
+  return <div className="overview-empty"><Icon size={24}/>{children}</div>;
+}
 
-const EmptyState = ({ label }) => (
-  <div className="dashboard-empty">{label}</div>
-);
+function Departments({ departments = [], href }) {
+  const data = [...departments].filter(item => item.count > 0).sort((a, b) => b.count - a.count);
+  const total = data.reduce((sum, item) => sum + item.count, 0);
+  let position = 0;
+  const segments = data.map((item, i) => {
+    const start = position;
+    position += item.count / total * 100;
+    return { ...item, start, end: position, color: palette[i % palette.length] };
+  });
+  const ring = segments.map(({ start, end, color }) => {
+    const gap = segments.length === 1 ? 0 : Math.min(.32, (end - start) / 5);
+    return color + ' ' + start + '% ' + (end - gap) + '%, white ' + (end - gap) + '% ' + end + '%';
+  }).join(', ');
+  return (
+    <Panel title="Students by department" href={href}>
+      {!total ? <Empty icon={GraduationCap}>No department records yet</Empty> : (
+        <div className="overview-departments">
+          <div className="overview-chart" style={{ background: 'conic-gradient(' + ring + ')' }}>
+            <div><strong>{format(total)}</strong><span>Students</span></div>
+          </div>
+          <ul>{segments.map(({ department, color, count }, index) => (
+            <li key={department || index}>
+              <i style={{ background: color }}/>
+              <span>{department || 'Unassigned'}</span>
+              <strong>{format(count)}</strong>
+              <small>{Math.round(count / total * 100)}%</small>
+            </li>
+          ))}</ul>
+        </div>
+      )}
+    </Panel>
+  );
+}
 
-const QuickAction = ({ item }) => (
-  <Link to={item.href} className="dashboard-action">
-    <strong>{item.label}</strong>
-    <span>{item.description}</span>
-  </Link>
-);
-
-const getMenuForRole = (role) => {
-  const adminMenu = [
-    { label: 'Attendance', href: '/attendance', description: 'Mark daily attendance' },
-    { label: 'Create Staff Account', href: '/register-staff', description: 'Add teacher, staff, or security login' },
-    { label: 'Departments', href: '/departments', description: 'Manage Veda and departments' },
-    { label: 'Students', href: '/students', description: 'Admissions and records' },
-    { label: 'Teachers', href: '/teachers', description: 'Staff profiles' },
-    { label: 'Exams', href: '/exams', description: 'Create and manage exams' },
-    { label: 'Requests', href: '/requests', description: 'Leave and visit requests' },
-    { label: 'Classes', href: '/classes', description: 'Class assignments' },
-    { label: 'Reports', href: '/reports', description: 'Attendance and academics' },
-    { label: 'Results', href: '/exam-results', description: 'Published results' }
+function Requests({ requests = {}, href, year }) {
+  const [type, setType] = useState('leave');
+  const data = requests[type] || {};
+  const categories = [
+    ['Pending', data.pending || 0, '#e7a541'],
+    ['Approved', data.approved || 0, '#288468'],
+    ['Rejected', data.rejected || 0, '#cf6c64']
   ];
+  const known = categories.reduce((sum, [, count]) => sum + count, 0);
+  const total = Math.max(data.total || 0, known);
+  if (total > known) categories.push(['Other', total - known, '#a6b5af']);
+  return (
+    <Panel title="Requests" href={href && { pathname: href, search: '?' + new URLSearchParams({ tab: type, year: year || '' }) }} link="Review">
+      <div className="overview-requests">
+        <div className="overview-switch" role="group" aria-label="Request type">
+          <button aria-pressed={type === 'leave'} onClick={() => setType('leave')}><CalendarOff size={16}/>Leave<span>{format(requests.leave?.total)}</span></button>
+          <button aria-pressed={type === 'visit'} onClick={() => setType('visit')}><UsersRound size={16}/>Visits<span>{format(requests.visit?.total)}</span></button>
+        </div>
+        <div className="overview-bar" aria-hidden="true">
+          {categories.map(([label, count, color]) => count ? <i key={label} style={{ flex: count, background: color }} /> : null)}
+        </div>
+        <ul aria-live="polite">
+          {categories.map(([label, count, color]) => <li key={label}><i style={{ background: color }}/>{label}<strong>{format(count)}</strong></li>)}
+        </ul>
+      </div>
+    </Panel>
+  );
+}
 
-  const teacherMenu = [
-    { label: 'Classes', href: '/classes', description: 'Your classes and attendance' },
-    { label: 'Exams', href: '/exams', description: 'Manage exams' },
-    { label: 'Results', href: '/exam-results', description: 'View results' },
-    { label: 'Reports', href: '/reports', description: 'Reports' }
-  ];
+function Activity({ activity = {}, exams, route }) {
+  return (
+    <>
+      <Panel title="Recent exams" href={route('/exams')}>
+        <div className="overview-exam-count">{format(exams?.total)} exams · {format(exams?.completed)} completed · {format(exams?.ongoing)} ongoing</div>
+        {activity.exams?.length ? activity.exams.slice(0, 4).map((exam, i) => (
+          <div className="overview-item" key={exam.id || i}>
+            <span className="overview-symbol"><NotebookPen size={17}/></span>
+            <div><strong>{exam.name}</strong><small>{exam.subject}</small></div>
+            <span className="overview-status" data-status={exam.status}>{exam.status?.replaceAll('-', ' ')}</span>
+          </div>
+        )) : <Empty icon={NotebookPen}>No exams in this academic year</Empty>}
+      </Panel>
+      <Panel title="Recent results" href={route('/exam-results')}>
+        {activity.results?.length ? activity.results.slice(0, 4).map((result, i) => (
+          <div className="overview-item" key={result.id || i}>
+            <span className="overview-symbol">{result.studentName?.trim().slice(0, 1) || <Award size={17}/>}</span>
+            <div><strong>{result.studentName || result.examName || 'Published result'}</strong>
+              {result.studentName && <small>{result.examName}</small>}
+            </div>
+            <b>{result.percentage == null ? '—' : Math.round(result.percentage) + '%'}</b>
+          </div>
+        )) : <Empty icon={Award}>No results published yet</Empty>}
+      </Panel>
+    </>
+  );
+}
 
-  const managementMenu = adminMenu.filter(item => item.href !== '/register-staff' && (item.href !== '/attendance' || role === ROLES.PRINCIPAL));
-
-  const caretakerMenu = [
-    { label: 'Attendance', href: '/attendance', description: 'Mark daily attendance' },
-    { label: 'Students', href: '/students', description: 'View students' },
-    { label: 'Reports', href: '/reports', description: 'View reports' }
-  ];
-
-  const officeMenu = adminMenu
-    .filter(item => !['/attendance', '/register-staff', '/departments', '/requests'].includes(item.href))
-    .map(item => ({ ...item, description: `View ${item.label.toLowerCase()}` }));
-
-  switch (role) {
-    case ROLES.ADMIN:
-      return adminMenu;
-    case ROLES.PRINCIPAL:
-    case ROLES.COORDINATOR:
-      return managementMenu;
-    case ROLES.TEACHER:
-      return teacherMenu;
-    case ROLES.HOD:
-      return managementMenu;
-    case ROLES.CARETAKER:
-      return caretakerMenu;
-    case ROLES.OFFICE_STAFF:
-      return officeMenu;
-    default:
-      return adminMenu;
-  }
-};
-
-const Dashboard = () => {
+export default function Dashboard() {
   const { user } = useAuth();
-  const navigate = useNavigate();
   const [academicYear, setAcademicYear] = useState(null);
-  const [dashboardData, setDashboardData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const canTakeHostelAttendance = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER].includes(user?.role);
-  const canTakeClassAttendance = [ROLES.TEACHER, ROLES.HOD, ROLES.COORDINATOR].includes(user?.role);
-
-  useEffect(() => {
-    if (academicYear !== null) {
-      loadDashboardData();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [academicYear]);
+  const [dashboard, setDashboard] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const items = getNavigation(user?.role);
+  const route = path => items.find(item => item.to === path)?.to;
+  const attendance = route('/attendance') || ([ROLES.TEACHER, ROLES.HOD, ROLES.COORDINATOR].includes(user?.role) && route('/classes'));
+  const name = (user?.personalInfo?.fullName || user?.fullName || '').trim().split(/\s+/)[0];
+  const stats = dashboard?.statistics || {};
+  const rate = stats.attendance?.rate;
+  const shortcuts = items.filter(({ to }) => !['/', '/academic-year-settings', '/password-reset'].includes(to));
 
   useEffect(() => {
-    if (user?.role === ROLES.PARENT) {
-      navigate('/parent-dashboard', { replace: true });
-    }
-  }, [user, navigate]);
-
-  const loadDashboardData = async () => {
+    if (academicYear === null) return;
+    const controller = new AbortController();
     setLoading(true);
-    setError('');
-    try {
-      const params = {};
-      if (academicYear && academicYear !== 'all') params.academicYear = academicYear;
-
-      const { data } = await api.get('/dashboard/summary', { params });
-      if (data?.success) {
-        setDashboardData(data.data);
-      } else {
-        setError(data?.message || 'Failed to load dashboard');
-      }
-    } catch (e) {
-      setError(e?.response?.data?.message || e.message || 'Failed to load dashboard');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (user?.role === ROLES.PARENT) {
-    return (
-      <div className="dashboard-center-state">
-        <p>Redirecting to your dashboard...</p>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return (
-      <div className="dashboard-alert">
-        Please log in to view your dashboard.
-      </div>
-    );
-  }
-
-  const menu = getMenuForRole(user.role);
-  const stats = dashboardData?.statistics || {};
-  const academicYearLabel = dashboardData?.academicYear || academicYear || 'Current year';
-  const attendanceRate = stats?.attendance?.rate || 0;
+    setError(false);
+    api.get('/dashboard/summary', {
+      params: academicYear ? { academicYear } : {},
+      signal: controller.signal
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      if (data?.success && data.data) setDashboard(data.data);
+      else setError(true);
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [academicYear, retry]);
 
   return (
-    <main className="dashboard-page">
-      <section className="dashboard-hero">
+    <div className="overview">
+      <section className="overview-welcome">
+        <img src="/gurukul-campus.jpg" alt="" />
         <div>
-          <span className="dashboard-kicker">School overview</span>
-          <h1>Welcome back, {user.fullName || 'User'}</h1>
-          <p>Monitor students, exams, attendance, and requests for the selected academic year.</p>
-        </div>
-
-        <div className="dashboard-hero-actions">
-          {(canTakeHostelAttendance || canTakeClassAttendance) && (
-            <Link to={canTakeHostelAttendance ? '/attendance' : '/classes'} className="dashboard-primary-action">
-              {canTakeHostelAttendance ? 'Hostel Attendance' : 'Class Attendance'}
-            </Link>
-          )}
-          <AcademicYearFilter value={academicYear} onChange={setAcademicYear} size="sm" />
+          <p><Sun size={17} />{date.format(new Date())}</p>
+          <h1>Namaste{name && ', ' + name}</h1>
+          <div className="overview-actions">
+            {attendance && <Link to={attendance}><ClipboardCheck size={17}/>{attendance === '/attendance' ? 'Hostel attendance' : 'Class attendance'}</Link>}
+            <div className="overview-year">
+              <CalendarDays size={16}/>
+              <AcademicYearFilter value={academicYear} onChange={setAcademicYear} compact showAllOption={false} />
+            </div>
+          </div>
         </div>
       </section>
-
-      {error && <div className="dashboard-alert">{error}</div>}
-
-      {loading && (
-        <div className="dashboard-loading">
-          <span />
-          Loading dashboard
+      {error ? (
+        <div className="overview-box overview-error" role="alert">
+          <CircleAlert size={20}/> The overview couldn’t load.
+          <button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={16}/>Try again</button>
         </div>
-      )}
-
-      {dashboardData && !loading && (
+      ) : loading ? (
+        <div className="overview-stats overview-loading" role="status">
+          <span className="visually-hidden">Loading overview</span>
+          {[1, 2, 3, 4].map(key => <div className="overview-box" key={key} />)}
+        </div>
+      ) : (
         <>
-          <section className="dashboard-stats-grid">
-            <StatCard
-              label="Total Exams"
-              value={formatNumber(stats?.exams?.total)}
-              detail={`${formatNumber(stats?.exams?.completed)} completed, ${formatNumber(stats?.exams?.ongoing)} active`}
-              tone="blue"
-            />
-            <StatCard
-              label="Active Students"
-              value={formatNumber(stats?.students?.active)}
-              detail="Currently enrolled"
-              tone="green"
-            />
-            <StatCard
-              label="Graduated Students"
-              value={formatNumber(stats?.students?.graduated)}
-              detail="Completed studies"
-              tone="slate"
-            />
-            <StatCard
-              label="Active Classes"
-              value={formatNumber(stats?.classes?.active)}
-              detail={`of ${formatNumber(stats?.classes?.total)} total`}
-              tone="amber"
-            />
-            <StatCard
-              label="Attendance Rate"
-              value={`${attendanceRate}%`}
-              detail={`${formatNumber(stats?.attendance?.present)} / ${formatNumber(stats?.attendance?.totalSessions)} sessions`}
-              tone="purple"
-            />
+          <section className="overview-stats" aria-label="School statistics">
+            <Stat icon={GraduationCap} label="Active students" tone="green" href={route('/students')} value={format(stats.students?.active)} detail={format(stats.students?.graduated) + ' graduated'}/>
+            <Stat icon={Contact} label="Teachers" tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail="Active teaching staff"/>
+            <Stat icon={LibraryBig} label="Active classes" tone="gold" href={route('/classes')} value={format(stats.classes?.active)} detail={format(stats.classes?.total) + ' classes in total'}/>
+            <Stat icon={CalendarCheck} label="Attendance" tone="purple" href={route('/reports')} value={stats.attendance?.totalSessions && Number.isFinite(rate) ? rate + '%' : '—'} detail={format(stats.attendance?.totalSessions) + ' class sessions'}/>
           </section>
-
-          <section className="dashboard-main-grid">
-            <Panel title="Requests Summary">
-              <div className="dashboard-request-grid">
-                <div className="dashboard-request-box">
-                  <h3>Leave Requests</h3>
-                  <div>
-                    <StatusPill label="Pending" value={stats?.requests?.leave?.pending} tone="amber" />
-                    <StatusPill label="Approved" value={stats?.requests?.leave?.approved} tone="green" />
-                    <StatusPill label="Rejected" value={stats?.requests?.leave?.rejected} tone="red" />
-                  </div>
-                </div>
-                <div className="dashboard-request-box">
-                  <h3>Visit Requests</h3>
-                  <div>
-                    <StatusPill label="Pending" value={stats?.requests?.visit?.pending} tone="amber" />
-                    <StatusPill label="Approved" value={stats?.requests?.visit?.approved} tone="green" />
-                  </div>
-                </div>
-              </div>
-            </Panel>
-
-            <section className="dashboard-year-card">
-              <span>Academic Year</span>
-              <strong>{academicYearLabel}</strong>
-              <p>Current selection</p>
-              <dl>
-                <div>
-                  <dt>Total Teachers</dt>
-                  <dd>{formatNumber(stats?.teachers?.total)}</dd>
-                </div>
-                <div>
-                  <dt>Total Classes</dt>
-                  <dd>{formatNumber(stats?.classes?.total)}</dd>
-                </div>
-              </dl>
-            </section>
-          </section>
-
-          <section className="dashboard-activity-grid">
-            <Panel
-              title="Recent Exams"
-              action={<Link to="/exams">View all</Link>}
-            >
-              <div className="dashboard-list">
-                {dashboardData.recentActivity?.exams?.length > 0 ? (
-                  dashboardData.recentActivity.exams.slice(0, 4).map((exam, idx) => (
-                    <div key={idx} className="dashboard-list-row">
-                      <div>
-                        <strong>{exam.name}</strong>
-                        <span>{exam.subject || 'No subject'}</span>
-                      </div>
-                      <em>{exam.status}</em>
-                    </div>
-                  ))
-                ) : (
-                  <EmptyState label="No recent exams" />
-                )}
-              </div>
-            </Panel>
-
-            <Panel
-              title="Recent Results"
-              action={<Link to="/exam-results">View all</Link>}
-            >
-              <div className="dashboard-list">
-                {dashboardData.recentActivity?.results?.length > 0 ? (
-                  dashboardData.recentActivity.results.slice(0, 4).map((result, idx) => (
-                    <div key={idx} className="dashboard-list-row">
-                      <div>
-                        <strong>{result.studentName}</strong>
-                        <span>{result.examName}</span>
-                      </div>
-                      <em>{Math.round(result.percentage || 0)}%</em>
-                    </div>
-                  ))
-                ) : (
-                  <EmptyState label="No recent results" />
-                )}
-              </div>
-            </Panel>
-          </section>
+          <div className="overview-grid">
+            <Departments departments={stats.students?.byDepartment} href={route('/departments')}/>
+            <Requests requests={stats.requests} href={route('/requests')} year={academicYear}/>
+            <Activity activity={dashboard?.recentActivity} exams={stats.exams} route={route}/>
+          </div>
         </>
       )}
-
-      <Panel title="Quick Access">
-        <div className="dashboard-actions-grid">
-          {menu.map((item) => (
-            <QuickAction key={item.href} item={item} />
-          ))}
+      <Panel title="Quick access">
+        <div className="overview-quick">
+          {shortcuts.map(({ to, Icon, label }) => <Link key={to} to={to}><Icon size={18}/>{label}<ArrowUpRight size={15}/></Link>)}
         </div>
       </Panel>
-    </main>
+    </div>
   );
-};
-
-export default Dashboard;
+}

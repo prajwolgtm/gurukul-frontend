@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
+import { Camera, ChevronDown, CircleCheck, CircleX, History, Image, Keyboard, RefreshCw, ScanLine, Users, X } from 'lucide-react';
+import '../family.css';
 import { Html5Qrcode } from 'html5-qrcode';
 import api from '../api/client';
 import GateHistory from '../components/GateHistory';
@@ -415,14 +417,15 @@ const SecurityQRScanner = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 p-4">
-      <div className="max-w-4xl mx-auto">
+    <div className="family-workspace scanner-page">
+      <div>
         <div id="qr-file-reader" ref={fileScannerRef} className="hidden" />
-        <div className="bg-white rounded-2xl shadow-xl p-6 mb-6">
-          <h1 className="text-3xl font-bold text-slate-800 mb-2">Security QR Scanner</h1>
-          <p className="text-slate-600">Scan QR codes to verify leave and visit passes</p>
-        </div>
-        <details className="bg-white rounded-lg p-3 mb-4"><summary className="fw-semibold">Gate records and history</summary><GateHistory /></details>
+        <header className="family-heading">
+          <div>
+            <h1>Gate scanner</h1>
+            <p>Verify leave and visit passes at the gate.</p>
+          </div>
+        </header>
 
         {cameraNotice && !error && (
           <div className="bg-amber-50 border-l-4 border-amber-400 text-amber-800 p-4 rounded-xl mb-6">
@@ -434,7 +437,7 @@ const SecurityQRScanner = () => {
           <div className="bg-rose-100 border-l-4 border-rose-500 text-rose-800 p-4 rounded-xl mb-6">
             <div className="flex items-center justify-between mb-2">
               <span className="font-medium">{error}</span>
-              <button onClick={() => setError('')} className="text-rose-600 hover:text-rose-800 font-bold text-xl">×</button>
+              <button onClick={() => setError('')} aria-label="Dismiss error"><X size={18} /></button>
             </div>
             {error.includes('camera') && (
               <div className="mt-2 text-sm">
@@ -450,78 +453,20 @@ const SecurityQRScanner = () => {
           </div>
         )}
 
-        <div className="bg-white rounded-2xl shadow-xl p-6 mb-6">
-          <div className="flex items-start justify-between gap-4 mb-4">
-            <div>
-              <h2 className="text-xl font-bold text-slate-800">Currently Inside</h2>
-              <p className="text-sm text-slate-500">Visitors checked in through the gate and not checked out yet.</p>
-            </div>
-            <button
-              onClick={loadInsideVisitors}
-              className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg font-semibold hover:bg-slate-200"
-            >
-              Refresh
-            </button>
-          </div>
-
-          {insideLoading ? (
-            <p className="text-slate-500">Loading visitors...</p>
-          ) : insideVisitors.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-slate-500">
-              No visitors are currently inside.
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {insideVisitors.map(visitor => (
-                <div key={visitor.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-slate-800">{visitor.parent?.name || 'Visitor'}</p>
-                      <p className="text-sm text-slate-600">
-                        {visitor.requestId}
-                        {visitor.student?.name ? ` · ${visitor.student.name} (${visitor.student.admissionNo})` : ''}
-                      </p>
-                      <p className="text-xs text-slate-500 mt-1">
-                        Entry: {visitor.entryTime ? new Date(visitor.entryTime).toLocaleString() : 'N/A'}
-                        {visitor.approvedVenue ? ` · Venue: ${visitor.approvedVenue}` : ''}
-                      </p>
-                      {visitor.type === 'leave' && (
-                        <p className="mt-2 inline-flex rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
-                          {visitor.gateStatus === 'child_exit_approved_waiting_scan'
-                            ? 'Child exit approved. Waiting for QR scan.'
-                            : 'Parent inside. Waiting for Admin/Principal approval.'}
-                        </p>
-                      )}
-                    </div>
-                    {visitor.type === 'leave' ? (
-                      <span className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
-                        Scan Only
-                      </span>
-                    ) : (
-                      <button
-                        onClick={() => handleCheckoutVisitor(visitor.id)}
-                        disabled={loading}
-                        className="px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold hover:bg-amber-700 disabled:opacity-50"
-                      >
-                        Check Out
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
         {!result && !scanning && (
-          <div className="bg-white rounded-2xl shadow-xl p-6 mb-6">
+          <div className="family-panel scanner-block scanner-start">
+            <div className="scanner-target">
+              <ScanLine size={58} strokeWidth={1.35} />
+              <h2>Scan a QR pass</h2>
+              <p>Open the camera and hold the pass inside the frame.</p>
+            </div>
             {cameraDevices.length > 1 && (
               <div className="mb-4">
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Camera</label>
+                <label htmlFor="gate-camera" className="form-label">Camera</label>
                 <select
-                  value={selectedCameraId}
+                  id="gate-camera" value={selectedCameraId}
                   onChange={(event) => setSelectedCameraId(event.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-800 focus:outline-none focus:border-violet-500"
+                  className="form-select"
                 >
                   {cameraDevices.map((camera, index) => (
                     <option key={camera.id} value={camera.id}>
@@ -531,26 +476,26 @@ const SecurityQRScanner = () => {
                 </select>
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="scanner-actions">
               <button
                 onClick={startScanning}
                 disabled={startingCamera || loading}
-                className="px-6 py-4 bg-violet-600 text-white rounded-xl font-semibold hover:bg-violet-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-wait"
+                className="btn btn-primary"
               >
-                <span>{startingCamera ? 'Opening Camera...' : 'Start Camera Scanner'}</span>
+                <Camera size={18} /><span>{startingCamera ? 'Opening Camera...' : 'Start Camera Scanner'}</span>
               </button>
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
-                className="px-6 py-4 bg-emerald-600 text-white rounded-xl font-semibold hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
+                className="btn btn-outline-primary"
               >
-                <span>Scan from Photo</span>
+                <Image size={18} /><span>Scan from Photo</span>
               </button>
               <button
                 onClick={() => setShowManual(!showManual)}
-                className="px-6 py-4 bg-slate-600 text-white rounded-xl font-semibold hover:bg-slate-700 transition-colors flex items-center justify-center gap-2"
+                className="btn btn-outline-secondary" aria-expanded={showManual}
               >
-                <span>Manual Entry</span>
+                <Keyboard size={18} /><span>Manual Entry</span>
               </button>
             </div>
             <input
@@ -563,7 +508,7 @@ const SecurityQRScanner = () => {
             />
 
             {showManual && (
-              <div className="mt-6 p-4 bg-slate-50 rounded-xl">
+              <div className="scanner-manual">
                 <label htmlFor="manual-gate-code" className="block text-sm font-semibold text-slate-700 mb-2">QR data or request ID</label>
                 <textarea
                   id="manual-gate-code"
@@ -572,21 +517,21 @@ const SecurityQRScanner = () => {
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
                   placeholder="Paste QR code data or enter request ID (e.g., LEAVE-2024-0001)"
-                  className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500 mb-3"
+                  className="form-control mb-3"
                   rows="3"
                 />
                 <div className="flex flex-col sm:flex-row gap-2">
                   <button
                     onClick={handleManualVerify}
                     disabled={loading}
-                    className="flex-1 px-4 py-2 bg-violet-600 text-white rounded-lg font-semibold hover:bg-violet-700 transition-colors disabled:opacity-50"
+                    className="btn btn-primary flex-1"
                   >
                     Verify QR Data
                   </button>
                   <button
                     onClick={handleManualRequestId}
                     disabled={loading}
-                    className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                    className="btn btn-outline-primary flex-1"
                   >
                     Lookup Request ID
                   </button>
@@ -597,7 +542,7 @@ const SecurityQRScanner = () => {
         )}
 
         {scanning && (
-          <div className="bg-white rounded-2xl shadow-xl p-6 mb-6">
+          <div className="family-panel scanner-block">
             <input
               ref={fileInputRef}
               type="file"
@@ -623,7 +568,7 @@ const SecurityQRScanner = () => {
               </div>
             </div>
             {startingCamera && (
-              <div className="mt-4 rounded-xl bg-violet-50 p-4 text-sm font-semibold text-violet-800">
+              <div className="alert alert-info mt-3">
                 Opening camera permission. Choose Allow when the browser asks.
               </div>
             )}
@@ -656,7 +601,7 @@ const SecurityQRScanner = () => {
                       }
                     }}
                     placeholder="Paste QR code data here and press Enter"
-                    className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-violet-500"
+                    className="form-control" aria-label="QR code data"
                   />
                 </>
               )}
@@ -665,14 +610,14 @@ const SecurityQRScanner = () => {
         )}
 
         {result && (
-          <div className="bg-white rounded-2xl shadow-xl p-6">
-            <div className="flex items-center justify-between mb-4">
+          <div className="family-panel scanner-block">
+            <div className="scanner-header">
               <h2 className="text-2xl font-bold text-slate-800">
-                {result.valid ? '✓ Verification Successful' : '✗ Verification Failed'}
+                {result.valid ? <><CircleCheck size={20} /> Verification successful</> : <><CircleX size={20} /> Verification failed</>}
               </h2>
               <button
                 onClick={reset}
-                className="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-300"
+                className="btn btn-outline-secondary"
               >
                 Scan Another
               </button>
@@ -831,11 +776,71 @@ const SecurityQRScanner = () => {
         )}
 
         {loading && (
-          <div className="bg-white rounded-2xl shadow-xl p-6 text-center">
-            <div className="w-10 h-10 border-4 border-violet-200 border-t-violet-600 rounded-full animate-spin mx-auto"></div>
+          <div className="family-empty" role="status">
+            <div className="spinner-border spinner-border-sm"></div>
             <p className="mt-4 text-slate-600">Verifying QR code...</p>
           </div>
         )}
+        <section className="family-panel scanner-block">
+          <div className="scanner-header">
+            <h2><Users size={19} /> Currently inside{!insideLoading && <span>{insideVisitors.length}</span>}</h2>
+            <button onClick={loadInsideVisitors} disabled={insideLoading} className="btn btn-sm btn-outline-secondary">
+              <RefreshCw size={15} /> Refresh
+            </button>
+          </div>
+
+          {insideLoading ? (
+            <p className="text-slate-500">Loading visitors...</p>
+          ) : insideVisitors.length === 0 ? (
+            <div className="family-empty">
+              No visitors are currently inside.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {insideVisitors.map(visitor => (
+                <div key={visitor.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                      <p className="font-bold text-slate-800">{visitor.parent?.name || 'Visitor'}</p>
+                      <p className="text-sm text-slate-600">
+                        {visitor.requestId}
+                        {visitor.student?.name ? ` · ${visitor.student.name} (${visitor.student.admissionNo})` : ''}
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Entry: {visitor.entryTime ? new Date(visitor.entryTime).toLocaleString() : 'N/A'}
+                        {visitor.approvedVenue ? ` · Venue: ${visitor.approvedVenue}` : ''}
+                      </p>
+                      {visitor.type === 'leave' && (
+                        <p className="family-status mt-2">
+                          {visitor.gateStatus === 'child_exit_approved_waiting_scan'
+                            ? 'Child exit approved. Waiting for QR scan.'
+                            : 'Parent inside. Waiting for Admin/Principal approval.'}
+                        </p>
+                      )}
+                    </div>
+                    {visitor.type === 'leave' ? (
+                      <span className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
+                        Scan Only
+                      </span>
+                    ) : (
+                      <button
+                        onClick={() => handleCheckoutVisitor(visitor.id)}
+                        disabled={loading}
+                        className="btn btn-warning"
+                      >
+                        Check Out
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+        <details className="family-panel gate-disclosure">
+          <summary><History size={19} /> Gate records and history <ChevronDown size={18} /></summary>
+          <GateHistory />
+        </details>
       </div>
     </div>
   );

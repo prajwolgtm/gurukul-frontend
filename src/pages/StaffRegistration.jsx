@@ -1,3 +1,5 @@
+import { ArrowLeft, KeyRound, UserRoundPlus } from 'lucide-react';
+import './people.css';
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ROLES } from '../utils/roles';
@@ -74,111 +76,63 @@ const StaffRegistration = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-emerald-50 to-teal-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-2xl shadow-sm mb-4">
-            <span className="text-3xl">👤</span>
-          </div>
-          <h1 className="text-2xl font-semibold text-gray-800">Create Staff Account</h1>
-          <p className="text-gray-500 text-sm">Admin-only account creation for coordinators, read-only office staff, teachers, and gate security</p>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-          {error && (
-            <div className="mb-4 p-3 bg-rose-50 border border-rose-100 rounded-xl text-rose-600 text-sm">
-              {error}
-            </div>
-          )}
-
-          {success && (
-            <div className="mb-4 p-3 bg-emerald-50 border border-emerald-100 rounded-xl text-emerald-600 text-sm">
-              {success}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Full Name</label>
-              <input
-                type="text"
-                name="fullName"
-                value={formData.fullName}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-400 transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Email</label>
-              <input
-                type="email"
-                name="email"
-                value={formData.email}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-400 transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Role</label>
-              <select
-                name="role"
-                value={formData.role}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-400 transition-all"
-              >
-                <option value="">Select role</option>
-                {roles.map(role => (
-                  <option key={role.value} value={role.value}>{role.label}</option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Password</label>
-              <input
-                type="password"
-                name="password"
-                value={formData.password}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-400 transition-all"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-600 mb-1.5">Confirm Password</label>
-              <input
-                type="password"
-                name="confirmPassword"
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                required
-                className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-100 focus:border-emerald-400 transition-all"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading || !formData.role}
-              className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-medium transition-all disabled:opacity-50"
-            >
-              {loading ? 'Creating...' : 'Create Account'}
-            </button>
-
-            <Link
-              to="/"
-              className="block w-full py-2.5 text-center border border-gray-200 text-gray-600 hover:bg-gray-50 rounded-xl transition-all"
-            >
-              Back to Dashboard
-            </Link>
-          </form>
+    <div className="people-page people-staff">
+      <div className="people-page-heading">
+        <div>
+          <h1>Create staff account</h1>
+          <p>Choose a role to set the new staff member’s access.</p>
         </div>
       </div>
+      {error && <div role="alert" className="alert alert-danger">{error}</div>}
+      {success && <div role="status" className="alert alert-success">{success}</div>}
+      <form className="card people-account-form" onSubmit={handleSubmit}>
+        <fieldset>
+          <legend><UserRoundPlus size={18} aria-hidden="true" /> Staff details</legend>
+          <div className="people-account-fields">
+            <div>
+              <label htmlFor="staff-name" className="form-label">Full name</label>
+              <input type="text" id="staff-name" name="fullName" value={formData.fullName}
+                onChange={handleChange} className="form-control" required />
+            </div>
+            <div>
+              <label htmlFor="staff-email" className="form-label">Email address</label>
+              <input type="email" id="staff-email" name="email" value={formData.email}
+                onChange={handleChange} className="form-control" required />
+            </div>
+            <div>
+              <label htmlFor="staff-role" className="form-label">Role</label>
+              <select id="staff-role" name="role" value={formData.role}
+                onChange={handleChange} className="form-select" required>
+                <option value="">Select a role</option>
+                {roles.map(role => <option key={role.value} value={role.value}>{role.label}</option>)}
+              </select>
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend><KeyRound size={18} aria-hidden="true" /> Sign-in details</legend>
+          <div className="people-account-fields">
+            <div>
+              <label htmlFor="staff-password" className="form-label">Password</label>
+              <input type="password" id="staff-password" name="password" value={formData.password}
+                autoComplete="new-password" aria-describedby="staff-password-help" minLength={6}
+                onChange={handleChange} className="form-control" required />
+              <small id="staff-password-help" className="form-text">Use at least 6 characters.</small>
+            </div>
+            <div>
+              <label htmlFor="staff-confirm" className="form-label">Confirm password</label>
+              <input type="password" id="staff-confirm" name="confirmPassword" value={formData.confirmPassword}
+                autoComplete="new-password" minLength={6} onChange={handleChange} className="form-control" required />
+            </div>
+          </div>
+        </fieldset>
+        <div className="people-account-buttons">
+          <Link to="/" className="btn btn-outline-secondary"><ArrowLeft size={16} aria-hidden="true" /> Dashboard</Link>
+          <button type="submit" disabled={loading || !formData.role} className="btn btn-primary">
+            {loading ? 'Creating…' : 'Create account'}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

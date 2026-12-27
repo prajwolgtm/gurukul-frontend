@@ -82,6 +82,11 @@ export const approveLeaveChildExit = async (id, approvalData) => {
   return data;
 };
 
+export const approveVisitChildExit = async (id, approvalData) => {
+  const { data } = await api.put(`/requests/gate/visit/${id}/approve-child-exit`, approvalData);
+  return data;
+};
+
 // Dashboard summary
 export const getRequestsDashboard = async () => {
   const { data } = await api.get('/requests/dashboard');

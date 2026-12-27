@@ -1,3 +1,5 @@
+import { Download, FileText } from 'lucide-react';
+import { AcademicHeader, AcademicEmpty } from '../AcademicUI';
 import { useEffect, useState, useMemo } from 'react';
 import { Container, Card, Row, Col, Form, Button, Table, Alert, Spinner, Badge, Dropdown, InputGroup } from 'react-bootstrap';
 import examsAPI, { examMarksAPI } from '../../api/exams';
@@ -13,7 +15,7 @@ const ExamResultsList = () => {
   const [filters, setFilters] = useState({
     subjectId: '',
     studentQuery: '',
-    academicYear: ''
+    academicYear: null
   });
 
   // Load exams for dropdown
@@ -27,8 +29,8 @@ const ExamResultsList = () => {
         if (filters.academicYear) {
           params.academicYear = filters.academicYear;
         } else {
-          // Default to current year if no filter
-          params.showAllYears = 'false';
+          // The empty option explicitly requests all years. The initial value loads the current year.
+          params.showAllYears = filters.academicYear === '' ? 'true' : 'false';
         }
         
         const res = await examsAPI.getExams(params);
@@ -202,42 +204,10 @@ const ExamResultsList = () => {
   };
 
   return (
-    <Container className="py-3">
-      <Row className="mb-3">
-        <Col md={4}>
-          <AcademicYearFilter
-            value={filters.academicYear}
-            onChange={(year) => setFilters({...filters, academicYear: year})}
-            size="sm"
-          />
-        </Col>
-        <Col md={4}>
-          <Form.Group>
-            <Form.Label>Select Exam</Form.Label>
-            <Form.Select
-              size="sm"
-              value={selectedExamId}
-              onChange={(e) => {
-                setSelectedExamId(e.target.value);
-                if (e.target.value) loadReport(e.target.value);
-              }}
-            >
-              <option value="">-- Select Exam --</option>
-              {exams.map(exam => (
-                <option key={exam._id || exam.id} value={exam._id || exam.id}>
-                  {exam.examName || exam.name} - {exam.academicInfo?.academicYear || exam.academicYear || 'N/A'}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
-        </Col>
-      </Row>
-      
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h4>Exam Results</h4>
-        <div className="d-flex gap-2">
+    <Container fluid className="academic-page">
+      <AcademicHeader title="Exam results" description="Review marks by batch and download result cards.">
           <Dropdown>
-            <Dropdown.Toggle size="sm" variant="outline-primary">📄 Download PDF</Dropdown.Toggle>
+            <Dropdown.Toggle disabled={!selectedExamId || loading} variant="outline-primary"><Download size={16} aria-hidden="true" /> Download PDF</Dropdown.Toggle>
             <Dropdown.Menu>
               <Dropdown.Item onClick={() => downloadCompleteExamReport()}>
                 Complete Exam Report (All Students & Subjects)
@@ -258,20 +228,33 @@ const ExamResultsList = () => {
               )}
             </Dropdown.Menu>
           </Dropdown>
-        </div>
-      </div>
+      </AcademicHeader>
 
       <Card className="mb-3">
         <Card.Body>
-          <Row className="g-3">
-            <Col md={4}>
-              <Form.Group>
-                <Form.Label>Select Exam</Form.Label>
+          <Row className="g-3 align-items-end">
+            <Col md={6} xl={3}>
+              <Form.Label>Academic year</Form.Label>
+              <AcademicYearFilter
+                value={filters.academicYear}
+                onChange={year => {
+                  setFilters(previous => ({ ...previous, academicYear: year, subjectId: '' }));
+                  setSelectedExamId('');
+                  setReport(null);
+                  setError('');
+                }}
+                size="sm"
+              />
+            </Col>
+            <Col md={6} xl={3}>
+              <Form.Group controlId="result-exam">
+                <Form.Label>Exam</Form.Label>
                 <Form.Select
                   value={selectedExamId}
                   onChange={(e) => {
                     const val = e.target.value;
                     setSelectedExamId(val);
+                    setFilters(previous => ({ ...previous, subjectId: '' }));
                     setReport(null);
                     loadReport(val);
                   }}
@@ -279,15 +262,15 @@ const ExamResultsList = () => {
                   <option value="">Choose exam</option>
                   {exams.map(ex => (
                     <option key={ex._id || ex.id} value={ex._id || ex.id}>
-                      {ex.name || ex.examName} ({ex.examType})
+                      {[ex.name || ex.examName, ex.examType, ex.academicInfo?.academicYear || ex.academicYear].filter(Boolean).join(' · ')}
                     </option>
                   ))}
                 </Form.Select>
               </Form.Group>
             </Col>
-            <Col md={4}>
-              <Form.Group>
-                <Form.Label>Filter by Subject</Form.Label>
+            <Col md={6} xl={3}>
+              <Form.Group controlId="result-subject">
+                <Form.Label>Subject</Form.Label>
                 <Form.Select
                   value={filters.subjectId}
                   onChange={(e) => setFilters(prev => ({ ...prev, subjectId: e.target.value }))}
@@ -299,9 +282,9 @@ const ExamResultsList = () => {
                 </Form.Select>
               </Form.Group>
             </Col>
-            <Col md={4}>
-              <Form.Group>
-                <Form.Label>Filter by Student</Form.Label>
+            <Col md={6} xl={3}>
+              <Form.Group controlId="result-student">
+                <Form.Label>Student</Form.Label>
                 <InputGroup>
                   <Form.Control
                     placeholder="Name or ID"
@@ -319,6 +302,9 @@ const ExamResultsList = () => {
       {loading && <div className="text-center py-3"><Spinner /></div>}
       {error && <Alert variant="danger">{error}</Alert>}
 
+      {!loading && !error && !selectedExamId && (
+        <Card><AcademicEmpty title="Choose an exam" icon={FileText}>Student results and marksheets will appear here.</AcademicEmpty></Card>
+      )}
       {report && (
         <>
           <Card className="mb-3">

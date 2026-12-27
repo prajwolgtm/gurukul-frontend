@@ -7,37 +7,6 @@
   min-width: 0;
 }
 
-.app-sidebar {
-  max-height: calc(100dvh - 112px);
-  overflow: auto;
-}
-
-.app-mobile-drawer {
-  --bs-offcanvas-width: min(360px, 92vw);
-}
-
-.app-mobile-drawer .offcanvas-body {
-  padding: 0;
-  overscroll-behavior: contain;
-}
-
-.app-mobile-drawer .app-mobile-nav-list {
-  grid-template-columns: 1fr;
-  max-height: none;
-  overflow: visible;
-}
-
-.app-mobile-drawer .app-nav-link-mobile.active {
-  background: #e8efff;
-  box-shadow: none;
-  color: #183d92;
-}
-
-.app-mobile-drawer .app-nav-link-mobile.active .app-nav-icon {
-  color: inherit;
-  background: #d6e2ff;
-}
-
 .touch-multi legend {
   float: none;
   font-size: 0.875rem;
@@ -71,13 +40,13 @@
   width: 18px;
   height: 18px;
   flex: 0 0 18px;
-  accent-color: #2557d6;
+  accent-color: #12634f;
 }
 
 .touch-multi-options .is-selected {
-  background: #eef4ff;
-  border-color: #7090dc;
-  color: #183d92;
+  background: #e3f1ed;
+  border-color: #78a796;
+  color: #174d40;
 }
 
 .mobile-record-sort,
@@ -94,25 +63,12 @@
 .class-attendance-roster {
   max-height: 400px;
   overflow: auto;
-  border: 1px solid #dce4ee;
+  border: 1px solid #dfe6e0;
   border-radius: 6px;
   padding: 0.5rem;
 }
 
 @media screen and (max-width: 991.98px) {
-  .dashboard-page :is(.dashboard-hero, .dashboard-main-grid, .dashboard-activity-grid) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dashboard-page :is(.dashboard-hero-actions, .dashboard-panel > header) {
-    flex-wrap: wrap;
-  }
-
-  .dashboard-page :is(.dashboard-stat, .dashboard-action, .dashboard-request-box) {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
   .app-main .container,
   .app-main .container-fluid {
     max-width: 100%;
@@ -210,7 +166,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin: 0;
-    border: 1px solid #dce4ee;
+    border: 1px solid #dfe6e0;
     border-radius: 8px;
     background: #fff;
   }
@@ -241,7 +197,7 @@
   .modal .mobile-record-table td[data-primary] {
     order: -1;
     grid-column: 1 / -1;
-    background: #f2f6fc;
+    background: #f2f7f4;
     font-size: 1rem;
   }
 
@@ -259,7 +215,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 0.35rem;
-    background: #f8fafc !important;
+    background: #f6f8f7 !important;
   }
 
   .app-main .mobile-record-table td[data-label="Actions"]::before { flex-basis: 100%; }
@@ -295,15 +251,6 @@
 }
 
 @media screen and (max-width: 767.98px) {
-  .dashboard-page :is(.dashboard-stats-grid, .dashboard-actions-grid) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .dashboard-page .dashboard-request-grid { grid-template-columns: minmax(0, 1fr); }
-  .dashboard-page .dashboard-hero { padding: 1rem; border-radius: 8px; }
-  .dashboard-page .dashboard-hero h1 { font-size: 1.55rem; }
-  .dashboard-page .dashboard-hero-actions { align-items: stretch; flex-direction: column; }
-  .app-body { padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right)); }
   .app-main :is(h1, h2, h3, h4, .badge, .btn) { overflow-wrap: anywhere; }
   .app-main .badge { white-space: normal; }
   .app-main :is(input, select, textarea),

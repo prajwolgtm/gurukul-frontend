@@ -16,5 +16,7 @@ test('visit form captures multiple meetings, five visitors and conditional reaso
   expect(screen.getByLabelText('Visitor 5 name')).toBeRequired();
   fireEvent.change(screen.getByLabelText('Visit request for'), {target:{value:'other'}});
   expect(screen.getByLabelText('Other reason')).toBeRequired();
+  expect(screen.getByLabelText('Visit date')).toBeRequired();
+  expect(container.querySelectorAll('input[type="date"]')).toHaveLength(1);
   expect(container.querySelector('input[type="time"]')).toBeNull();
 });

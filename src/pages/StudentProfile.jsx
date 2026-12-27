@@ -1,3 +1,5 @@
+import { ArrowLeft, BookOpen, CalendarCheck, Camera, Download, GraduationCap, Wallet } from 'lucide-react';
+import './people.css';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
 import {
@@ -43,7 +45,7 @@ const INITIAL_NOTE_FORM = {
 };
 
 const formatDate = (value) => (value ? new Date(value).toLocaleDateString(undefined, {
-  weekday: 'short',
+  year: 'numeric',
   month: 'short',
   day: 'numeric'
 }) : '—');
@@ -288,9 +290,9 @@ const StudentProfile = () => {
     </div>
   );
 
-  const StatCard = ({ label, value, detail, tone = 'blue' }) => (
+  const StatCard = ({ label, value, detail, icon: Icon, tone = 'blue' }) => (
     <div className={`profile-stat-card profile-stat-${tone}`}>
-      <span>{label}</span>
+      <span><Icon size={16} aria-hidden="true" />{label}</span>
       <strong>{value}</strong>
       {detail && <small>{detail}</small>}
     </div>
@@ -390,10 +392,10 @@ const StudentProfile = () => {
   if (!profile) return null;
 
   return (
-    <div className="student-profile-page py-3 py-md-4">
+    <div className="people-page student-profile-page">
       <div className="student-profile-topbar">
-        <Button variant="outline-secondary" onClick={() => navigate(-1)}>
-          Back
+        <Button variant="link" onClick={() => navigate(-1)}>
+          <ArrowLeft size={17} aria-hidden="true" /> Back
         </Button>
         <div>
           <span>Viewing as</span>
@@ -410,11 +412,11 @@ const StudentProfile = () => {
           <div className="student-hero-title-row">
             <div>
               <span className="student-profile-kicker">Student Profile</span>
-              <h2>{profile.student.fullName}</h2>
+              <h1>{profile.student.fullName}</h1>
             </div>
-            <Badge className={`profile-status-pill status-${profile.student.status || 'unknown'}`}>
-              {profile.student.status || 'unknown'}
-            </Badge>
+            <span className={`directory-state state-${String(profile.student.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}`}>
+              {profile.student.status === 'leftout' ? 'Left out' : profile.student.status || 'Unknown'}
+            </span>
           </div>
           <div className="student-hero-meta">
             <span>Admission {profile.student.admissionNo || '—'}</span>
@@ -424,49 +426,63 @@ const StudentProfile = () => {
             <span>DOB {profile.student.dateOfBirth ? new Date(profile.student.dateOfBirth).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : 'Not recorded'}</span>
           </div>
           {canManageProfile && <div className="d-flex flex-wrap gap-2 mt-3">
-            <Button as="label" variant="outline-primary" disabled={photoSaving}>
-              {photoSaving ? 'Saving...' : 'Upload / Change Photo'}
-              <input hidden type="file" accept="image/jpeg,image/png,image/webp" disabled={photoSaving} onChange={event => { savePhoto(event.target.files?.[0]); event.target.value = ''; }} />
+            <Button as="label" variant="outline-secondary" className="profile-upload" disabled={photoSaving}>
+              <Camera size={16} aria-hidden="true" />
+              {photoSaving ? 'Saving…' : profile.student.profilePhoto ? 'Change photo' : 'Upload photo'}
+              <input className="visually-hidden" type="file" aria-label="Upload student photo" accept="image/jpeg,image/png,image/webp" disabled={photoSaving} onChange={event => { savePhoto(event.target.files?.[0]); event.target.value = ''; }} />
             </Button>
             <Button disabled={exporting} onClick={async () => {
               setExporting(true); setProfileActionError('');
               try { await downloadProfilePdf(studentId); } catch { setProfileActionError('Unable to download profile PDF'); } finally { setExporting(false); }
-            }}>{exporting ? 'Preparing PDF...' : 'Download Profile PDF'}</Button>
+            }}><Download size={16} aria-hidden="true" /> {exporting ? 'Preparing PDF…' : 'Download profile'}</Button>
           </div>}
           {profileActionError && <Alert variant="danger" className="mt-2">{profileActionError}</Alert>}
         </div>
       </section>
 
-      {['Admin','Principal','Coordinator','Parent'].includes(user?.role) && <details className="mb-3"><summary>Gate records and history</summary><GateHistory studentId={studentId} /></details>}
+      {['Admin','Principal','Coordinator','Parent'].includes(user?.role) && <details className="profile-gate mb-3"><summary>Gate records and history</summary><GateHistory studentId={studentId} /></details>}
       <div className="profile-stat-grid">
         <StatCard
+          icon={CalendarCheck}
           label="Attendance"
           value={`${profile.attendance.attendancePercentage || 0}%`}
           detail={`${profile.attendance.presentSessions || 0}/${profile.attendance.totalSessions || 0} sessions`}
           tone="green"
         />
         <StatCard
-          label="Class Attendance"
+          icon={BookOpen}
+          label="Class attendance"
           value={`${profile.classAttendance?.statistics?.attendancePercentage || 0}%`}
           detail={`${profile.classAttendance?.statistics?.present || 0}/${profile.classAttendance?.statistics?.totalClasses || 0} classes`}
           tone="blue"
         />
         <StatCard
-          label="Wallet Balance"
+          icon={Wallet}
+          label="Wallet balance"
           value={`${profile.wallet?.currentBalance ?? 0}`}
           detail={profile.wallet?.currency || 'INR'}
           tone="amber"
         />
         <StatCard
-          label="Exam Average"
+          icon={GraduationCap}
+          label="Exam average"
           value={`${Math.round(profile.exams?.averagePercentage || 0)}%`}
           detail={`${profile.exams?.totalExams || 0} exams`}
           tone="violet"
         />
       </div>
 
+      <nav className="profile-sections" aria-label="Student profile sections">
+        <a href="#student-details">Details</a>
+        <a href="#student-wallet">Wallet</a>
+        <a href="#student-health">Health</a>
+        <a href="#student-attendance">Attendance</a>
+        <a href="#student-exams">Exams</a>
+        <a href="#student-requests">Requests</a>
+        <a href="#student-notes">Notes</a>
+      </nav>
       <Row className="g-3">
-        <Col xl={8} lg={7}>
+        <Col xl={8} lg={7} id="student-details">
           <Card className="profile-section-card profile-main-card">
             <Card.Body>
               <div className="profile-section-heading">
@@ -544,7 +560,7 @@ const StudentProfile = () => {
 
               <div className="profile-section-divider" />
 
-              <div className="profile-subsection">
+              <div className="profile-subsection" id="student-wallet">
                 <div className="profile-section-heading compact">
                   <div>
                     <span>Finance</span>
@@ -621,7 +637,7 @@ const StudentProfile = () => {
 
               <div className="profile-section-divider" />
 
-              <div className="profile-subsection">
+              <div className="profile-subsection" id="student-health">
                 <div className="profile-section-heading compact">
                   <div>
                     <span>Wellness</span>
@@ -723,7 +739,7 @@ const StudentProfile = () => {
           </Card>
         </Col>
 
-        <Col xl={4} lg={5}>
+        <Col xl={4} lg={5} id="student-attendance">
           <Card className="profile-section-card profile-side-card mb-3">
             <Card.Body>
               <div className="profile-section-heading compact">
@@ -755,9 +771,9 @@ const StudentProfile = () => {
                 </div>
               </div>
               <div className="mt-3 text-end">
-                <Link to={`/reports/student/${profile.student.id}/attendance`}>
-                  <Button variant="outline-primary" size="sm">Full attendance report</Button>
-                </Link>
+                <Button as={Link} to={`/reports/student/${profile.student.id}/attendance`} variant="outline-primary" size="sm">
+                  Full attendance report
+                </Button>
               </div>
             </Card.Body>
           </Card>
@@ -883,7 +899,7 @@ const StudentProfile = () => {
           </Card>
         </Col>
 
-        <Col md={5}>
+        <Col md={5} id="student-exams">
           <Card className="profile-section-card h-100">
             <Card.Header className="profile-card-header">
               <strong>Exam Performance</strong>
@@ -932,7 +948,7 @@ const StudentProfile = () => {
         </Col>
       </Row>
 
-      <Row className="g-3 mt-1">
+      <Row className="g-3 mt-1" id="student-requests">
         <Col md={6}>
           <Card className="profile-section-card">
             <Card.Header className="profile-card-header">
@@ -1042,7 +1058,7 @@ const StudentProfile = () => {
       </Row>
 
       {canEditWallet && editingTx && (
-        <Modal show onHide={() => setEditingTx(null)}>
+        <Modal className="people-modal" show onHide={() => setEditingTx(null)}>
           <Modal.Header closeButton>
             <Modal.Title>Edit Transaction Remark</Modal.Title>
           </Modal.Header>
@@ -1092,7 +1108,7 @@ const StudentProfile = () => {
         </Modal>
       )}
 
-      <Row className="g-3 mt-1">
+      <Row className="g-3 mt-1" id="student-notes">
         <Col md={8}>
           <Card className="profile-section-card">
             <Card.Header className="profile-card-header">
@@ -1106,7 +1122,7 @@ const StudentProfile = () => {
             <Card.Body>
               {profile.notes.items.length === 0 ? (
                 <Alert variant="light" className="mb-0">
-                  No notes added yet. Teachers can add updates using the form on the right.
+                  No notes added yet.
                 </Alert>
               ) : (
                 <ListGroup variant="flush">
@@ -1293,7 +1309,7 @@ const StudentProfile = () => {
       </Row>
 
       {/* Health Record Modal */}
-      <Modal show={showHealthModal} onHide={() => setShowHealthModal(false)} size="lg">
+      <Modal className="people-modal" show={showHealthModal} onHide={() => setShowHealthModal(false)} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>Add Health Record</Modal.Title>
         </Modal.Header>

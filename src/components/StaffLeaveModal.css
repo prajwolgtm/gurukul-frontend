@@ -2,8 +2,10 @@
   display: flex;
   align-items: center;
   min-height: 52px;
+  gap: 12px;
 }
 
+.staff-leave-student:has(input:checked) { background: var(--app-primary-soft); }
 .staff-leave-student .form-check-input {
   width: 20px !important;
   height: 20px !important;

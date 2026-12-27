@@ -1,3 +1,5 @@
+import { Download } from 'lucide-react';
+import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, Spinner, Alert, Table, Badge, Button, Row, Col, Form } from 'react-bootstrap';
@@ -50,10 +52,11 @@ const StudentReport = () => {
   };
 
   return (
-    <>
+    <div className="academic-page">
+      <AcademicHeader title="Student exam report" />
       <Card className="mb-3">
         <Card.Body>
-          <Row className="align-items-center">
+          <Row className="g-3 align-items-center">
             <Col>
           <h5 className="mb-1">{report.student.name} <Badge bg="secondary">{report.student.studentId}</Badge></h5>
           <div className="text-muted small">Dept: {report.student.department || '-'} • AY: {report.student.academicYear || '-'}</div>
@@ -61,11 +64,12 @@ const StudentReport = () => {
             Exams: {o.totalExams} • Pass: {o.passedExams} • Fail: {o.failedExams} • Avg: {o.averagePercentage}% • Best: {o.highestPercentage}%
           </div>
             </Col>
-            <Col xs="auto">
-              <div className="d-flex gap-2 align-items-end">
+            <Col xs={12}>
+              <div className="academic-actions">
                 <Form.Select
                   size="sm"
-                  style={{ width: '150px' }}
+                  aria-label="Marksheet year"
+                  className="w-auto"
                   value={pdfFilters.academicYear}
                   onChange={(e) => setPdfFilters({ ...pdfFilters, academicYear: e.target.value })}
                 >
@@ -75,7 +79,8 @@ const StudentReport = () => {
                 </Form.Select>
                 <Form.Select
                   size="sm"
-                  style={{ width: '120px' }}
+                  aria-label="Marksheet term"
+                  className="w-auto"
                   value={pdfFilters.term}
                   onChange={(e) => setPdfFilters({ ...pdfFilters, term: e.target.value })}
                 >
@@ -85,7 +90,7 @@ const StudentReport = () => {
                   <option value="annual">Annual</option>
                 </Form.Select>
                 <Button variant="primary" size="sm" onClick={handleDownloadPDF}>
-                  📄 Download Marksheet PDF
+                  <Download size={16} aria-hidden="true" /> Download marksheet
                 </Button>
               </div>
             </Col>
@@ -154,7 +159,7 @@ const StudentReport = () => {
           </Table>
         </Card.Body>
       </Card>
-    </>
+    </div>
   );
 };
 

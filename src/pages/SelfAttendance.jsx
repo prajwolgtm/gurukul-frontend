@@ -2,11 +2,10 @@ import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Alert, Spinner, Badge
 } from 'react-bootstrap';
-import { useAuth } from '../store/auth';
+import { AcademicHeader } from './AcademicUI';
 import api from '../api/client';
 
 const SelfAttendance = () => {
-  const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -89,27 +88,13 @@ const SelfAttendance = () => {
   const isPastDate = new Date(attendanceDate) < new Date(new Date().toISOString().split('T')[0]);
 
   return (
-    <Container className="py-4">
-      <Row className="justify-content-center">
-        <Col md={8} lg={6}>
-          <Card className="shadow-sm">
-            <Card.Header className="bg-primary text-white text-center">
-              <h4 className="mb-0">Daily Attendance</h4>
-              <p className="mb-0 mt-2" style={{ fontSize: '0.9rem', opacity: 0.9 }}>
-                Mark your daily attendance by selecting the date, choosing Present/Absent/Leave, and submitting your remark if needed.
-              </p>
-            </Card.Header>
+    <Container fluid className="academic-page">
+      <AcademicHeader title="My attendance" description="Choose a date and record your attendance for the day." />
+      <Row className="g-0">
+        <Col lg={9} xl={8}>
+          <Card>
+            <Card.Header>{isToday ? 'Today' : 'Attendance record'}</Card.Header>
             <Card.Body>
-              {/* Welcome Message */}
-              <Alert variant="info" className="text-center mb-4">
-                <h5 className="mb-2">Hello! Please complete your attendance for today.</h5>
-                <p className="mb-0">
-                  Choose your status (Present, Absent, or Leave) and add a short note if required.
-                  <br />
-                  <strong>Click submit to confirm.</strong>
-                </p>
-              </Alert>
-
               {message.text && (
                 <Alert 
                   variant={message.type} 
@@ -129,10 +114,8 @@ const SelfAttendance = () => {
               ) : (
                 <Form onSubmit={handleSubmit}>
                   {/* Date Selection */}
-                  <Form.Group className="mb-3">
-                    <Form.Label>
-                      <strong>Date:</strong> Auto-filled: Today
-                    </Form.Label>
+                  <Form.Group className="mb-3" controlId="my-attendance-day">
+                    <Form.Label>Date</Form.Label>
                     <Form.Control
                       type="date"
                       value={attendanceDate}
@@ -143,10 +126,8 @@ const SelfAttendance = () => {
                   </Form.Group>
 
                   {/* Status Selection */}
-                  <Form.Group className="mb-3">
-                    <Form.Label>
-                      <strong>Status:</strong> Present / Absent / Leave
-                    </Form.Label>
+                  <Form.Group className="mb-3" controlId="my-attendance-status">
+                    <Form.Label>Status</Form.Label>
                     <Form.Select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
@@ -160,16 +141,14 @@ const SelfAttendance = () => {
                   </Form.Group>
 
                   {/* Remarks */}
-                  <Form.Group className="mb-4">
-                    <Form.Label>
-                      <strong>Work Summary / Remarks:</strong> Optional
-                    </Form.Label>
+                  <Form.Group className="mb-4" controlId="my-attendance-notes">
+                    <Form.Label>Work summary <span className="text-muted">(optional)</span></Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={4}
                       value={remarks}
                       onChange={(e) => setRemarks(e.target.value)}
-                      placeholder="Submit your remark if needed..."
+                      placeholder="Add a short note"
                       disabled={isPastDate && todayAttendance}
                     />
                   </Form.Group>
@@ -218,9 +197,9 @@ const SelfAttendance = () => {
                           Saving...
                         </>
                       ) : todayAttendance ? (
-                        'Update Attendance'
+                        'Update attendance'
                       ) : (
-                        'Submit to save attendance'
+                        'Save attendance'
                       )}
                     </Button>
                   </div>
@@ -238,21 +217,6 @@ const SelfAttendance = () => {
             </Card.Body>
           </Card>
 
-          {/* Instructions Card */}
-          <Card className="mt-4 shadow-sm">
-            <Card.Header className="bg-light">
-              <h6 className="mb-0">Daily Attendance</h6>
-            </Card.Header>
-            <Card.Body>
-              <p className="mb-2"><strong>Please fill the following:</strong></p>
-              <ul className="mb-0">
-                <li><strong>Date:</strong> Auto-filled: Today</li>
-                <li><strong>Status:</strong> Present / Absent / Leave</li>
-                <li><strong>Work Summary / Remarks:</strong> Optional</li>
-                <li><strong>Submit</strong> to save attendance.</li>
-              </ul>
-            </Card.Body>
-          </Card>
         </Col>
       </Row>
     </Container>

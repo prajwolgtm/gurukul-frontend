@@ -1,3 +1,5 @@
+import { BookOpen, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
+import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
@@ -1344,50 +1346,21 @@ const ExamManagement = () => {
   const activeFilterCount = [filters.department, filters.examType, filters.status].filter(Boolean).length;
 
   return (
-    <Container fluid className="exam-management-page py-3 py-md-4 px-2 px-sm-3">
-      <Row>
+    <Container fluid className="academic-page exam-management-page">
+      <Row className="g-0">
         <Col>
-          {/* Header */}
-          <div className="exam-page-header mb-4">
-            <div className="exam-title-block">
-              <span className="exam-page-kicker">Academic exams</span>
-              <h2>Exam Management</h2>
-              <p className="text-muted mb-0">Create Veda-wise exams, assign standards, and manage marks.</p>
-            </div>
-            <div className="exam-header-actions">
-              {/* View Subjects - Available to all users who can manage exams */}
-              {canManage && (
-                <Button 
-                  variant="outline-info" 
-                  onClick={() => navigate('/subjects')}
-                  disabled={loading}
-                  className="exam-action-btn"
-                >
-                  Manage Subjects
-                </Button>
-              )}
-              {canCreate && (
-                <>
-                  <Button 
-                    variant="outline-primary" 
-                    onClick={() => navigate('/subjects')}
-                    disabled={loading}
-                    className="exam-action-btn"
-                  >
-                    Subjects
-                  </Button>
-                  <Button 
-                    variant="primary" 
-                    onClick={() => { resetExamForm(); setShowExamModal(true); }}
-                    disabled={loading}
-                    className="exam-action-btn"
-                  >
-                    Create Exam
-                  </Button>
-                </>
-              )}
-            </div>
-          </div>
+          <AcademicHeader title="Exams" description="Schedule exams by Veda and standard, then record marks.">
+            {(canManage || canCreate) && (
+              <Button variant="outline-primary" onClick={() => navigate('/subjects')} disabled={loading}>
+                <BookOpen size={16} aria-hidden="true" /> Subjects
+              </Button>
+            )}
+            {canCreate && (
+              <Button variant="primary" onClick={() => { resetExamForm(); setShowExamModal(true); }} disabled={loading}>
+                <Plus size={16} aria-hidden="true" /> Create exam
+              </Button>
+            )}
+          </AcademicHeader>
 
           {/* Message Alert */}
           {message.text && (
@@ -1404,7 +1377,7 @@ const ExamManagement = () => {
           {/* Filters */}
           <Card className="filter-panel exam-filter-card mb-4">
             <Card.Header className="filter-panel-header d-flex justify-content-between align-items-center">
-              <h6 className="mb-0">Filters & Search</h6>
+              <h6 className="mb-0 d-flex gap-2 align-items-center"><SlidersHorizontal size={16} aria-hidden="true" /> Filter exams</h6>
               <Button
                 variant="outline-secondary"
                 size="sm"
@@ -1412,7 +1385,7 @@ const ExamManagement = () => {
                 disabled={loading}
                 className="exam-refresh-btn"
               >
-                Refresh
+                <RotateCw size={15} aria-hidden="true" /> Refresh
               </Button>
             </Card.Header>
             <Card.Body>
@@ -1421,9 +1394,9 @@ const ExamManagement = () => {
                   <Form.Group>
                     <Form.Label>Academic Year</Form.Label>
                     <AcademicYearFilter
-                      value={filters.academicYear || undefined}
+                      value={filters.academicYear}
                       onChange={(year) => {
-                        setFilters(prev => ({ ...prev, academicYear: year || null, page: 1 }));
+                        setFilters(prev => ({ ...prev, academicYear: year, page: 1 }));
                       }}
                       size="sm"
                     />
@@ -1434,7 +1407,8 @@ const ExamManagement = () => {
                     <Form.Label>Search</Form.Label>
                     <Form.Control
                       type="text"
-                      placeholder="Search by exam name..."
+                      aria-label="Search by exam name"
+                      placeholder="Exam name"
                       name="search"
                       value={filters.search}
                       onChange={handleFilterChange}
@@ -1449,13 +1423,13 @@ const ExamManagement = () => {
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
-                    <Form.Label>Veda / Department</Form.Label>
+                    <Form.Label>Veda</Form.Label>
                     <Form.Select
                       name="department"
                       value={filters.department}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All Departments</option>
+                      <option value="">All Vedas</option>
                       {departments.map(dept => (
                         <option key={dept._id} value={dept._id}>
                           {dept.name}
@@ -1501,9 +1475,9 @@ const ExamManagement = () => {
           {/* Exams Table */}
           <Card className="exam-list-card">
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h6 className="mb-0">Exams List</h6>
+              <h6 className="mb-0">Exams</h6>
               <Badge bg="info">
-                {pagination.totalExams || 0} Total Exams
+                {pagination.totalExams || exams.length} {(pagination.totalExams || exams.length) === 1 ? 'exam' : 'exams'}
               </Badge>
             </Card.Header>
             <Card.Body className="p-0">
@@ -1514,9 +1488,7 @@ const ExamManagement = () => {
                   </Spinner>
                 </div>
               ) : exams.length === 0 ? (
-                <div className="text-center py-4">
-                  <p className="text-muted mb-0">No exams found</p>
-                </div>
+                <AcademicEmpty title="No matching exams" icon={FileText}>Try a different year or filter.</AcademicEmpty>
               ) : (
                 <>
                 <div className="exam-mobile-list d-lg-none">
@@ -1576,7 +1548,7 @@ const ExamManagement = () => {
 
                         {canManage && (
                           <>
-                            {canEditExamRecord(exam) && <Form.Select size="sm" value={exam.status || 'draft'} onChange={(e) => handleStatusChange(exam._id, e.target.value)} className="mt-3">
+                            {canEditExamRecord(exam) && <Form.Select size="sm" aria-label={`Status of ${exam.name}`} value={exam.status || 'draft'} onChange={(e) => handleStatusChange(exam._id, e.target.value)} className="mt-3">
                               <option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="ongoing">Ongoing</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
                             </Form.Select>}
                             <div className="exam-mobile-actions">
@@ -1669,7 +1641,7 @@ const ExamManagement = () => {
                                 {getScopeDetail(exam)}
                               </small>
                               <br />
-                              <small className="text-info">
+                              <small className="text-primary">
                                 {getEligibleLabel(exam)}
                               </small>
                             </div>
@@ -1692,6 +1664,7 @@ const ExamManagement = () => {
                                 value={exam.status || 'draft'}
                                 onChange={(e) => handleStatusChange(exam._id, e.target.value)}
                                 className="status-select"
+                                aria-label={`Status of ${exam.name}`}
                                 style={{
                                   minWidth: '130px',
                                   cursor: 'pointer',
@@ -1714,7 +1687,7 @@ const ExamManagement = () => {
                           </td>
                           {canManage && (
                             <td>
-                              <div className="d-flex gap-1 flex-wrap">
+                              <div className="academic-exam-actions">
                                 <Button
                                   variant="outline-info"
                                   size="sm"
@@ -3225,7 +3198,7 @@ const ExamManagement = () => {
             Cancel
           </Button>
           <Button variant="primary" onClick={handleSaveMarks} disabled={loading}>
-            {loading ? <Spinner size="sm" /> : '💾 Save Marks'}
+            {loading ? <Spinner size="sm" /> : 'Save marks'}
           </Button>
         </Modal.Footer>
       </Modal>

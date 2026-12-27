@@ -1,71 +1,54 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getCurrentAcademicYear, getAcademicYearList } from '../api/academicYear';
 
-const AcademicYearFilter = ({ 
-  value, 
-  onChange, 
-  showAllOption = true,
-  size = 'md'
-}) => {
-  const [academicYears, setAcademicYears] = useState([]);
-  const [currentYear, setCurrentYear] = useState('');
+const AcademicYearFilter = ({ value, onChange, showAllOption = true, size = 'md', compact = false }) => {
+  const [years, setYears] = useState([]);
+  const [current, setCurrent] = useState('');
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  // Parents often provide an inline change handler. Only load the options on mount or retry.
+  const selection = useRef({ value, onChange });
+  useEffect(() => { selection.current = { value, onChange }; }, [value, onChange]);
 
   useEffect(() => {
-    loadAcademicYearData();
-  }, []);
-
-  const loadAcademicYearData = async () => {
-    try {
-      const currentYearResponse = await getCurrentAcademicYear();
-      if (currentYearResponse.success) {
-        const currentYearValue = currentYearResponse.data.academicYear;
-        setCurrentYear(currentYearValue);
-        if (!value && onChange) {
-          onChange(currentYearValue);
-        }
+    let active = true;
+    setLoading(true);
+    setFailed(false);
+    Promise.allSettled([getCurrentAcademicYear(), getAcademicYearList(5, 2)]).then(([year, list]) => {
+      if (!active) return;
+      const options = list.value?.success && Array.isArray(list.value.data) ? [...list.value.data] : [];
+      const selected = year.value?.data?.academicYear || options.find(item => item.isCurrent)?.value;
+      if (selected && !options.some(item => item.value === selected)) {
+        options.unshift({ value: selected, isCurrent: true });
       }
-      
-      const yearsResponse = await getAcademicYearList(5, 2);
-      if (yearsResponse.success) {
-        setAcademicYears(yearsResponse.data || []);
-      }
-    } catch (error) {
-      console.error('Error loading academic year data:', error);
-    } finally {
+      setYears(options);
+      setCurrent(selected || '');
+      setFailed(!selected && !options.length);
       setLoading(false);
-    }
-  };
+      if (!selection.current.value) selection.current.onChange?.(selected || '');
+    });
+    return () => { active = false; };
+  }, [attempt]);
 
-  const handleChange = (e) => {
-    const selectedValue = e.target.value;
-    if (onChange) {
-      onChange(selectedValue === 'all' ? '' : selectedValue);
-    }
-  };
-
-  if (loading) {
-    return (
-      <select disabled className="w-full sm:w-auto px-4 py-3 text-base sm:text-sm border-2 border-slate-200 rounded-xl bg-slate-50 text-slate-400 min-h-[48px] sm:min-h-[44px]">
-        <option>Loading...</option>
-      </select>
-    );
-  }
-
+  if (failed) return <button type="button" className="btn btn-outline-secondary" onClick={() => setAttempt(count => count + 1)}>Retry loading years</button>;
   return (
     <select
-      value={value || (showAllOption ? 'all' : currentYear)}
-      onChange={handleChange}
-      className={`w-full sm:w-auto px-4 py-3 text-base sm:text-sm border-2 border-slate-200 rounded-xl bg-white text-slate-700 focus:outline-none focus:ring-4 focus:ring-violet-100 focus:border-violet-500 cursor-pointer transition-all min-h-[48px] sm:min-h-[44px] font-medium ${
-        size === 'sm' ? 'text-sm py-2 px-3' : ''
-      }`}
+      aria-label="Academic year"
+      disabled={loading}
+      value={loading ? '' : value || (showAllOption ? 'all' : current)}
+      onChange={event => onChange?.(event.target.value === 'all' ? '' : event.target.value)}
+      className={'form-select year-picker' + (size === 'sm' ? ' year-picker-small' : '')}
     >
-      {showAllOption && <option value="all">All Years</option>}
-      {academicYears.map(year => (
-        <option key={year.value} value={year.value}>
-          {year.isCurrent ? `${year.value} (Current)` : year.value}
-        </option>
-      ))}
+      {loading ? <option value="">Loading…</option> : <>
+        {showAllOption && <option value="all">All years</option>}
+        {!showAllOption && !current && !value && <option value="">Select year</option>}
+        {years.map(year => (
+          <option key={year.value} value={year.value}>
+            {year.value}{year.isCurrent && !compact ? ' (Current)' : ''}
+          </option>
+        ))}
+      </>}
     </select>
   );
 };

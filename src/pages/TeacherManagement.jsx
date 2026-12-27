@@ -1,3 +1,5 @@
+import { Archive, ListChecks, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
+import './people.css';
 import TouchMultiSelect from '../components/TouchMultiSelect';
 import React, { useState, useEffect } from 'react';
 import {
@@ -6,7 +8,7 @@ import {
 } from 'react-bootstrap';
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
-import teachersAPI, { teacherAssignmentsAPI } from '../api/teachers';
+import teachersAPI from '../api/teachers';
 import academicAPI from '../api/academic';
 
 const TeacherManagement = () => {
@@ -53,7 +55,7 @@ const TeacherManagement = () => {
   });
 
   // Filter states
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     department: '',
@@ -468,17 +470,20 @@ const TeacherManagement = () => {
     setFilters(prev => ({ ...prev, page }));
   };
 
-  const activeFilterCount = [filters.department, filters.status, filters.isVerified].filter(Boolean).length;
+  const activeFilterCount = [filters.department, filters.isVerified].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setFilters(prev => ({ ...prev, search: '', department: '', status: '', isVerified: '', page: 1 }));
+  };
 
   return (
-    <Container fluid className="py-4">
-      <Row>
+    <Container fluid className="people-page directory-page">
+      <Row className="g-0">
         <Col>
-          {/* Header */}
-          <div className="d-flex justify-content-between align-items-center mb-4">
+          <div className="people-page-heading">
             <div>
-              <h2>Teacher Management</h2>
-              <p className="text-muted mb-0">Manage teacher accounts and assignments</p>
+              <h1>Teachers</h1>
+              <p aria-live="polite">{loading ? 'Updating directory…' : `${(pagination.totalTeachers || 0).toLocaleString('en-IN')}${filters.status === 'active' ? ' active' : ''} teacher${pagination.totalTeachers === 1 ? '' : 's'}${activeFilterCount || filters.search ? ' matching your filters' : ''}`}</p>
             </div>
             {canManage && (
               <Button 
@@ -486,7 +491,7 @@ const TeacherManagement = () => {
                 onClick={() => { resetForm(); setShowModal(true); }}
                 disabled={loading}
               >
-                Add Teacher
+                <Plus size={18} aria-hidden="true" /> Add teacher
               </Button>
             )}
           </div>
@@ -503,68 +508,62 @@ const TeacherManagement = () => {
             </Alert>
           )}
 
-          {/* Filters */}
-          <Card className="filter-panel mb-4">
-            <Card.Header className="filter-panel-header">
-              <h6 className="mb-0">Filters & Search</h6>
-            </Card.Header>
-            <Card.Body>
-              <Row className="filter-grid workspace-filter-grid g-3 align-items-end" data-expanded={showMobileFilters} id="workspace-filters">
-                <Col xs={12} md={6} xl={3} className="workspace-filter-search">
-                  <Form.Group>
-                    <Form.Label>Search</Form.Label>
-                    <Form.Control
-                      type="text"
-                      placeholder="Search by name, employee ID..."
-                      name="search"
-                      value={filters.search}
-                      onChange={handleFilterChange}
-                    />
-                  </Form.Group>
-                </Col>
-                <Col xs={12} className="workspace-filter-toggle">
-                  <Button variant="outline-secondary" size="sm" aria-expanded={showMobileFilters} aria-controls="workspace-filters"
-                    onClick={() => setShowMobileFilters(value => !value)}>
-                    {showMobileFilters ? 'Hide filters' : 'Filters'}{activeFilterCount > 0 && ` (${activeFilterCount})`}
-                  </Button>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Department</Form.Label>
-                    <Form.Select
+          <Card className="directory-panel">
+            <div className="directory-toolbar">
+              <div className="directory-search">
+                <Search size={17} aria-hidden="true" />
+                <Form.Control
+                  type="search"
+                  placeholder="Name or employee ID"
+                  aria-label="Search teachers"
+                  name="search"
+                  value={filters.search}
+                  onChange={handleFilterChange}
+                />
+              </div>
+              <div className="directory-status">
+                <Form.Label htmlFor="teacher-status" className="visually-hidden">Status</Form.Label>
+                <Form.Select id="teacher-status"
+                    name="status"
+                    value={filters.status}
+                    onChange={handleFilterChange}
+                  >
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                    <option value="on_leave">On Leave</option>
+                    <option value="terminated">Terminated</option>
+                    <option value="">All statuses</option>
+                  </Form.Select>
+              </div>
+              <Button variant="outline-secondary" className="directory-filter-button" aria-expanded={filtersOpen}
+                aria-controls="teacher-filters" onClick={() => setFiltersOpen(value => !value)}>
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                Filters{activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+              </Button>
+              <Button variant="outline-secondary" className="directory-refresh" onClick={loadTeachers}
+                disabled={loading} aria-label="Refresh teachers" title="Refresh teachers">
+                <RefreshCw size={16} aria-hidden="true" />
+              </Button>
+            </div>
+            <div id="teacher-filters" className="directory-filter-panel" hidden={!filtersOpen}>
+                <div>
+                  <Form.Label htmlFor="teacher-department">Department</Form.Label>
+                  <Form.Select id="teacher-department"
                       name="department"
                       value={filters.department}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All Departments</option>
+                      <option value="">All departments</option>
                       {departments.map(dept => (
                         <option key={dept._id} value={dept._id}>
                           {dept.name}
                         </option>
                       ))}
                     </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Status</Form.Label>
-                    <Form.Select
-                      name="status"
-                      value={filters.status}
-                      onChange={handleFilterChange}
-                    >
-                      <option value="active">Active</option>
-                      <option value="inactive">Inactive</option>
-                      <option value="on_leave">On Leave</option>
-                      <option value="terminated">Terminated</option>
-                      <option value="">All Status</option>
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Verification</Form.Label>
-                    <Form.Select
+                </div>
+                <div>
+                  <Form.Label htmlFor="teacher-isVerified">Verification</Form.Label>
+                  <Form.Select id="teacher-isVerified"
                       name="isVerified"
                       value={filters.isVerified}
                       onChange={handleFilterChange}
@@ -573,32 +572,10 @@ const TeacherManagement = () => {
                       <option value="true">Verified</option>
                       <option value="false">Unverified</option>
                     </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Button
-                      variant="outline-secondary"
-                      className="filter-action-btn w-100"
-                      onClick={loadTeachers}
-                      disabled={loading}
-                    >
-                      Refresh
-                    </Button>
-                  </Form.Group>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
+                </div>
 
-          {/* Teachers Table */}
-          <Card>
-            <Card.Header className="d-flex justify-content-between align-items-center">
-              <h6 className="mb-0">Teachers List</h6>
-              <Badge bg="info">
-                {pagination.totalTeachers || 0} Total Teachers
-              </Badge>
-            </Card.Header>
+                <Button variant="link" onClick={clearFilters}>Reset filters</Button>
+            </div>
             <Card.Body className="p-0">
               {loading ? (
                 <div className="text-center py-4">
@@ -607,86 +584,52 @@ const TeacherManagement = () => {
                   </Spinner>
                 </div>
               ) : teachers.length === 0 ? (
-                <div className="text-center py-4">
-                  <p className="text-muted mb-0">No teachers found</p>
+                <div className="directory-empty" role="status">
+                  <Users size={25} aria-hidden="true" />
+                  <strong>No teachers found</strong>
+                  <span>Try a different name or change your filters.</span>
+                  <Button variant="outline-secondary" size="sm" onClick={clearFilters}>Reset filters</Button>
                 </div>
               ) : (
-                <div className="table-responsive">
-                  <Table striped hover className="mb-0 mobile-record-table">
-                    <thead className="table-dark">
+                <div className="directory-table-wrap">
+                  <Table hover className="mb-0 directory-table teacher-table mobile-record-table" aria-label="Teachers">
+                    <thead>
                       <tr>
-                        <th>Employee ID</th>
-                        <th>Role</th>
-                        <th>Teacher Name</th>
-                        <th>Qualification</th>
-                        <th>Departments</th>
-                        <th>Verification</th>
-                        <th>Status</th>
-                        {canManage && <th>Actions</th>}
+                        <th scope="col">Teacher</th>
+                        <th scope="col">Employee ID</th>
+                        <th scope="col">Qualification</th>
+                        <th scope="col">Departments</th>
+                        <th scope="col">Verification</th>
+                        <th scope="col">Status</th>
+                        {canManage && <th scope="col" className="text-end">Actions</th>}
                       </tr>
                     </thead>
                     <tbody>
                       {teachers.map(teacher => (
                         <tr key={teacher._id}>
-                          <td data-label="Employee ID">
-                            <strong>{teacher.employeeId}</strong>
-                          </td>
-                          <td data-label="Role">
-                            <Badge bg={teacher.user?.role === ROLES.TEACHER ? 'secondary' : 'primary'}>
-                              {teacher.user?.role || ROLES.TEACHER}
-                            </Badge>
-                          </td>
                           <td data-label="Teacher" data-primary="true">
-                            <div>
-                              <strong>{teacher.user?.fullName}</strong>
-                              <br />
-                              <small className="text-muted">
-                                {teacher.user?.email}
-                                {teacher.user?.phone && ` | ${teacher.user?.phone}`}
-                              </small>
+                            <div className="directory-identity">
+                              <span aria-hidden="true">{teacher.user?.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span>
+                              <div>
+                                <strong>{teacher.user?.fullName || '—'}</strong>
+                                <small>{teacher.user?.email}</small>
+                                {teacher.user?.phone && <small>{teacher.user.phone}</small>}
+                              </div>
                             </div>
+                          </td>
+                          <td data-label="Employee ID" className="directory-id">
+                            {teacher.employeeId || '—'}
+                            <small>{teacher.user?.role || ROLES.TEACHER}</small>
                           </td>
                           <td data-label="Qualification">
-                            <div>
-                              {teacher.qualification && (
-                                <div>{teacher.qualification}</div>
-                              )}
-                              {teacher.specialization && (
-                                <small className="text-muted">{teacher.specialization}</small>
-                              )}
-                              {teacher.experience && (
-                                <small className="text-muted d-block">{teacher.experience} years exp.</small>
-                              )}
-                            </div>
+                            {teacher.qualification || '—'}
+                            {teacher.specialization && <small>{teacher.specialization}</small>}
+                            {teacher.experience != null && teacher.experience !== '' && <small>{teacher.experience} years exp.</small>}
                           </td>
                           <td data-label="Departments">
-                            {teacher.departments?.length > 0 ? (
-                              teacher.departments.map(dept => (
-                                <Badge key={dept._id} bg="primary" className="me-1">
-                                  {dept.name}
-                                </Badge>
-                              ))
-                            ) : (
-                              <span className="text-muted">Not assigned</span>
-                            )}
-                            {teacher.subDepartments?.length > 0 && (
-                              <div className="mt-1">
-                                {teacher.subDepartments.map(sd => (
-                                  <Badge key={sd._id} bg="info" className="me-1">
-                                    {sd.name}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-                            {teacher.batches?.length > 0 && (
-                              <div className="mt-1">
-                                {teacher.batches.map(batch => (
-                                  <Badge key={batch._id} bg="success" className="me-1">
-                                    {batch.name}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
+                            {teacher.departments?.length ? teacher.departments.map(dept => dept.name).join(', ') : 'Not assigned'}
+                            {teacher.subDepartments?.length > 0 && <small>{teacher.subDepartments.map(sd => sd.name).join(', ')}</small>}
+                            {teacher.batches?.length > 0 && <small><span className="visually-hidden">Batches: </span>{teacher.batches.map(batch => batch.name).join(', ')}</small>}
                           </td>
                           <td data-label="Verification">
                             {canVerify ? (
@@ -734,39 +677,25 @@ const TeacherManagement = () => {
                           </td>
                           {canManage && (
                             <td data-label="Actions">
-                              <div className="d-flex gap-1 flex-wrap">
-                                <Button
-                                  variant="outline-primary"
-                                  size="sm"
-                                  onClick={() => handleEdit(teacher)}
-                                  title="Edit teacher"
-                                >
-                                  Edit
-                                </Button>
-                                <Button
-                                  variant="outline-info"
-                                  size="sm"
-                                  onClick={() => handleAssign(teacher)}
-                                  title="Manage assignments"
-                                >
-                                  Assign
-                                </Button>
-                                <Button
-                                  variant="outline-secondary"
-                                  size="sm"
-                                  onClick={() => handleDelete(teacher._id)}
-                                  title="Archive teacher and disable login"
-                                >
-                                  Archive
-                                </Button>
-                                <Button
-                                  variant="outline-danger"
-                                  size="sm"
-                                  onClick={() => handlePermanentDelete(teacher)}
-                                  title="Permanently delete teacher and login"
-                                >
-                                  Delete Permanently
-                                </Button>
+                              <div className="directory-actions">
+                                <button type="button" title="Edit teacher" aria-label={`Edit ${teacher.user?.fullName}`}
+                                  onClick={() => handleEdit(teacher)}>
+                                  <Pencil size={16} /><span>Edit</span>
+                                </button>
+                                <button type="button" title="Manage assignments" aria-label={`Manage assignments for ${teacher.user?.fullName}`}
+                                  onClick={() => handleAssign(teacher)}>
+                                  <ListChecks size={17} /><span>Assign</span>
+                                </button>
+                                <button type="button" title="Archive teacher and disable login"
+                                  aria-label={`Archive ${teacher.user?.fullName} and disable login`}
+                                  onClick={() => handleDelete(teacher._id)}>
+                                  <Archive size={16} /><span>Archive</span>
+                                </button>
+                                <button type="button" title="Permanently delete teacher and login" className="directory-danger"
+                                  aria-label={`Permanently delete ${teacher.user?.fullName} and login`}
+                                  onClick={() => handlePermanentDelete(teacher)}>
+                                  <Trash2 size={16} /><span>Delete permanently</span>
+                                </button>
                               </div>
                             </td>
                           )}
@@ -832,7 +761,7 @@ const TeacherManagement = () => {
       </Row>
 
       {/* Add/Edit Teacher Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" scrollable>
+      <Modal className="people-modal" show={showModal} onHide={() => setShowModal(false)} size="xl" scrollable>
         <Modal.Header closeButton>
           <Modal.Title>
             {editingTeacher ? 'Edit Teacher' : 'Add New Teacher'}
@@ -845,7 +774,7 @@ const TeacherManagement = () => {
               <Tab eventKey="basic" title="Basic Info">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-fullName" className="mb-3">
                       <Form.Label>Full Name *</Form.Label>
                       <Form.Control
                         type="text"
@@ -857,7 +786,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-employeeId" className="mb-3">
                       <Form.Label>Employee ID *</Form.Label>
                       <Form.Control
                         type="text"
@@ -869,7 +798,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-role" className="mb-3">
                       <Form.Label>System Role *</Form.Label>
                       <Form.Select
                         name="role"
@@ -888,7 +817,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-email" className="mb-3">
                       <Form.Label>Email *</Form.Label>
                       <Form.Control
                         type="email"
@@ -900,7 +829,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-phone" className="mb-3">
                       <Form.Label>Phone</Form.Label>
                       <Form.Control
                         type="tel"
@@ -912,7 +841,7 @@ const TeacherManagement = () => {
                   </Col>
                   {!editingTeacher && (
                     <Col md={6}>
-                      <Form.Group className="mb-3">
+                      <Form.Group controlId="edit-teacher-password" className="mb-3">
                         <Form.Label>Password *</Form.Label>
                         <Form.Control
                           type="password"
@@ -925,7 +854,7 @@ const TeacherManagement = () => {
                     </Col>
                   )}
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-joiningDate" className="mb-3">
                       <Form.Label>Joining Date</Form.Label>
                       <Form.Control
                         type="date"
@@ -936,7 +865,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-dateOfBirth" className="mb-3">
                       <Form.Label>Date of Birth</Form.Label>
                       <Form.Control
                         type="date"
@@ -947,7 +876,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-motherName" className="mb-3">
                       <Form.Label>Mother's Name</Form.Label>
                       <Form.Control
                         type="text"
@@ -958,7 +887,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-spouseName" className="mb-3">
                       <Form.Label>Spouse's Name</Form.Label>
                       <Form.Control
                         type="text"
@@ -969,7 +898,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-religion" className="mb-3">
                       <Form.Label>Religion</Form.Label>
                       <Form.Control
                         type="text"
@@ -980,7 +909,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-category" className="mb-3">
                       <Form.Label>Category</Form.Label>
                       <Form.Select
                         name="category"
@@ -997,7 +926,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-nationality" className="mb-3">
                       <Form.Label>Nationality</Form.Label>
                       <Form.Control
                         type="text"
@@ -1008,7 +937,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-languages" className="mb-3">
                       <Form.Label>Languages (comma-separated)</Form.Label>
                       <Form.Control
                         type="text"
@@ -1026,7 +955,7 @@ const TeacherManagement = () => {
               <Tab eventKey="professional" title="Academic Info">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-qualification" className="mb-3">
                       <Form.Label>Qualification</Form.Label>
                       <Form.Control
                         type="text"
@@ -1038,7 +967,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-specialization" className="mb-3">
                       <Form.Label>Specialization</Form.Label>
                       <Form.Control
                         type="text"
@@ -1049,7 +978,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-veda" className="mb-3">
                       <Form.Label>Veda</Form.Label>
                       <Form.Control
                         type="text"
@@ -1061,7 +990,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-shakha" className="mb-3">
                       <Form.Label>Shakha</Form.Label>
                       <Form.Control
                         type="text"
@@ -1076,7 +1005,7 @@ const TeacherManagement = () => {
                     <h6 className="mb-3">Educational Background</h6>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-educationalBackground-moolanta" className="mb-3">
                       <Form.Label>Moolanta</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1089,7 +1018,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-educationalBackground-kramanta" className="mb-3">
                       <Form.Label>Kramanta (BA)</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1102,7 +1031,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-educationalBackground-ghananta" className="mb-3">
                       <Form.Label>Ghananta (MA)</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1115,7 +1044,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-experience" className="mb-3">
                       <Form.Label>Experience (Years)</Form.Label>
                       <Form.Control
                         type="number"
@@ -1127,7 +1056,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-subjects" className="mb-3">
                       <Form.Label>Subjects (comma-separated)</Form.Label>
                       <Form.Control
                         type="text"
@@ -1142,10 +1071,10 @@ const TeacherManagement = () => {
               </Tab>
 
               {/* Address Information Tab */}
-              <Tab eventKey="address" title="🏠 Address & Contact">
+              <Tab eventKey="address" title="Address & Contact">
                 <Row>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-permanentAddress" className="mb-3">
                       <Form.Label>Permanent Address</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1158,7 +1087,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-address" className="mb-3">
                       <Form.Label>Current Address</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1174,10 +1103,10 @@ const TeacherManagement = () => {
               </Tab>
 
               {/* Bank & ID Details Tab */}
-              <Tab eventKey="bank" title="💳 Bank & IDs">
+              <Tab eventKey="bank" title="Bank & IDs">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-aadhaarNumber" className="mb-3">
                       <Form.Label>Aadhaar Number</Form.Label>
                       <Form.Control
                         type="text"
@@ -1190,7 +1119,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-panNumber" className="mb-3">
                       <Form.Label>PAN Number</Form.Label>
                       <Form.Control
                         type="text"
@@ -1204,7 +1133,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-bankDetails-bankName" className="mb-3">
                       <Form.Label>Bank Name</Form.Label>
                       <Form.Control
                         type="text"
@@ -1216,7 +1145,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-bankDetails-accountNumber" className="mb-3">
                       <Form.Label>Account Number</Form.Label>
                       <Form.Control
                         type="text"
@@ -1227,7 +1156,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-bankDetails-ifscCode" className="mb-3">
                       <Form.Label>IFSC Code</Form.Label>
                       <Form.Control
                         type="text"
@@ -1241,7 +1170,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-bankDetails-bankAddress" className="mb-3">
                       <Form.Label>Bank Address</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1257,10 +1186,10 @@ const TeacherManagement = () => {
               </Tab>
 
               {/* Emergency Contact Tab */}
-              <Tab eventKey="emergency" title="🚨 Emergency Contact">
+              <Tab eventKey="emergency" title="Emergency Contact">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-emergencyContact-name" className="mb-3">
                       <Form.Label>Contact Name</Form.Label>
                       <Form.Control
                         type="text"
@@ -1271,7 +1200,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-emergencyContact-phone" className="mb-3">
                       <Form.Label>Contact Phone</Form.Label>
                       <Form.Control
                         type="tel"
@@ -1282,7 +1211,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-emergencyContact-relation" className="mb-3">
                       <Form.Label>Relation</Form.Label>
                       <Form.Control
                         type="text"
@@ -1294,7 +1223,7 @@ const TeacherManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-teacher-remarks" className="mb-3">
                       <Form.Label>Remarks</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1328,7 +1257,7 @@ const TeacherManagement = () => {
       </Modal>
 
       {/* Teacher Assignment Modal */}
-      <Modal show={showAssignmentModal} onHide={() => setShowAssignmentModal(false)} size="lg" scrollable>
+      <Modal className="people-modal" show={showAssignmentModal} onHide={() => setShowAssignmentModal(false)} size="lg" scrollable>
         <Modal.Header closeButton>
           <Modal.Title>
             Manage Assignments - {assigningTeacher?.user?.fullName}

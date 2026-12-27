@@ -1,10 +1,12 @@
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Eye, FileUp, Upload, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
+import './people.css';
 import TouchMultiSelect from '../components/TouchMultiSelect';
 import { downloadProfilePdf } from '../api/studentProfile';
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
-  Badge, Alert, Spinner, InputGroup, Tabs, Tab, Pagination
+  Alert, Spinner, Tabs, Tab, Pagination
 } from 'react-bootstrap';
 import { useDropzone } from 'react-dropzone';
 import * as XLSX from 'xlsx';
@@ -73,7 +75,7 @@ const StudentManagement = () => {
   });
 
   // Filter states
-  const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState({
     search: '',
     department: '',
@@ -563,39 +565,58 @@ const StudentManagement = () => {
     setFilters(prev => ({ ...prev, page }));
   };
 
-  const activeFilterCount = [filters.department, filters.subDepartment, filters.batch, filters.status !== 'active', showLeftout].filter(Boolean).length;
+  const sortColumn = (key, label) => {
+    const active = sortConfig.key === key;
+    const ascending = sortConfig.direction === 'asc';
+    const Icon = active ? (ascending ? ArrowUp : ArrowDown) : ArrowUpDown;
+    return (
+      <th scope="col" aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}>
+        <button type="button" onClick={() => handleSort(key)}>
+          {label}<Icon size={13} aria-hidden="true" />
+        </button>
+      </th>
+    );
+  };
+
+  const activeFilterCount = [filters.department, filters.subDepartment, filters.batch, showLeftout].filter(Boolean).length;
+
+  const clearFilters = () => {
+    setFilters(prev => ({ ...prev, search: '', department: '', subDepartment: '', batch: '', status: 'active', page: 1 }));
+    setShowLeftout(false);
+    setSubDepartments([]);
+    setBatches([]);
+  };
 
   return (
-    <Container fluid className="py-4 student-management-page">
-      <Row>
+    <Container fluid className="people-page directory-page">
+      <Row className="g-0">
         <Col>
-          {/* Header */}
-          <div className="d-flex justify-content-between align-items-center mb-4">
+          <div className="people-page-heading">
             <div>
-              <h2>Student Management</h2>
-              <p className="text-muted mb-0">Manage student records and assignments</p>
+              <h1>Students</h1>
+              <p aria-live="polite">{loading ? 'Updating directory…' : `${(pagination.totalStudents || 0).toLocaleString('en-IN')}${filters.status === 'active' ? ' active' : ''} student${pagination.totalStudents === 1 ? '' : 's'}${activeFilterCount || filters.search ? ' matching your filters' : ''}`}</p>
             </div>
             {canCreate && (
-              <div className="d-flex gap-2">
+              <div className="directory-page-actions">
                 <Button 
-                  variant="outline-primary" 
+                  variant="outline-secondary"
                   onClick={() => { setShowBulkUploadModal(true); }}
                   disabled={loading}
                 >
-                  Bulk Upload
+                  <Upload size={16} aria-hidden="true" /> Bulk upload
                 </Button>
-                <Button variant="outline-primary" onClick={async event => {
+                <Button variant="outline-secondary" title="Download all student profiles as PDF" onClick={async event => {
                   const button = event.currentTarget;
                   button.disabled = true;
                   try { await downloadProfilePdf(); } catch { setMessage({ type: 'danger', text: 'Unable to export student profiles' }); }
                   finally { button.disabled = false; }
-                }}>Download All Profiles PDF</Button>
+                }}><Download size={16} aria-hidden="true" /> Export PDF</Button>
                 <Button 
                   variant="primary" 
                   onClick={() => { resetForm(); setShowModal(true); }}
                   disabled={loading}
                 >
-                  Add Student
+                  <Plus size={18} aria-hidden="true" /> Add student
                 </Button>
               </div>
             )}
@@ -613,156 +634,114 @@ const StudentManagement = () => {
             </Alert>
           )}
 
-          {/* Filters */}
-          <Card className="filter-panel mb-4">
-            <Card.Header className="filter-panel-header">
-              <h6 className="mb-0">Filters & Search</h6>
-            </Card.Header>
-            <Card.Body>
-              <Row className="filter-grid workspace-filter-grid g-3 align-items-end" data-expanded={showMobileFilters} id="workspace-filters">
-                <Col xs={12} md={6} xl={3} className="workspace-filter-search">
-                  <Form.Group>
-                    <Form.Label>Search</Form.Label>
-                    <Form.Control
-                      type="text"
-                      placeholder="Search by name, admission no..."
-                      aria-label="Search students"
-                      name="search"
-                      value={filters.search}
-                      onChange={handleFilterChange}
-                    />
-                  </Form.Group>
-                </Col>
-                <Col xs={12} className="workspace-filter-toggle">
-                  <Button variant="outline-secondary" size="sm" aria-expanded={showMobileFilters} aria-controls="workspace-filters"
-                    onClick={() => setShowMobileFilters(value => !value)}>
-                    {showMobileFilters ? 'Hide filters' : 'Filters'}{activeFilterCount > 0 && ` (${activeFilterCount})`}
-                  </Button>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Department</Form.Label>
-                    <Form.Select
+          <Card className="directory-panel">
+            <div className="directory-toolbar">
+              <div className="directory-search">
+                <Search size={17} aria-hidden="true" />
+                <Form.Control
+                  type="search"
+                  placeholder="Name or admission no."
+                  aria-label="Search students"
+                  name="search"
+                  value={filters.search}
+                  onChange={handleFilterChange}
+                />
+              </div>
+              <div className="directory-status">
+                <Form.Label htmlFor="student-status" className="visually-hidden">Status</Form.Label>
+                <Form.Select id="student-status"
+                    name="status"
+                    aria-label="Filter by status"
+                    value={filters.status}
+                    onChange={handleFilterChange}
+                  >
+                    <option value="active">Active</option>
+                    <option value="graduated">Graduated</option>
+                    <option value="transferred">Transferred</option>
+                    <option value="leftout">Left Out</option>
+                    <option value="Completed Moola">Completed Moola</option>
+                    <option value="Post Graduated">Post Graduated</option>
+                    <option value="">{showLeftout ? 'All statuses' : 'All except left out'}</option>
+                  </Form.Select>
+              </div>
+              <Button variant="outline-secondary" className="directory-filter-button" aria-expanded={filtersOpen}
+                aria-controls="student-filters" onClick={() => setFiltersOpen(value => !value)}>
+                <SlidersHorizontal size={16} aria-hidden="true" />
+                Filters{activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+              </Button>
+              <Button variant="outline-secondary" className="directory-refresh" onClick={loadStudents}
+                disabled={loading} aria-label="Refresh students" title="Refresh students">
+                <RefreshCw size={16} aria-hidden="true" />
+              </Button>
+            </div>
+            <div id="student-filters" className="directory-filter-panel" hidden={!filtersOpen}>
+                <div>
+                  <Form.Label htmlFor="student-department">Department</Form.Label>
+                  <Form.Select id="student-department"
                       name="department"
                       aria-label="Filter by department"
                       value={filters.department}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All Departments</option>
+                      <option value="">All departments</option>
                       {departments.map(dept => (
                         <option key={dept._id} value={dept._id}>
                           {dept.name}
                         </option>
                       ))}
                     </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Branch / Shaakha</Form.Label>
-                    <Form.Select
+                </div>
+                <div>
+                  <Form.Label htmlFor="student-subDepartment">Branch / Shaakha</Form.Label>
+                  <Form.Select id="student-subDepartment"
                       name="subDepartment"
                       aria-label="Filter by branch"
                       value={filters.subDepartment}
                       onChange={handleFilterChange}
                       disabled={!filters.department}
                     >
-                      <option value="">All Branches</option>
+                      <option value="">All branches</option>
                       {subDepartments.map(subDept => (
                         <option key={subDept._id} value={subDept._id}>
                           {subDept.name}
                         </option>
                       ))}
                     </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Batch</Form.Label>
-                    <Form.Select
+                </div>
+                <div>
+                  <Form.Label htmlFor="student-batch">Batch</Form.Label>
+                  <Form.Select id="student-batch"
                       name="batch"
                       aria-label="Filter by batch"
                       value={filters.batch}
                       onChange={handleFilterChange}
                       disabled={!filters.department}
                     >
-                      <option value="">All Batches</option>
+                      <option value="">All batches</option>
                       {batches.map(batch => (
                         <option key={batch._id} value={batch._id}>
                           {batch.name}
                         </option>
                       ))}
                     </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} sm={6} xl={2}>
-                  <Form.Group>
-                    <Form.Label>Status</Form.Label>
-                    <Form.Select
-                      name="status"
-                      aria-label="Filter by status"
-                      value={filters.status}
-                      onChange={handleFilterChange}
-                    >
-                      <option value="active">Active</option>
-                      <option value="graduated">Graduated</option>
-                      <option value="transferred">Transferred</option>
-                      <option value="leftout">Left Out</option>
-                      <option value="Completed Moola">Completed Moola</option>
-                      <option value="Post Graduated">Post Graduated</option>
-                      <option value="">All Status</option>
-                    </Form.Select>
-                  </Form.Group>
-                </Col>
-                <Col xs={12} className="student-filter-actions">
-                  <Form.Group>
-                    <Form.Check
-                      id="student-include-leftout"
-                      type="checkbox"
-                      label="Show Leftout"
-                      checked={showLeftout}
-                      onChange={(e) => {
-                        setShowLeftout(e.target.checked);
-                        setFilters(prev => ({ ...prev, page: 1 }));
-                        // Reset status filter when toggling leftout
-                        if (e.target.checked && filters.status === 'active') {
-                          setFilters(prev => ({ ...prev, status: '' }));
-                        }
-                      }}
-                      className="student-leftout-toggle"
-                    />
-                  </Form.Group>
-                  <Form.Group>
-                    <Button
-                      variant="outline-secondary"
-                      size="sm"
-                      onClick={loadStudents}
-                      disabled={loading}
-                    >
-                      Refresh
-                    </Button>
-                  </Form.Group>
-                  <Button variant="link" size="sm" onClick={() => {
-                    setFilters(prev => ({ ...prev, search: '', department: '', subDepartment: '', batch: '', status: 'active', page: 1 }));
-                    setShowLeftout(false);
-                    setSubDepartments([]);
-                    setBatches([]);
-                  }}>Clear filters</Button>
-                </Col>
-              </Row>
-            </Card.Body>
-          </Card>
-
-          {/* Students Table */}
-          <Card className="student-list-card">
-            <Card.Header className="student-list-header">
-              <div>
-                <h6 className="mb-0">Students List</h6>
-              </div>
-              <Badge className="student-count-badge">
-                {pagination.totalStudents || 0} Total Students
-              </Badge>
-            </Card.Header>
+                </div>
+                <Form.Check
+                  id="student-include-leftout"
+                  type="checkbox"
+                  label="Include left-out students"
+                  checked={showLeftout}
+                  onChange={(e) => {
+                    setShowLeftout(e.target.checked);
+                    setFilters(prev => ({ ...prev, page: 1 }));
+                    // Reset status filter when toggling leftout
+                    if (e.target.checked && filters.status === 'active') {
+                      setFilters(prev => ({ ...prev, status: '' }));
+                    }
+                  }}
+                  className="student-leftout-toggle"
+                />
+                <Button variant="link" onClick={clearFilters}>Reset filters</Button>
+            </div>
             <Card.Body className="p-0">
               {loading ? (
                 <div className="text-center py-4">
@@ -771,11 +750,14 @@ const StudentManagement = () => {
                   </Spinner>
                 </div>
               ) : students.length === 0 ? (
-                <div className="text-center py-4">
-                  <p className="text-muted mb-0">No students found</p>
+                <div className="directory-empty" role="status">
+                  <Users size={25} aria-hidden="true" />
+                  <strong>No students found</strong>
+                  <span>Try a different name or change your filters.</span>
+                  <Button variant="outline-secondary" size="sm" onClick={clearFilters}>Reset filters</Button>
                 </div>
               ) : (
-                <div className="student-table-scroll">
+                <div className="directory-table-wrap">
                   <div className="mobile-record-sort">
                     <Form.Label htmlFor="mobile-student-sort" className="mb-0">Sort by</Form.Label>
                     <Form.Select id="mobile-student-sort" value={sortConfig.key}
@@ -786,174 +768,69 @@ const StudentManagement = () => {
                     </Form.Select>
                     <Button variant="outline-secondary" size="sm" onClick={() => handleSort(sortConfig.key)}
                       aria-label={sortConfig.direction === 'asc' ? 'Ascending order; change to descending' : 'Descending order; change to ascending'}>
-                      {sortConfig.direction === 'asc' ? '\u2191' : '\u2193'}
+                      {sortConfig.direction === 'asc' ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
                     </Button>
                   </div>
-                  <Table hover className="mb-0 student-data-table mobile-record-table">
+                  <Table hover className="mb-0 directory-table directory-students mobile-record-table" aria-label="Students">
                     <thead>
                       <tr>
-                        <th 
-                          style={{ cursor: 'pointer', userSelect: 'none' }}
-                          onClick={() => handleSort('admissionNo')}
-                        >
-                          Admission No
-                          {sortConfig.key === 'admissionNo' && (
-                            <span className="ms-2">
-                              {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </th>
-                        <th 
-                          style={{ cursor: 'pointer', userSelect: 'none' }}
-                          onClick={() => handleSort('fullName')}
-                        >
-                          Student Name
-                          {sortConfig.key === 'fullName' && (
-                            <span className="ms-2">
-                              {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </th>
-                        <th 
-                          style={{ cursor: 'pointer', userSelect: 'none' }}
-                          onClick={() => handleSort('fatherName')}
-                        >
-                          Father's Name
-                          {sortConfig.key === 'fatherName' && (
-                            <span className="ms-2">
-                              {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </th>
-                        <th 
-                          style={{ cursor: 'pointer', userSelect: 'none' }}
-                          onClick={() => handleSort('department')}
-                        >
-                          Department
-                          {sortConfig.key === 'department' && (
-                            <span className="ms-2">
-                              {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </th>
-                        <th>Current Standard</th>
-                        <th>Sub-Departments</th>
-                        <th>Batches</th>
-                        <th 
-                          style={{ cursor: 'pointer', userSelect: 'none' }}
-                          onClick={() => handleSort('status')}
-                        >
-                          Status
-                          {sortConfig.key === 'status' && (
-                            <span className="ms-2">
-                              {sortConfig.direction === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </th>
-                        <th className="student-actions-head">Actions</th>
+                        {sortColumn('fullName', 'Student')}
+                        {sortColumn('admissionNo', 'Admission no.')}
+                        {sortColumn('fatherName', 'Father’s name')}
+                        {sortColumn('department', 'Department')}
+                        <th scope="col">Standard</th>
+                        {sortColumn('status', 'Status')}
+                        <th scope="col" className="text-end">Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {students.map(student => (
                         <tr key={student._id}>
-                          <td data-label="Admission No">
-                            <strong>{student.admissionNo}</strong>
-                          </td>
                           <td data-label="Student" data-primary="true">
-                            <div>
-                              <strong>{student.fullName}</strong>
-                              <br />
-                              <small className="text-muted">
-                                {student.email && student.email}
-                                {student.phone && ` | ${student.phone}`}
-                              </small>
+                            <div className="directory-identity">
+                              <span aria-hidden="true">{student.fullName?.trim().split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span>
+                              <div>
+                                <Link to={`/students/${student._id}/profile`}>{student.fullName}</Link>
+                                {(student.email || student.phone) && <small>{[student.email, student.phone].filter(Boolean).join(' · ')}</small>}
+                              </div>
                             </div>
                           </td>
-                          <td data-label="Father">{student.fatherName}</td>
+                          <td data-label="Admission no." className="directory-id">{student.admissionNo}</td>
+                          <td data-label="Father’s name">{student.fatherName || '—'}</td>
                           <td data-label="Department">
-                            <Badge className="student-pill student-pill-department">
-                              {student.department?.name || 'N/A'}
-                            </Badge>
+                            {student.department?.name || '—'}
+                            {student.subDepartments?.length > 0 && (
+                              <small><span className="visually-hidden">Branches: </span>{student.subDepartments.map(sd => sd.name).join(', ')}</small>
+                            )}
                           </td>
                           <td data-label="Standard">
-                            {student.currentStandard ? (
-                              <Badge className="student-pill student-pill-standard">
-                                {student.currentStandard}
-                              </Badge>
-                            ) : (
-                              <span className="text-muted">N/A</span>
-                            )}
-                          </td>
-                          <td data-label="Shakhas">
-                            {student.subDepartments?.length > 0 ? (
-                              student.subDepartments.map(sd => (
-                                <Badge key={sd._id} className="student-pill student-pill-subdept">
-                                  {sd.name}
-                                </Badge>
-                              ))
-                            ) : (
-                              <span className="text-muted">None</span>
-                            )}
-                          </td>
-                          <td data-label="Batches">
-                            {student.batches?.length > 0 ? (
-                              student.batches.map(batch => (
-                                <Badge key={batch._id} className="student-pill student-pill-batch">
-                                  {batch.name}
-                                </Badge>
-                              ))
-                            ) : (
-                              <span className="text-muted">None</span>
+                            {student.currentStandard || '—'}
+                            {student.batches?.length > 0 && (
+                              <small><span className="visually-hidden">Batches: </span>{student.batches.map(batch => batch.name).join(', ')}</small>
                             )}
                           </td>
                           <td data-label="Status">
-                            <Badge
-                              className={`student-status-pill student-status-${String(student.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}`}
-                              bg={
-                                student.status === 'active' ? 'success' :
-                                student.status === 'graduated' ? 'primary' :
-                                student.status === 'leftout' ? 'warning' :
-                                student.status === 'transferred' ? 'info' :
-                                student.status === 'Completed Moola' ? 'info' :
-                                student.status === 'Post Graduated' ? 'primary' :
-                                'warning'
-                              }
-                            >
-                              {student.status}
-                            </Badge>
+                            <span className={`directory-state state-${String(student.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}`}>
+                              {student.status === 'leftout' ? 'Left out' : student.status || 'Unknown'}
+                            </span>
                           </td>
-                          <td data-label="Actions" className="student-actions-cell">
-                            <div className="student-row-actions">
-                              <Button
-                                variant="outline-secondary"
-                                size="sm"
-                                className="student-action-btn"
-                                onClick={() => handleViewProfile(student)}
-                                title="View student profile"
-                              >
-                                View
-                              </Button>
+                          <td data-label="Actions">
+                            <div className="directory-actions">
+                              <button type="button" title="View profile" aria-label={`View profile for ${student.fullName}`}
+                                onClick={() => handleViewProfile(student)}>
+                                <Eye size={17} /><span>View</span>
+                              </button>
                               {canManage && (
-                                <Button
-                                  variant="outline-primary"
-                                  size="sm"
-                                  className="student-action-btn"
-                                  onClick={() => handleEdit(student)}
-                                  title="Edit student"
-                                >
-                                  Edit
-                                </Button>
+                                <button type="button" title="Edit student" aria-label={`Edit ${student.fullName}`}
+                                  onClick={() => handleEdit(student)}>
+                                  <Pencil size={16} /><span>Edit</span>
+                                </button>
                               )}
                               {canManage && canDelete && (
-                                <Button
-                                  variant="outline-danger"
-                                  size="sm"
-                                  className="student-action-btn student-action-danger"
-                                  onClick={() => handleDelete(student._id)}
-                                  title="Delete student"
-                                >
-                                  Delete
-                                </Button>
+                                <button type="button" title="Delete student" className="directory-danger"
+                                  aria-label={`Delete ${student.fullName}`} onClick={() => handleDelete(student._id)}>
+                                  <Trash2 size={16} /><span>Delete</span>
+                                </button>
                               )}
                             </div>
                           </td>
@@ -1032,7 +909,7 @@ const StudentManagement = () => {
       </Row>
 
       {/* Add/Edit Student Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} size="xl" scrollable>
+      <Modal className="people-modal" show={showModal} onHide={() => setShowModal(false)} size="xl" scrollable>
         <Modal.Header closeButton>
           <Modal.Title>
             {editingStudent ? 'Edit Student' : 'Add New Student'}
@@ -1045,7 +922,7 @@ const StudentManagement = () => {
               <Tab eventKey="basic" title="Basic Info">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-admissionNo" className="mb-3">
                       <Form.Label>Admission Number *</Form.Label>
                       <Form.Control
                         type="text"
@@ -1057,7 +934,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-fullName" className="mb-3">
                       <Form.Label>Full Name *</Form.Label>
                       <Form.Control
                         type="text"
@@ -1069,7 +946,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-dateOfBirth" className="mb-3">
                       <Form.Label>Date of Birth *</Form.Label>
                       <Form.Control
                         type="date"
@@ -1081,7 +958,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-gender" className="mb-3">
                       <Form.Label>Gender *</Form.Label>
                       <Form.Select
                         name="gender"
@@ -1097,7 +974,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-bloodGroup" className="mb-3">
                       <Form.Label>Blood Group</Form.Label>
                       <Form.Select
                         name="bloodGroup"
@@ -1117,7 +994,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-phone" className="mb-3">
                       <Form.Label>Phone</Form.Label>
                       <Form.Control
                         type="tel"
@@ -1128,7 +1005,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-email" className="mb-3">
                       <Form.Label>Email</Form.Label>
                       <Form.Control
                         type="email"
@@ -1139,7 +1016,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-address" className="mb-3">
                       <Form.Label>Address</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1157,7 +1034,7 @@ const StudentManagement = () => {
               <Tab eventKey="family" title="Family Info">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-fatherName" className="mb-3">
                       <Form.Label>Father's Name *</Form.Label>
                       <Form.Control
                         type="text"
@@ -1169,7 +1046,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-motherName" className="mb-3">
                       <Form.Label>Mother's Name *</Form.Label>
                       <Form.Control
                         type="text"
@@ -1181,7 +1058,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-guardianPhone" className="mb-3">
                       <Form.Label>Guardian Phone *</Form.Label>
                       <Form.Control
                         type="tel"
@@ -1193,7 +1070,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-guardianEmail" className="mb-3">
                       <Form.Label>Parent Email (for Parent Portal)</Form.Label>
                       <Form.Control
                         type="email"
@@ -1208,7 +1085,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-shaakha" className="mb-3">
                       <Form.Label>Shaakha</Form.Label>
                       <Form.Control
                         type="text"
@@ -1219,7 +1096,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-gothra" className="mb-3">
                       <Form.Label>Gothra</Form.Label>
                       <Form.Control
                         type="text"
@@ -1236,7 +1113,7 @@ const StudentManagement = () => {
               <Tab eventKey="academic" title="Academic Info">
                 <Row>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-department" className="mb-3">
                       <Form.Label>Department *</Form.Label>
                       <Form.Select
                         name="department"
@@ -1278,7 +1155,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-admittedToStandard" className="mb-3">
                       <Form.Label>Admitted to Standard</Form.Label>
                       <Form.Select
                         name="admittedToStandard"
@@ -1295,7 +1172,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-currentStandard" className="mb-3">
                       <Form.Label>Current Standard</Form.Label>
                       <Form.Select
                         name="currentStandard"
@@ -1312,7 +1189,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={4}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-dateOfAdmission" className="mb-3">
                       <Form.Label>Date of Admission</Form.Label>
                       <Form.Control
                         type="date"
@@ -1323,7 +1200,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-status" className="mb-3">
                       <Form.Label>Status</Form.Label>
                       <Form.Select
                         name="status"
@@ -1340,7 +1217,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-remarks" className="mb-3">
                       <Form.Label>Remarks</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1355,10 +1232,10 @@ const StudentManagement = () => {
               </Tab>
 
               {/* Bank & ID Details Tab */}
-              <Tab eventKey="bank" title="💳 Bank & IDs">
+              <Tab eventKey="bank" title="Bank & IDs">
                 <Row>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-aadhaarNumber" className="mb-3">
                       <Form.Label>Aadhaar Number</Form.Label>
                       <Form.Control
                         type="text"
@@ -1371,7 +1248,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-panNumber" className="mb-3">
                       <Form.Label>PAN Number</Form.Label>
                       <Form.Control
                         type="text"
@@ -1388,7 +1265,7 @@ const StudentManagement = () => {
                     <h6 className="mb-3">Bank Details</h6>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-bankDetails-bankName" className="mb-3">
                       <Form.Label>Bank Name</Form.Label>
                       <Form.Control
                         type="text"
@@ -1400,7 +1277,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-bankDetails-accountHolderName" className="mb-3">
                       <Form.Label>Account Holder Name</Form.Label>
                       <Form.Control
                         type="text"
@@ -1411,7 +1288,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-bankDetails-accountNumber" className="mb-3">
                       <Form.Label>Account Number</Form.Label>
                       <Form.Control
                         type="text"
@@ -1422,7 +1299,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={6}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-bankDetails-ifscCode" className="mb-3">
                       <Form.Label>IFSC Code</Form.Label>
                       <Form.Control
                         type="text"
@@ -1436,7 +1313,7 @@ const StudentManagement = () => {
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <Form.Group className="mb-3">
+                    <Form.Group controlId="edit-student-bankDetails-bankAddress" className="mb-3">
                       <Form.Label>Bank Address</Form.Label>
                       <Form.Control
                         as="textarea"
@@ -1471,29 +1348,29 @@ const StudentManagement = () => {
       </Modal>
 
       {/* Bulk Upload Modal */}
-      <Modal show={showBulkUploadModal} onHide={() => setShowBulkUploadModal(false)} size="xl" scrollable>
+      <Modal className="people-modal" show={showBulkUploadModal} onHide={() => setShowBulkUploadModal(false)} size="xl" scrollable>
         <Modal.Header closeButton>
           <Modal.Title>Bulk Upload Students</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Tabs defaultActiveKey="file" className="mb-3">
             {/* File Upload Tab */}
-            <Tab eventKey="file" title="📁 Upload File">
+            <Tab eventKey="file" title="Upload File">
               <div className="mb-3">
                 <p className="text-muted">
                   Upload an Excel (.xlsx, .xls), CSV (.csv), or JSON (.json) file containing student data.
                 </p>
                 <div
                   {...getRootProps()}
-                  className={`border rounded p-5 text-center ${isDragActive ? 'bg-light border-primary' : 'border-secondary'}`}
+                  className={`directory-upload border rounded text-center ${isDragActive ? 'bg-light border-primary' : 'border-secondary'}`}
                   style={{ cursor: 'pointer' }}
                 >
                   <input {...getInputProps()} />
                   {isDragActive ? (
-                    <p>📥 Drop the file here...</p>
+                    <p>Drop your file here</p>
                   ) : (
                     <div>
-                      <p className="mb-2">📁 Drag & drop a file here, or click to select</p>
+                      <p className="mb-2"><FileUp size={24} className="mx-auto mb-2 d-block" aria-hidden="true" />Drag a file here or choose a file</p>
                       <p className="text-muted small">
                         Supports: Excel (.xlsx, .xls), CSV (.csv), JSON (.json)
                       </p>
@@ -1514,7 +1391,7 @@ const StudentManagement = () => {
                 <p className="text-muted">
                   Paste or type student data in JSON format. Expected format: Array of student objects.
                 </p>
-                <Form.Group>
+                <Form.Group controlId="student-json">
                   <Form.Label>Student Data (JSON)</Form.Label>
                   <Form.Control
                     as="textarea"

@@ -1,3 +1,5 @@
+import { Download, Printer } from 'lucide-react';
+import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, Spinner, Alert, Table, Badge, Button, Dropdown } from 'react-bootstrap';
@@ -70,13 +72,11 @@ const ExamReport = () => {
   };
 
   return (
-    <>
-      <div className="d-flex justify-content-between align-items-center mb-3 print-hide">
-        <h4>Exam Results</h4>
-        <div className="d-flex gap-2">
+    <div className="academic-page">
+      <AcademicHeader className="print-hide" title="Exam results">
           <Dropdown>
             <Dropdown.Toggle variant="outline-primary" size="sm">
-              📄 Download PDF
+              <Download size={16} aria-hidden="true" /> Download PDF
             </Dropdown.Toggle>
             <Dropdown.Menu>
               {report.exam.subject?._id && (
@@ -97,10 +97,9 @@ const ExamReport = () => {
             </Dropdown.Menu>
           </Dropdown>
           <Button variant="outline-secondary" size="sm" onClick={handlePrint}>
-            Print Results
+            <Printer size={16} aria-hidden="true" /> Print results
           </Button>
-        </div>
-      </div>
+      </AcademicHeader>
 
       <Card className="mb-3">
         <Card.Body>
@@ -188,7 +187,7 @@ const ExamReport = () => {
           }
         }
       `}</style>
-    </>
+    </div>
   );
 };
 

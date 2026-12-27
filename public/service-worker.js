@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gurukul-shell-v5-official-logo';
+const CACHE_NAME = 'gurukul-shell-v6-academic-portal';
 const APP_SHELL = [
   '/',
   '/offline.html',
