@@ -37,7 +37,9 @@ function GateRecord({ record: r }) {
     'Student returned': time(r.childReturnTime),
     'Return recorded by': r.gateActors?.childReturn?.fullName,
     'Expected return': time(r.expectedDropAt),
-    'Late minutes': r.lateMinutes,
+    'Late minutes': r.lateMinutes > 0 ? r.lateMinutes : undefined,
+    'Return blocked': time(r.blockedReturnAt),
+    'Replacement QR authorized': time(r.returnOverrideAt),
     'Review notes': r.reviewComments
   };
   const name = r.student?.fullName || r.parent?.name || 'Visitor';
@@ -48,6 +50,9 @@ function GateRecord({ record: r }) {
           <strong>{name}</strong>
           {r.student?.admissionNo && <small> · {r.student.admissionNo}</small>}
           <span>{[r.requestId, r.type, time(r.entryTime || r.requestedAt)].filter(Boolean).join(' · ')}</span>
+          {r.blockedReturnAt ? <span className="gate-flag gate-flag-red">
+            Red alert · {r.childReturnTime ? 'Late return authorized' : 'Return blocked'}
+          </span> : r.lateMinutes > 0 ? <span className="gate-flag gate-flag-late">{r.lateMinutes} min late</span> : null}
         </div>
         <span className="family-status" data-status={r.status}>{r.status}</span>
         <ChevronDown size={17} />

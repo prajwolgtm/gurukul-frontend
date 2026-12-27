@@ -106,6 +106,7 @@ const navItems = {
   ],
   [ROLES.OFFICE_STAFF]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/requests', label: 'Requests' },
     { to: '/students', label: 'Students' },
     { to: '/teachers', label: 'Teachers' },
     { to: '/classes', label: 'Classes' },

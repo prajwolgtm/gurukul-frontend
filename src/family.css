@@ -342,6 +342,17 @@
 
 /* Gate history and scanning */
 .gate-history { padding: 16px 20px; }
+.gate-movements { list-style: none; margin: 0; padding: 0; }
+.gate-movements li {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 20px;
+  padding: 12px 0; border-top: 1px solid var(--family-line);
+}
+.gate-movements li span, .gate-movements li time { display: block; font-size: .875rem; }
+.gate-movements li span { margin-top: 3px; }
+.gate-flag { font-weight: 700; }
+.gate-flag.gate-flag-red { color: #a61b29; }
+.gate-flag.gate-flag-late { color: #875207; }
+#gate-register { scroll-margin-top: 85px; }
 .history-toolbar { margin-bottom: 10px; }
 .history-toolbar h2 span, .scanner-header h2 span { color: var(--family-muted); font-size: .86rem; font-weight: 500; }
 .history-range { margin-bottom: 14px; }

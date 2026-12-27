@@ -87,6 +87,11 @@ export const approveVisitChildExit = async (id, approvalData) => {
   return data;
 };
 
+export const reissueLeaveReturn = async id => {
+  const { data } = await api.put(`/requests/gate/leave/${id}/reissue-return`);
+  return data.qrPass;
+};
+
 // Dashboard summary
 export const getRequestsDashboard = async () => {
   const { data } = await api.get('/requests/dashboard');

@@ -11,7 +11,7 @@ import { ROLES } from '../utils/roles';
 import { 
   getLeaveRequests, createLeaveRequest, reviewLeaveRequest,
   getVisitRequests, createVisitRequest, reviewVisitRequest,
-  rescheduleLeaveRequest, rescheduleVisitRequest, approveLeaveChildExit, approveVisitChildExit
+  rescheduleLeaveRequest, rescheduleVisitRequest, approveLeaveChildExit, approveVisitChildExit, reissueLeaveReturn
 } from '../api/requests';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import StaffLeaveModal from '../components/StaffLeaveModal';
@@ -54,6 +54,7 @@ const RequestManagement = () => {
   const [visitApproval, setVisitApproval] = useState(null);
   const [displayPass, setDisplayPass] = useState(null);
   const [notice, setNotice] = useState('');
+  const [issuingReturn, setIssuingReturn] = useState(null);
   const [showVisitModal, setShowVisitModal] = useState(false);
   const [showRescheduleLeaveModal, setShowRescheduleLeaveModal] = useState(false);
   const [showRescheduleVisitModal, setShowRescheduleVisitModal] = useState(false);
@@ -256,6 +257,23 @@ const RequestManagement = () => {
   const canApproveChildExit = user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.COORDINATOR;
   const isParent = user?.role === ROLES.PARENT;
   const canCreateForParent = [ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.COORDINATOR].includes(user?.role);
+  const canAuthorizeReturn = canCreateForParent || user?.role === ROLES.OFFICE_STAFF;
+
+  const issueReturn = async request => {
+    const id = request._id || request.id;
+    setIssuingReturn(id);
+    setError('');
+    try {
+      const pass = await reissueLeaveReturn(id);
+      setDisplayPass({ ...pass.childReturnPass, title: 'Authorized Student Return QR', requestId: request.requestId,
+        student: request.student?.name || request.student?.fullName });
+      await loadRequests();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Unable to issue a replacement return pass.');
+    } finally {
+      setIssuingReturn(null);
+    }
+  };
 
   const isVisit = activeTab === 'visit';
   const requests = isVisit ? visitRequests : leaveRequests;
@@ -279,7 +297,8 @@ const RequestManagement = () => {
     const approveExit = canApproveChildExit && approved && needsExit && pass?.entryTime && !pass?.childExitApprovedAt;
     let qr;
     let title;
-    if (canCreateForParent && approved && pass && !pass.childReturnTime) {
+    const blockedReturn = canAuthorizeReturn && approved && !isVisit && pass?.blockedReturnAt && !pass.childReturnTime;
+    if (!blockedReturn && canCreateForParent && approved && pass && !pass.childReturnTime) {
       if (needsExit && pass.childOutTime) {
         qr = pass.childReturnPass;
         title = isVisit ? 'Student Return QR' : 'Child Return QR';
@@ -291,9 +310,11 @@ const RequestManagement = () => {
         title = isVisit ? 'Visit QR' : 'Parent Entry QR';
       }
     }
-    if (!review && !reschedule && !approveExit && !qr?.qrCode) return null;
+    if (!review && !reschedule && !approveExit && !qr?.qrCode && !blockedReturn) return null;
     return (
       <div className="request-actions">
+        {blockedReturn && <Button variant="danger" size="sm" disabled={Boolean(issuingReturn)}
+          onClick={() => issueReturn(request)}><QrCode size={15} /> Authorize return and issue QR</Button>}
         {qr?.qrCode && (
           <Button variant="outline-primary" size="sm" onClick={() => setDisplayPass({
             ...qr, title, requestId: request.requestId, student: request.student?.name
@@ -417,7 +438,13 @@ const RequestManagement = () => {
                     {isVisit && <small>{startTime ? [startTime, endTime].filter(Boolean).join(' – ') + ' IST' : 'Time pending'}</small>}
                     {!isVisit && <small>Gate · {humanize(request.qrPass?.gateStatus) || 'Not started'}</small>}
                     {request.qrPass?.expectedDropAt && <small>Return by {new Date(request.qrPass.expectedDropAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>}
-                    {request.qrPass?.childReturnLateByMinutes > 0 && <small className="text-danger">Returned {request.qrPass.childReturnLateByMinutes} min late</small>}
+                    {request.qrPass?.blockedReturnAt && <small className="text-danger fw-semibold">
+                      Red alert · {request.qrPass.childReturnTime ? 'Late return authorized' :
+                        request.qrPass.returnOverrideAt ? 'Replacement pass issued' : 'Return blocked. Authorization required.'}
+                    </small>}
+                    {request.qrPass?.childReturnLateByMinutes > 0 && <small className={request.qrPass.blockedReturnAt ? 'text-danger' : 'text-warning-emphasis'}>
+                      Returned {request.qrPass.childReturnLateByMinutes} min late
+                    </small>}
                   </div>
                   <div className="request-details">
                     <span className="family-status" data-status={request.status}>{request.status}</span>
@@ -442,7 +469,7 @@ const RequestManagement = () => {
           <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next <ChevronRight size={15} /></Button>
         </div>}
       </section>
-      {canCreateForParent && <details className="family-panel gate-disclosure">
+      {canAuthorizeReturn && <details className="family-panel gate-disclosure">
         <summary><History size={19} /> Gate records and history <ChevronDown size={18} /></summary>
         <GateHistory />
       </details>}

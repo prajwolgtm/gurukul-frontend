@@ -86,6 +86,9 @@ const ParentDashboard = () => {
     if (pass.childReturnTime) {
       return { label: 'Leave Completed', qrData: null, validUntil: pass.childReturnPass?.validUntil || pass.validUntil, isComplete: true };
     }
+    if (pass.blockedReturnAt && (!pass.returnOverrideAt || new Date(pass.childReturnPass?.validUntil) <= new Date())) {
+      return { returnBlocked: true };
+    }
     if (pass.childOutTime && pass.childReturnPass?.qrData) {
       return {
         label: 'Show Drop QR',
@@ -548,6 +551,11 @@ const ParentDashboard = () => {
                                       Leave completed. Student has been dropped back to Gurukul.
                                     </div>
                                   );
+                                }
+                                if (stage.returnBlocked) {
+                                  return <div className="alert alert-danger py-2 mb-0">
+                                    Return QR expired. Please contact Veda Office to authorize entry.
+                                  </div>;
                                 }
                                 if (stage.waiting) {
                                   return (

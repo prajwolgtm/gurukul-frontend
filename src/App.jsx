@@ -87,7 +87,7 @@ function App() {
                 <Route path="my-attendance" element={<SelfAttendance />} />
                 <Route path="parent-dashboard" element={<ParentDashboard />} />
                 <Route path="notifications" element={
-                  <RoleBasedRoute allowedRoles={[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.COORDINATOR, ROLES.PARENT]}><Notifications /></RoleBasedRoute>
+                  <RoleBasedRoute allowedRoles={[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.COORDINATOR, ROLES.PARENT, ROLES.OFFICE_STAFF]}><Notifications /></RoleBasedRoute>
                 } />
                 <Route path="user-accounts" element={
                   <RoleBasedRoute allowedRoles={[ROLES.ADMIN]}><UserAccounts /></RoleBasedRoute>

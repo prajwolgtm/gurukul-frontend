@@ -473,7 +473,7 @@ const StudentProfile = () => {
         </div>
       </section>
 
-      {['Admin','Principal','Coordinator','Parent'].includes(user?.role) && <details className="profile-gate mb-3"><summary>Gate records and history</summary><GateHistory studentId={studentId} /></details>}
+      {['Admin','Principal','Coordinator','Parent','Office Staff'].includes(user?.role) && <details className="profile-gate mb-3"><summary>Gate records and history</summary><GateHistory studentId={studentId} /></details>}
       <div className="profile-stat-grid">
         <StatCard
           icon={CalendarCheck}

@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
-import { Camera, ChevronDown, CircleCheck, CircleX, History, Image, Keyboard, RefreshCw, ScanLine, Users, X } from 'lucide-react';
+import { Camera, CircleCheck, CircleX, History, Image, Keyboard, RefreshCw, ScanLine, Users, X } from 'lucide-react';
 import '../family.css';
 import { Html5Qrcode } from 'html5-qrcode';
 import api from '../api/client';
-import GateHistory from '../components/GateHistory';
+import GateRegister from '../components/GateRegister';
 
 const isSecureCameraContext = () => {
   if (typeof window === 'undefined') return true;
@@ -23,6 +23,7 @@ const SecurityQRScanner = () => {
   const [cameraDevices, setCameraDevices] = useState([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
   const [cameraNotice, setCameraNotice] = useState('');
+  const [registerRevision, setRegisterRevision] = useState(0);
   const scannerRef = useRef(null);
   const html5QrCodeRef = useRef(null);
   const fileScannerRef = useRef(null);
@@ -320,6 +321,7 @@ const SecurityQRScanner = () => {
             : response.data.request
         };
         setResult(nextResult);
+        setRegisterRevision(value => value + 1);
         loadInsideVisitors();
         stopScanning();
       } else {
@@ -327,6 +329,7 @@ const SecurityQRScanner = () => {
         setResult(null);
       }
     } catch (err) {
+      if (err.response?.data?.code === 'LATE_RETURN_BLOCKED') setRegisterRevision(value => value + 1);
       setError(err.response?.data?.message || 'Error verifying QR code');
       setResult(null);
     } finally {
@@ -401,6 +404,7 @@ const SecurityQRScanner = () => {
     setError('');
     try {
       await api.put(`/requests/gate/visit/${visitId}/checkout`);
+      setRegisterRevision(value => value + 1);
       await loadInsideVisitors();
     } catch (err) {
       setError(err.response?.data?.message || 'Could not check out visitor');
@@ -425,6 +429,9 @@ const SecurityQRScanner = () => {
             <h1>Gate scanner</h1>
             <p>Verify leave and visit passes at the gate.</p>
           </div>
+          <a href="#gate-register" className="btn btn-outline-secondary" onClick={() => setRegisterRevision(value => value + 1)}>
+            <History size={17} /> Gate register
+          </a>
         </header>
 
         {cameraNotice && !error && (
@@ -625,8 +632,8 @@ const SecurityQRScanner = () => {
 
             {result.valid && result.request && (
               <div className="space-y-4">
-                <div className="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-xl">
-                  <p className="font-semibold text-emerald-800 mb-2">{result.message}</p>
+                <div className={result.request.redAlert ? 'alert alert-danger' : 'bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-xl'}>
+                  <p className="font-semibold mb-2">{result.message}</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
                       <p className="font-medium text-slate-700">Request ID:</p>
@@ -837,10 +844,9 @@ const SecurityQRScanner = () => {
             </div>
           )}
         </section>
-        <details className="family-panel gate-disclosure">
-          <summary><History size={19} /> Gate records and history <ChevronDown size={18} /></summary>
-          <GateHistory />
-        </details>
+        <div id="gate-register" className="family-panel gate-disclosure">
+          <GateRegister revision={registerRevision} />
+        </div>
       </div>
     </div>
   );
