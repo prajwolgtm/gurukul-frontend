@@ -1,12 +1,13 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
+import UserAccounts from './pages/UserAccounts';
 import Dashboard from './pages/Dashboard';
 import { currentItem, getNavigation } from './components/RoleBasedNav';
 import { ROLES } from './utils/roles';
 import api from './api/client';
 
-jest.mock('./api/client', () => ({ get: jest.fn() }));
+jest.mock('./api/client', () => ({ get: jest.fn(), patch: jest.fn() }));
 jest.mock('./store/auth', () => ({
   ...jest.requireActual('./store/auth'),
   useAuth: () => ({ user: { fullName: 'Test Admin', role: 'Admin' } })
@@ -57,4 +58,28 @@ test('the dashboard reports actual department totals and switches request summar
   expect(screen.getByText('11')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/requests?tab=visit&year=2026-2027');
   expect(screen.queryByText('13')).not.toBeInTheDocument();
+});
+
+test('the directory confirms role changes and sends the account’s current role', async () => {
+  const account = {
+    _id: 'example-account', fullName: 'Sample Guard', email: 'guard@example.test',
+    role: 'Security', accountStatus: 'verified', isActive: true, isVerified: true,
+    allowedRoles: ['Teacher']
+  };
+  api.get.mockResolvedValue({ data: {
+    accounts: [account], roles: ['Teacher', 'Security'],
+    counts: { Security: 1 }, totalMatches: 1, page: 1, totalPages: 1
+  } });
+  api.patch.mockResolvedValue({ data: { success: true } });
+
+  render(<MemoryRouter><UserAccounts /></MemoryRouter>);
+  expect(await screen.findByText('guard@example.test')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Change role for Sample Guard' }));
+  expect(api.patch).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByLabelText('New role'), { target: { value: 'Teacher' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save role' }));
+  expect(await screen.findByText('Sample Guard now has the Teacher role.')).toBeVisible();
+  expect(api.patch).toHaveBeenCalledWith('/account-management/directory/example-account/role', {
+    currentRole: 'Security', role: 'Teacher'
+  });
 });

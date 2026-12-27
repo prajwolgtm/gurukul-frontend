@@ -247,7 +247,9 @@ const TeacherManagement = () => {
       setLoading(true);
       
       if (editingTeacher) {
-        await teachersAPI.updateTeacher(editingTeacher._id, formData);
+        const details = { ...formData };
+        delete details.role;
+        await teachersAPI.updateTeacher(editingTeacher._id, details);
         setMessage({ type: 'success', text: 'Teacher updated successfully!' });
       } else {
         await teachersAPI.createTeacher(formData);
@@ -799,8 +801,10 @@ const TeacherManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-teacher-role" className="mb-3">
-                      <Form.Label>System Role *</Form.Label>
-                      <Form.Select
+                      <Form.Label>System role</Form.Label>
+                      {editingTeacher ? (
+                        <Form.Control value={formData.role || ROLES.TEACHER} readOnly />
+                      ) : <Form.Select
                         name="role"
                         value={formData.role || ROLES.TEACHER}
                         onChange={handleFormChange}
@@ -809,11 +813,10 @@ const TeacherManagement = () => {
                         <option value={ROLES.TEACHER}>Teacher - assigned classes and subjects only</option>
                         <option value={ROLES.COORDINATOR}>Coordinator - full management access</option>
                         <option value={ROLES.PRINCIPAL}>Principal - full management access</option>
-                        <option value={ROLES.ADMIN}>Admin - full management access</option>
-                      </Form.Select>
-                      <Form.Text className="text-muted">
-                        Principal, Coordinator, and Admin can manage the full system.
-                      </Form.Text>
+                        {user?.isSuperAdmin && <option value={ROLES.ADMIN}>Admin</option>}
+                      </Form.Select>}
+                      {editingTeacher && user?.role === ROLES.ADMIN &&
+                        <Form.Text className="text-muted">Change roles in User accounts.</Form.Text>}
                     </Form.Group>
                   </Col>
                   <Col md={6}>

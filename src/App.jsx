@@ -37,6 +37,7 @@ const ExamManagement = lazy(() => import('./pages/ExamManagement'));
 const SubjectManagement = lazy(() => import('./pages/SubjectManagement'));
 const SelfAttendance = lazy(() => import('./pages/SelfAttendance'));
 const ParentDashboard = lazy(() => import('./pages/ParentDashboard'));
+const UserAccounts = lazy(() => import('./pages/UserAccounts'));
 const PasswordReset = lazy(() => import('./pages/PasswordReset'));
 const AcademicYearSettings = lazy(() => import('./pages/AcademicYearSettings'));
 const SecurityQRScanner = lazy(() => import('./pages/SecurityQRScanner'));
@@ -84,6 +85,9 @@ function App() {
                 <Route path="subjects" element={<SubjectManagement />} />
                 <Route path="my-attendance" element={<SelfAttendance />} />
                 <Route path="parent-dashboard" element={<ParentDashboard />} />
+                <Route path="user-accounts" element={
+                  <RoleBasedRoute allowedRoles={[ROLES.ADMIN]}><UserAccounts /></RoleBasedRoute>
+                } />
                 <Route path="register-staff" element={
                   <RoleBasedRoute allowedRoles={[ROLES.ADMIN]}>
                     <StaffRegistration />

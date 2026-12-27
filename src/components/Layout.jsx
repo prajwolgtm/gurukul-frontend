@@ -117,11 +117,11 @@ const Layout = ({ children }) => {
           <Dropdown align="end" className="portal-account">
             <Dropdown.Toggle variant="link" className="portal-user" aria-label={'Account menu for ' + name}>
               <span className="portal-monogram">{initials}</span>
-              <span className="portal-name">{name}<small>{user?.role}</small></span>
+              <span className="portal-name">{name}<small>{user?.isSuperAdmin ? 'Super Admin' : user?.role}</small></span>
               <ChevronDown size={16} />
             </Dropdown.Toggle>
             <Dropdown.Menu>
-              <Dropdown.Header>{name}<small>{user?.role}</small></Dropdown.Header>
+              <Dropdown.Header>{name}<small>{user?.isSuperAdmin ? 'Super Admin' : user?.role}</small></Dropdown.Header>
               <Dropdown.Divider />
               <Dropdown.Item as="button" onClick={signOut}><LogOut size={16} /> Sign out</Dropdown.Item>
             </Dropdown.Menu>

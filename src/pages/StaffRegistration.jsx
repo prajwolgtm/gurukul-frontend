@@ -1,3 +1,4 @@
+import { useAuth } from '../store/auth';
 import { ArrowLeft, KeyRound, UserRoundPlus } from 'lucide-react';
 import './people.css';
 import React, { useState } from 'react';
@@ -6,6 +7,7 @@ import { ROLES } from '../utils/roles';
 import { createStaffAccount } from '../api/account-management';
 
 const StaffRegistration = () => {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -66,7 +68,7 @@ const StaffRegistration = () => {
   };
 
   const roles = [
-    { value: ROLES.ADMIN, label: 'Admin' },
+    ...(user?.isSuperAdmin ? [{ value: ROLES.ADMIN, label: 'Admin' }] : []),
     { value: ROLES.COORDINATOR, label: 'Coordinator' },
     { value: ROLES.OFFICE_STAFF, label: 'Office Staff (Read only)' },
     { value: ROLES.PRINCIPAL, label: 'Principal' },

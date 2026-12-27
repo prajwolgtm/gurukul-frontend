@@ -43,3 +43,13 @@ export const createStaffAccount = async (payload) => {
   const { data } = await api.post('/account-management/create-staff-account', payload);
   return data;
 };
+
+export const getAccountDirectory = async (params, signal) => {
+  const { data } = await api.get('/account-management/directory', { params, signal });
+  return data;
+};
+
+export const updateAccountRole = async (id, currentRole, role) => {
+  const { data } = await api.patch(`/account-management/directory/${id}/role`, { currentRole, role });
+  return data;
+};

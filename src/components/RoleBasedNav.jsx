@@ -2,7 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard, ClipboardCheck, School, GraduationCap, Contact, NotebookPen,
   Inbox, LibraryBig, BookOpen, ChartNoAxesCombined, Award, KeyRound, ScanLine,
-  UserRoundPlus, CalendarCog, CalendarCheck, CalendarDays
+  UserRoundPlus, UsersRound, CalendarCog, CalendarCheck, CalendarDays
 } from 'lucide-react';
 import { ROLES } from '../utils/roles';
 
@@ -18,7 +18,7 @@ const sections = [
     ['/exam-results', Award], ['/reports', ChartNoAxesCombined]
   ]],
   ['Administration', [
-    ['/register-staff', UserRoundPlus], ['/academic-year-settings', CalendarCog], ['/password-reset', KeyRound]
+    ['/user-accounts', UsersRound], ['/register-staff', UserRoundPlus], ['/academic-year-settings', CalendarCog], ['/password-reset', KeyRound]
   ]]
 ];
 
@@ -37,6 +37,7 @@ const navItems = {
     { to: '/exam-results', label: 'Results' },
     { to: '/password-reset', label: 'Reset password' },
     { to: '/security-scanner', label: 'QR scanner' },
+    { to: '/user-accounts', label: 'User accounts' },
     { to: '/register-staff', label: 'Create staff account' },
     { to: '/academic-year-settings', label: 'Academic year' },
   ],
