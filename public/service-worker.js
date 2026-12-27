@@ -53,10 +53,12 @@ self.addEventListener('push', event => {
   try { payload = event.data?.json(); } catch { payload = null; }
   const id = payload?.id;
   const notice = typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id) ? id : null;
-  event.waitUntil(self.registration.showNotification('Sri Sri Gurukul', {
+  const title = notice && typeof payload.title === 'string' && payload.title.trim();
+  const body = notice && typeof payload.body === 'string' && payload.body.trim();
+  event.waitUntil(self.registration.showNotification(title || 'Sri Sri Gurukul', {
     body: payload?.test === true
       ? 'This is a test notification from Gurukul.'
-      : 'You have a new update. Open Gurukul to view it.',
+      : body || 'You have a new update. Open Gurukul to view it.',
     icon: '/logo192.png',
     badge: '/favicon.png',
     ...(notice ? { tag: 'gurukul-' + notice } : {}),
