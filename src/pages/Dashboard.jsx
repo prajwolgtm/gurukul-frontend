@@ -7,6 +7,7 @@ import {
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
 import { getNavigation } from '../components/RoleBasedNav';
+import TodayAttendance from '../components/TodayAttendance';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import api from '../api/client';
 import './dashboard.css';
@@ -189,6 +190,8 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      {[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER].includes(user?.role) &&
+        <TodayAttendance canOpenProfiles={user.role !== ROLES.CARETAKER} />}
       {error ? (
         <div className="overview-box overview-error" role="alert">
           <CircleAlert size={20}/> The overview couldn’t load.

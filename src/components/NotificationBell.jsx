@@ -1,0 +1,40 @@
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { Bell } from 'lucide-react';
+import { getNotifications, refreshDevicePush } from '../api/notifications';
+import './notifications.css';
+
+export default function NotificationBell({ userId }) {
+  const [count, setCount] = useState(0);
+  const location = useLocation();
+  useEffect(() => {
+    if (userId) refreshDevicePush(userId).catch(() => {});
+  }, [userId]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const refresh = () => {
+      if (document.hidden) return;
+      getNotifications(null, controller.signal)
+        .then(data => { if (!controller.signal.aborted) setCount(data.unreadCount || 0); })
+        .catch(() => {});
+    };
+    refresh();
+    const poll = setInterval(refresh, 45000);
+    window.addEventListener('focus', refresh);
+    window.addEventListener('gurukulnotificationschange', refresh);
+    return () => {
+      clearInterval(poll);
+      controller.abort();
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('gurukulnotificationschange', refresh);
+    };
+  }, [userId, location.key]);
+
+  return (
+    <Link className="portal-icon notification-bell" to="/notifications"
+      aria-label={count ? 'Notifications, ' + count + ' unread' : 'Notifications'}>
+      <Bell size={20} aria-hidden="true" />
+      {count > 0 && <span aria-hidden="true">{count > 99 ? '99+' : count}</span>}
+    </Link>
+  );
+}

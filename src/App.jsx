@@ -37,6 +37,7 @@ const ExamManagement = lazy(() => import('./pages/ExamManagement'));
 const SubjectManagement = lazy(() => import('./pages/SubjectManagement'));
 const SelfAttendance = lazy(() => import('./pages/SelfAttendance'));
 const ParentDashboard = lazy(() => import('./pages/ParentDashboard'));
+const Notifications = lazy(() => import('./pages/Notifications'));
 const UserAccounts = lazy(() => import('./pages/UserAccounts'));
 const PasswordReset = lazy(() => import('./pages/PasswordReset'));
 const AcademicYearSettings = lazy(() => import('./pages/AcademicYearSettings'));
@@ -85,6 +86,9 @@ function App() {
                 <Route path="subjects" element={<SubjectManagement />} />
                 <Route path="my-attendance" element={<SelfAttendance />} />
                 <Route path="parent-dashboard" element={<ParentDashboard />} />
+                <Route path="notifications" element={
+                  <RoleBasedRoute allowedRoles={[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.COORDINATOR, ROLES.PARENT]}><Notifications /></RoleBasedRoute>
+                } />
                 <Route path="user-accounts" element={
                   <RoleBasedRoute allowedRoles={[ROLES.ADMIN]}><UserAccounts /></RoleBasedRoute>
                 } />

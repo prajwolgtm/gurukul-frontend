@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gurukul-shell-v6-academic-portal';
+const CACHE_NAME = 'gurukul-shell-v7-notifications';
 const APP_SHELL = [
   '/',
   '/offline.html',
@@ -46,4 +46,35 @@ self.addEventListener('fetch', (event) => {
       return cached || network;
     })
   );
+});
+
+self.addEventListener('push', event => {
+  let id;
+  try { id = event.data?.json()?.id; } catch { id = null; }
+  const notice = typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id) ? id : null;
+  event.waitUntil(self.registration.showNotification('Sri Sri Gurukul', {
+    body: 'You have a new update. Open Gurukul to view it.',
+    icon: '/logo192.png',
+    badge: '/favicon.png',
+    ...(notice ? { tag: 'gurukul-' + notice } : {}),
+    data: { notice }
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const notice = event.notification.data?.notice;
+  const url = new URL('/notifications', self.location.origin);
+  if (typeof notice === 'string' && /^[a-f0-9]{24}$/i.test(notice)) url.searchParams.set('open', notice);
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const tab of tabs) {
+      if (new URL(tab.url).origin !== self.location.origin) continue;
+      try {
+        const opened = await tab.navigate(url.href);
+        if (opened) return await opened.focus();
+      } catch { /* Try another client or open the inbox. */ }
+    }
+    return self.clients.openWindow(url.href);
+  })());
 });

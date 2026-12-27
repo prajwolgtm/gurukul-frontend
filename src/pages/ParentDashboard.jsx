@@ -38,6 +38,8 @@ const ParentDashboard = () => {
   const [requestError, setRequestError] = useState('');
   const [tabParams, setTabParams] = useSearchParams();
   const activeTab = tabParams.get('tab') || 'info';
+  const requestId = tabParams.get('requestId');
+  const noteStudentId = tabParams.get('studentId');
 
   // Student Info
   const [studentInfo, setStudentInfo] = useState(null);
@@ -161,16 +163,16 @@ const ParentDashboard = () => {
           }
           break;
         case 'notes':
-          const notesRes = await parentDashboardAPI.getNotes();
+          const notesRes = await parentDashboardAPI.getNotes(noteStudentId);
           if (notesRes.success) setNotes(notesRes.data);
           break;
         case 'requests':
-          const leaveRes = await getLeaveRequests();
+          const leaveRes = await getLeaveRequests(requestId ? { requestId } : {});
           if (leaveRes.success) {
             const leaveData = leaveRes.data || leaveRes.leaveRequests || [];
             setLeaveRequests(leaveData);
           }
-          const visitRes = await getVisitRequests();
+          const visitRes = await getVisitRequests(requestId ? { requestId } : {});
           if (visitRes.success) {
             const visitData = visitRes.data || visitRes.visitRequests || [];
             setVisitRequests(visitData);
@@ -184,7 +186,7 @@ const ParentDashboard = () => {
     } finally {
       if (!background) setLoading(false);
     }
-  }, [activeTab, examFilters]);
+  }, [activeTab, examFilters, requestId, noteStudentId]);
 
   useEffect(() => {
     loadData();
@@ -508,6 +510,10 @@ const ParentDashboard = () => {
               {/* Requests Tab */}
               {activeTab === 'requests' && (
                 <div className="space-y-6">
+                  {requestId && <div className="d-flex align-items-center flex-wrap gap-2">
+                    <strong>{requestId}</strong>
+                    <Button size="sm" variant="outline-secondary" onClick={() => setTabParams({ tab: 'requests' })}>Show all requests</Button>
+                  </div>}
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <div>
                       <h3 className="font-semibold text-slate-800 mb-4">Leave Requests</h3>

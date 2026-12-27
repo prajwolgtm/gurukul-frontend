@@ -3,10 +3,11 @@ import './login.css';
 import { useEffect, useState } from 'react';
 import { login, loginParent } from '../api/auth';
 import { useAuth } from '../store/auth';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const Login = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { loginSuccess } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,6 +44,10 @@ const Login = () => {
       const user = resp?.user || resp?.data?.user || null;
       if (!token) throw new Error('Token missing in response');
       loginSuccess(token, user);
+      if (typeof state?.notifications === 'string' && ['Admin', 'Principal', 'Coordinator', 'Parent'].includes(user?.role)) {
+        navigate({ pathname: '/notifications', search: state.notifications }, { replace: true });
+        return;
+      }
       navigate(isParentLogin ? '/parent-dashboard' : user?.role === 'Security' ? '/security-scanner' : '/');
     } catch (err) {
       setError(err?.response?.data?.message || err.message || 'Login failed');

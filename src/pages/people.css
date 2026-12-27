@@ -467,3 +467,5 @@ tr:nth-child(4n+4) .directory-identity > span { background: #f1e9ee; color: #724
   .people-page .profile-sections a { padding: .65rem .4rem; }
   .people-page .profile-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+#student-notes { scroll-margin-top: 90px; }

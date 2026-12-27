@@ -42,6 +42,12 @@ test('role-specific navigation highlights the current parent tab and nested prof
 test('the dashboard reports actual department totals and switches request summaries', async () => {
   api.get.mockImplementation(async path => {
     const year = '2026-2027';
+    if (path === '/attendance/today-status') return { data: { data: {
+      date: '2026-12-27', hasAttendance: true, lists: {
+        leave: [], sick: [{ id: 'example-sick', name: 'Sample Sick Student', admissionNo: '1/2026', markedSickAt: '2026-12-26T08:00:00Z' }],
+        absent: [{ id: 'example-absent', name: 'Sample Absent Student', admissionNo: '2/2026', sessions: ['morning_class'] }]
+      }
+    } } };
     if (path === '/academic-year/current') return { data: { success: true, data: { academicYear: year } } };
     if (path === '/academic-year/list') return { data: { success: true, data: [{ value: year, isCurrent: true }] } };
     return { data: { success: true, data: { statistics: {
@@ -52,6 +58,11 @@ test('the dashboard reports actual department totals and switches request summar
   render(<MemoryRouter><Dashboard /></MemoryRouter>);
   expect(await screen.findByText('83')).toBeVisible();
   expect(screen.getByText('No results published yet')).toBeVisible();
+  const attendance = within(screen.getByRole('group', { name: 'Choose attendance list' }));
+  fireEvent.click(attendance.getByRole('button', { name: /Sick/ }));
+  expect(screen.getByRole('link', { name: 'Sample Sick Student' })).toHaveAttribute('href', '/students/example-sick/profile');
+  fireEvent.click(attendance.getByRole('button', { name: /Absent today/ }));
+  expect(screen.getByText('Morning class')).toBeVisible();
   expect(screen.getByText('13')).toBeVisible();
   const toggle = within(screen.getByRole('group', { name: 'Request type' }));
   fireEvent.click(toggle.getByRole('button', { name: /Visits/ }));

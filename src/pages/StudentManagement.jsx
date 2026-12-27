@@ -1047,13 +1047,12 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-motherName" className="mb-3">
-                      <Form.Label>Mother's Name *</Form.Label>
+                      <Form.Label>Mother's Name</Form.Label>
                       <Form.Control
                         type="text"
                         name="motherName"
                         value={formData.motherName}
                         onChange={handleFormChange}
-                        required
                       />
                     </Form.Group>
                   </Col>
@@ -1414,7 +1413,7 @@ const StudentManagement = () => {
                   />
                 </Form.Group>
                 <Form.Text className="text-muted">
-                  Required fields: admissionNo, fullName, dateOfBirth, gender, fatherName, motherName, guardianPhone, department
+                  Required fields: admissionNo, fullName, dateOfBirth, gender, fatherName, guardianPhone, department
                 </Form.Text>
               </div>
             </Tab>

@@ -2,6 +2,7 @@ import api from './client';
 
 const studentProfileAPI = {
   savePhoto: (studentId, photo) => api.put(`/student-profile/${studentId}/photo`, { photo }),
+  markWell: (studentId, lastSickMarkedAt) => api.post(`/student-profile/${studentId}/mark-well`, { lastSickMarkedAt }),
   getProfile: (studentId) => api.get(`/student-profile/${studentId}`),
   addNote: (studentId, payload) => api.post(`/student-profile/${studentId}/notes`, payload),
   updateNote: (studentId, noteId, payload) => api.put(`/student-profile/${studentId}/notes/${noteId}`, payload),

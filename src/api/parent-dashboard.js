@@ -21,8 +21,8 @@ export const parentDashboardAPI = {
   },
 
   // Get notes
-  getNotes: async () => {
-    const response = await api.get('/parent-dashboard/notes');
+  getNotes: async (studentId) => {
+    const response = await api.get('/parent-dashboard/notes', { params: { studentId: studentId || undefined } });
     return response.data;
   }
 };

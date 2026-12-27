@@ -39,6 +39,7 @@ const RequestManagement = () => {
   const [visitRequests, setVisitRequests] = useState([]);
   const [error, setError] = useState('');
   const [query, setQuery] = useSearchParams();
+  const requestId = query.get('requestId');
   const queryYear = query.get('year') || '';
   const [academicYear, setAcademicYear] = useState(/^\d{4}-\d{4}$/.test(queryYear) ? queryYear : null);
   
@@ -86,9 +87,9 @@ const RequestManagement = () => {
     setLoading(true);
     setError('');
     try {
-      const params = { page };
-      if (academicYear && academicYear !== 'all') params.academicYear = academicYear;
-      if (status) params.status = status;
+      const params = requestId ? { requestId } : { page };
+      if (!requestId && academicYear && academicYear !== 'all') params.academicYear = academicYear;
+      if (!requestId && status) params.status = status;
 
       const [leave, visit] = await Promise.all([
         getLeaveRequests(params),
@@ -104,13 +105,13 @@ const RequestManagement = () => {
     } finally {
       if (current === latestLoad.current) setLoading(false);
     }
-  }, [academicYear, page, status]);
+  }, [academicYear, page, status, requestId]);
 
   useEffect(() => {
-    if (academicYear === null) return;
+    if (academicYear === null && !requestId) return;
     loadRequests();
     return () => { latestLoad.current += 1; };
-  }, [loadRequests, academicYear]);
+  }, [loadRequests, academicYear, requestId]);
 
   const handleLeaveSubmit = async (e) => {
     e.preventDefault();
@@ -262,6 +263,7 @@ const RequestManagement = () => {
   const changeTab = key => {
     setQuery(prev => {
       prev.set('tab', key);
+      prev.delete('requestId');
       return prev;
     }, { replace: true });
     setPage(1);
@@ -356,7 +358,10 @@ const RequestManagement = () => {
               </button>
             )}
           </div>
-          <div className="request-filters">
+          {requestId ? <div className="d-flex align-items-center flex-wrap gap-2">
+            <strong>{requestId}</strong>
+            <Button size="sm" variant="outline-secondary" onClick={() => changeTab(activeTab)}>Show all requests</Button>
+          </div> : <div className="request-filters">
             <Form.Select aria-label="Request status" value={status} onChange={event => {
               setPage(1);
               setStatus(event.target.value);
@@ -379,7 +384,7 @@ const RequestManagement = () => {
                 }
               }} size="sm" />
             </label>
-          </div>
+          </div>}
         </div>
         {loading ? (
           <div className="family-empty" role="status"><Spinner size="sm" /> Loading requests…</div>

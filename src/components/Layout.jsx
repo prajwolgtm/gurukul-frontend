@@ -5,6 +5,8 @@ import { ArrowUpRight, ChevronDown, LogOut, Menu, PanelLeft, Search, X } from 'l
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
 import RoleBasedNav, { currentItem, getNavigation } from './RoleBasedNav';
+import NotificationBell from './NotificationBell';
+import { canUseNotifications, disablePush } from '../api/notifications';
 import InstallAppButton from './InstallAppButton';
 
 const Brand = () => (
@@ -69,7 +71,7 @@ const Layout = ({ children }) => {
   const [compact, setCompact] = useState(false);
   const [search, setSearch] = useState(false);
   const items = getNavigation(user?.role);
-  const section = currentItem(items, location)?.label
+  const section = location.pathname === '/notifications' ? 'Notifications' : currentItem(items, location)?.label
     || currentItem(getNavigation(ROLES.ADMIN), location)?.label
     || (location.pathname === '/my-attendance' ? 'My attendance' : 'Class attendance');
   const name = user?.personalInfo?.fullName || user?.fullName || user?.email || user?.role || 'User';
@@ -92,7 +94,11 @@ const Layout = ({ children }) => {
     window.scrollTo(0, 0);
   }, [section, location.pathname]);
 
-  const signOut = () => { logout(); navigate('/login', { replace: true }); };
+  const signOut = async () => {
+    await disablePush().catch(() => {});
+    logout();
+    navigate('/login', { replace: true });
+  };
   return (
     <div className={compact ? 'portal is-compact' : 'portal'}>
       <a className="visually-hidden-focusable portal-skip" href="#content">Skip to content</a>
@@ -114,6 +120,7 @@ const Layout = ({ children }) => {
             <Search size={17} /><span>Search pages</span><kbd>{/Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl'} K</kbd>
           </button>
           <InstallAppButton />
+          {canUseNotifications(user?.role) && <NotificationBell userId={user.id || user._id} />}
           <Dropdown align="end" className="portal-account">
             <Dropdown.Toggle variant="link" className="portal-user" aria-label={'Account menu for ' + name}>
               <span className="portal-monogram">{initials}</span>

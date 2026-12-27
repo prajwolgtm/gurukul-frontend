@@ -1,7 +1,7 @@
 import { ArrowLeft, BookOpen, CalendarCheck, Camera, Download, GraduationCap, Wallet } from 'lucide-react';
 import './people.css';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams, Link } from 'react-router-dom';
+import { useNavigate, useParams, useLocation, Link } from 'react-router-dom';
 import {
   Alert,
   Badge,
@@ -55,8 +55,12 @@ const formatDateTime = (value) => (value ? new Date(value).toLocaleString() : 'â
 const StudentProfile = () => {
   const { studentId } = useParams();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { user } = useAuth();
   const canManageProfile = ['Admin', 'Principal', 'Coordinator'].includes(user?.role);
+  const [wellnessSaving, setWellnessSaving] = useState(false);
+  const [confirmWell, setConfirmWell] = useState(false);
+  const [wellnessError, setWellnessError] = useState('');
   const [photoSaving, setPhotoSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [profileActionError, setProfileActionError] = useState('');
@@ -141,6 +145,26 @@ const StudentProfile = () => {
   useEffect(() => {
     loadProfile();
   }, [studentId]);
+
+  const markStudentWell = async () => {
+    setWellnessSaving(true);
+    setWellnessError('');
+    try {
+      const { data } = await studentProfileAPI.markWell(studentId, profile.wellness.lastSickMarkedAt);
+      setProfile(previous => ({ ...previous, wellness: data.data }));
+      setConfirmWell(false);
+    } catch (error) {
+      setWellnessError(error.response?.data?.message || 'Unable to mark the student well.');
+    } finally {
+      setWellnessSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    if (profile && !loading && hash === '#student-notes') {
+      document.getElementById('student-notes')?.scrollIntoView({ block: 'start' });
+    }
+  }, [hash, profile, loading]);
 
   const loadRequests = async () => {
     if (!profile?.student) return;
@@ -393,6 +417,15 @@ const StudentProfile = () => {
 
   return (
     <div className="people-page student-profile-page">
+      {canManageProfile && profile.wellness?.isSick && (
+        <Alert variant="warning" className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <span><strong>Marked sick.</strong> Confirm recovery to remove this student from the sick list.</span>
+          <Button size="sm" variant="outline-primary" onClick={() => { setWellnessError(''); setConfirmWell(true); }}>Mark well</Button>
+        </Alert>
+      )}
+      {canManageProfile && !profile.wellness?.isSick && profile.wellness?.markedWellAt && (
+        <Alert variant="success" className="py-2">Marked well on {new Date(profile.wellness.markedWellAt).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' })}</Alert>
+      )}
       <div className="student-profile-topbar">
         <Button variant="link" onClick={() => navigate(-1)}>
           <ArrowLeft size={17} aria-hidden="true" /> Back
@@ -1307,6 +1340,18 @@ const StudentProfile = () => {
           </Card>
         </Col>
       </Row>
+
+      <Modal show={confirmWell} centered onHide={() => !wellnessSaving && setConfirmWell(false)}>
+        <Modal.Header closeButton={!wellnessSaving}><Modal.Title>Mark student well</Modal.Title></Modal.Header>
+        <Modal.Body>
+          <p className="mb-0">Confirm that {profile.student?.fullName || 'this student'} is well. The dashboard sick list will update and their attendance history will be retained.</p>
+          {wellnessError && <Alert className="mt-3 mb-0" variant="danger">{wellnessError}</Alert>}
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline-secondary" disabled={wellnessSaving} onClick={() => setConfirmWell(false)}>Cancel</Button>
+          <Button disabled={wellnessSaving} onClick={markStudentWell}>{wellnessSaving ? 'Savingâ€¦' : 'Confirm well'}</Button>
+        </Modal.Footer>
+      </Modal>
 
       {/* Health Record Modal */}
       <Modal className="people-modal" show={showHealthModal} onHide={() => setShowHealthModal(false)} size="lg">

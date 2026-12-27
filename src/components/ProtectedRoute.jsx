@@ -1,7 +1,8 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 
 const ProtectedRoute = () => {
+  const location = useLocation();
   const { loading, user } = useAuth();
 
   if (loading) return (
@@ -10,7 +11,8 @@ const ProtectedRoute = () => {
       <span>Opening Sri Sri Gurukul…</span>
     </div>
   );
-  if (!user) return <Navigate to="/login" replace />;
+  if (!user) return <Navigate to="/login" replace state={location.pathname === '/notifications'
+    ? { notifications: location.search } : undefined} />;
 
   return <Outlet />;
 };
