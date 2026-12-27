@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { BadgeCheck, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react';
 import './people.css';
 import React, { useState } from 'react';
@@ -7,6 +8,7 @@ import { ROLES } from '../utils/roles';
 import { resetPassword, fixDoubleHashedPassword, verifyAccountByEmail, getPendingAccounts, syncTeacherVerification } from '../api/account-management';
 
 const PasswordReset = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -170,14 +172,14 @@ const PasswordReset = () => {
     <Container fluid className="people-page people-accounts">
       <div className="people-page-heading">
         <div>
-          <h1>Account management</h1>
-          <p>Reset passwords and verify staff accounts.</p>
+          <h1>{translateLabel("Account management")}</h1>
+          <p>{translateLabel("Reset passwords and verify staff accounts.")}</p>
         </div>
       </div>
 
       {!canManageAccounts ? (
         <Alert variant="danger">
-          You do not have permission to access this page. Only admins, coordinators and principals can reset passwords.
+          {translateLabel("You do not have permission to access this page. Only admins, coordinators and principals can reset passwords.")}
         </Alert>
       ) : (
         <>
@@ -192,45 +194,45 @@ const PasswordReset = () => {
             <div className="col-lg-6">
               <Card>
                 <Card.Header>
-                  <h2><KeyRound size={18} aria-hidden="true" /> Reset password</h2>
+                  <h2><KeyRound size={18} aria-hidden="true" />{" " + translateLabel("Reset password")}</h2>
                 </Card.Header>
                 <Card.Body>
                   <Form onSubmit={handleResetPassword}>
                     <Form.Group controlId="account-user-email" className="mb-3">
-                      <Form.Label>User Email</Form.Label>
+                      <Form.Label>{translateLabel("User Email")}</Form.Label>
                       <Form.Control
                         type="email"
                         name="email"
                         value={resetForm.email}
                         onChange={handleResetFormChange}
-                        placeholder="Enter user's email address"
+                        placeholder={translateLabel("Enter user's email address")}
                         required
                       />
                     </Form.Group>
 
                     <Form.Group controlId="account-new-password" className="mb-3">
-                      <Form.Label>New Password</Form.Label>
+                      <Form.Label>{translateLabel("New Password")}</Form.Label>
                       <Form.Control
                         type="password"
                         autoComplete="new-password"
                         name="newPassword"
                         value={resetForm.newPassword}
                         onChange={handleResetFormChange}
-                        placeholder="At least 6 characters"
+                        placeholder={translateLabel("At least 6 characters")}
                         required
                         minLength={6}
                       />
                     </Form.Group>
 
                     <Form.Group controlId="account-confirm-password" className="mb-3">
-                      <Form.Label>Confirm Password</Form.Label>
+                      <Form.Label>{translateLabel("Confirm Password")}</Form.Label>
                       <Form.Control
                         type="password"
                         autoComplete="new-password"
                         name="confirmPassword"
                         value={resetForm.confirmPassword}
                         onChange={handleResetFormChange}
-                        placeholder="Confirm new password"
+                        placeholder={translateLabel("Confirm new password")}
                         required
                         minLength={6}
                       />
@@ -242,7 +244,7 @@ const PasswordReset = () => {
                         variant="primary"
                         disabled={loading}
                       >
-                        {loading ? <><Spinner size="sm" className="me-2" /> Resetting...</> : 'Reset Password'}
+                        {loading ? <><Spinner size="sm" className="me-2" />{" " + translateLabel("Resetting...")}</> : translateLabel("Reset Password")}
                       </Button>
                       <Button
                         type="button"
@@ -250,7 +252,7 @@ const PasswordReset = () => {
                         onClick={handleFixDoubleHashed}
                         disabled={loading || !resetForm.email}
                       >
-                        Repair password hash
+                        {translateLabel("Repair password hash")}
                       </Button>
                     </div>
                   </Form>
@@ -262,7 +264,7 @@ const PasswordReset = () => {
             <div className="col-lg-6">
               <Card>
                 <Card.Header>
-                  <h2><ShieldCheck size={19} aria-hidden="true" /> Account verification</h2>
+                  <h2><ShieldCheck size={19} aria-hidden="true" />{" " + translateLabel("Account verification")}</h2>
                 </Card.Header>
                 <Card.Body>
                   <div className="d-grid gap-2">
@@ -271,14 +273,14 @@ const PasswordReset = () => {
                       onClick={loadPendingAccounts}
                       disabled={loadingPending}
                     >
-                      {loadingPending ? <><Spinner size="sm" className="me-2" /> Loading...</> : 'Refresh Pending Accounts'}
+                      {loadingPending ? <><Spinner size="sm" className="me-2" />{" " + translateLabel("Loading...")}</> : translateLabel("Refresh Pending Accounts")}
                     </Button>
                     <Button
                       variant="outline-primary"
                       onClick={handleSyncVerification}
                       disabled={loading}
                     >
-                      {loading ? <><Spinner size="sm" className="me-2" /> Syncing...</> : 'Sync Teacher Verification'}
+                      {loading ? <><Spinner size="sm" className="me-2" />{" " + translateLabel("Syncing...")}</> : translateLabel("Sync Teacher Verification")}
                     </Button>
                     {resetForm.email && (
                       <Button
@@ -286,13 +288,13 @@ const PasswordReset = () => {
                         onClick={() => handleVerifyAccount(resetForm.email)}
                         disabled={loading}
                       >
-                        Verify Account by Email
+                        {translateLabel("Verify Account by Email")}
                       </Button>
                     )}
                   </div>
                   <div className="mt-3">
                     <small className="text-muted">
-                      Sync verification to update the login accounts of teachers who are already verified.
+                      {translateLabel("Sync verification to update the login accounts of teachers who are already verified.")}
                     </small>
                   </div>
                 </Card.Body>
@@ -303,9 +305,9 @@ const PasswordReset = () => {
           {/* Pending Accounts */}
           <Card className="mt-4">
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h2><BadgeCheck size={19} aria-hidden="true" /> Pending accounts ({pendingAccounts.length})</h2>
+              <h2><BadgeCheck size={19} aria-hidden="true" />{" " + translateLabel("Pending accounts (")}{pendingAccounts.length})</h2>
               <Button variant="outline-primary" size="sm" onClick={loadPendingAccounts} disabled={loadingPending}>
-                {loadingPending ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />} Refresh
+                {loadingPending ? <Spinner size="sm" /> : <RefreshCw size={15} aria-hidden="true" />}{" " + translateLabel("Refresh")}
               </Button>
             </Card.Header>
             <Card.Body>
@@ -314,17 +316,17 @@ const PasswordReset = () => {
                   <Spinner />
                 </div>
               ) : pendingAccounts.length === 0 ? (
-                <Alert variant="info">No pending accounts found.</Alert>
+                <Alert variant="info">{translateLabel("No pending accounts found.")}</Alert>
               ) : (
                 <Table hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
-                      <th>Name</th>
-                      <th>Email</th>
-                      <th>Role</th>
-                      <th>Status</th>
-                      <th>Created</th>
-                      <th>Actions</th>
+                      <th>{translateLabel("Name")}</th>
+                      <th>{translateLabel("Email")}</th>
+                      <th>{translateLabel("Role")}</th>
+                      <th>{translateLabel("Status")}</th>
+                      <th>{translateLabel("Created")}</th>
+                      <th>{translateLabel("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -333,10 +335,10 @@ const PasswordReset = () => {
                         <td data-primary="true">{account.fullName}</td>
                         <td data-label="Email">{account.email}</td>
                         <td data-label="Role">
-                          <Badge bg="secondary">{account.role}</Badge>
+                          <Badge bg="secondary">{translateLabel(account.role)}</Badge>
                         </td>
                         <td data-label="Status">
-                          <Badge bg="warning">{account.accountStatus || 'pending'}</Badge>
+                          <Badge bg="warning">{account.accountStatus || translateLabel("pending")}</Badge>
                         </td>
                         <td data-label="Created">{new Date(account.createdAt).toLocaleDateString()}</td>
                         <td data-label="Actions">
@@ -349,7 +351,7 @@ const PasswordReset = () => {
                             }}
                             disabled={loading}
                           >
-                            Verify
+                            {translateLabel("Verify")}
                           </Button>
                         </td>
                       </tr>

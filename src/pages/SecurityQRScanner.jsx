@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { useState, useRef, useEffect } from 'react';
 import { Camera, CircleCheck, CircleX, History, Image, Keyboard, RefreshCw, ScanLine, Users, X } from 'lucide-react';
 import '../family.css';
@@ -11,6 +12,7 @@ const isSecureCameraContext = () => {
 };
 
 const SecurityQRScanner = () => {
+  const { t: translateLabel } = usePageLanguage();
   const [scanning, setScanning] = useState(false);
   const [startingCamera, setStartingCamera] = useState(false);
   const [result, setResult] = useState(null);
@@ -426,34 +428,34 @@ const SecurityQRScanner = () => {
         <div id="qr-file-reader" ref={fileScannerRef} className="hidden" />
         <header className="family-heading">
           <div>
-            <h1>Gate scanner</h1>
-            <p>Verify leave and visit passes at the gate.</p>
+            <h1>{translateLabel("Gate scanner")}</h1>
+            <p>{translateLabel("Verify leave and visit passes at the gate.")}</p>
           </div>
           <a href="#gate-register" className="btn btn-outline-secondary" onClick={() => setRegisterRevision(value => value + 1)}>
-            <History size={17} /> Gate register
+            <History size={17} />{" " + translateLabel("Gate register")}
           </a>
         </header>
 
         {cameraNotice && !error && (
           <div className="bg-amber-50 border-l-4 border-amber-400 text-amber-800 p-4 rounded-xl mb-6">
-            {cameraNotice}
+            {translateLabel(cameraNotice)}
           </div>
         )}
 
         {error && (
           <div className="bg-rose-100 border-l-4 border-rose-500 text-rose-800 p-4 rounded-xl mb-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-medium">{error}</span>
-              <button onClick={() => setError('')} aria-label="Dismiss error"><X size={18} /></button>
+              <span className="font-medium">{translateLabel(error)}</span>
+              <button onClick={() => setError('')} aria-label={translateLabel("Dismiss error")}><X size={18} /></button>
             </div>
             {error.includes('camera') && (
               <div className="mt-2 text-sm">
-                <p className="font-semibold mb-1">Alternative options:</p>
+                <p className="font-semibold mb-1">{translateLabel("Alternative options:")}</p>
                 <ul className="list-disc list-inside space-y-1 text-rose-700">
-                  <li>Use <strong>Manual Entry</strong> button below to enter QR code data or request ID</li>
-                  <li>Use <strong>Scan from Photo</strong> if the parent can share or display a QR screenshot</li>
-                  <li>Check browser settings to allow camera access for this site</li>
-                  <li>On phones, camera scanning works only on HTTPS sites or localhost</li>
+                  <li>{translateLabel("Use") + " "}<strong>{translateLabel("Manual Entry")}</strong>{" " + translateLabel("button below to enter QR code data or request ID")}</li>
+                  <li>{translateLabel("Use") + " "}<strong>{translateLabel("Scan from Photo")}</strong>{" " + translateLabel("if the parent can share or display a QR screenshot")}</li>
+                  <li>{translateLabel("Check browser settings to allow camera access for this site")}</li>
+                  <li>{translateLabel("On phones, camera scanning works only on HTTPS sites or localhost")}</li>
                 </ul>
               </div>
             )}
@@ -464,12 +466,12 @@ const SecurityQRScanner = () => {
           <div className="family-panel scanner-block scanner-start">
             <div className="scanner-target">
               <ScanLine size={58} strokeWidth={1.35} />
-              <h2>Scan a QR pass</h2>
-              <p>Open the camera and hold the pass inside the frame.</p>
+              <h2>{translateLabel("Scan a QR pass")}</h2>
+              <p>{translateLabel("Open the camera and hold the pass inside the frame.")}</p>
             </div>
             {cameraDevices.length > 1 && (
               <div className="mb-4">
-                <label htmlFor="gate-camera" className="form-label">Camera</label>
+                <label htmlFor="gate-camera" className="form-label">{translateLabel("Camera")}</label>
                 <select
                   id="gate-camera" value={selectedCameraId}
                   onChange={(event) => setSelectedCameraId(event.target.value)}
@@ -477,7 +479,7 @@ const SecurityQRScanner = () => {
                 >
                   {cameraDevices.map((camera, index) => (
                     <option key={camera.id} value={camera.id}>
-                      {camera.label || `Camera ${index + 1}`}
+                      {camera.label || translateLabel("Camera {0}", { 0: index + 1 })}
                     </option>
                   ))}
                 </select>
@@ -489,20 +491,20 @@ const SecurityQRScanner = () => {
                 disabled={startingCamera || loading}
                 className="btn btn-primary"
               >
-                <Camera size={18} /><span>{startingCamera ? 'Opening Camera...' : 'Start Camera Scanner'}</span>
+                <Camera size={18} /><span>{startingCamera ? translateLabel("Opening Camera...") : translateLabel("Start Camera Scanner")}</span>
               </button>
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={loading}
                 className="btn btn-outline-primary"
               >
-                <Image size={18} /><span>Scan from Photo</span>
+                <Image size={18} /><span>{translateLabel("Scan from Photo")}</span>
               </button>
               <button
                 onClick={() => setShowManual(!showManual)}
                 className="btn btn-outline-secondary" aria-expanded={showManual}
               >
-                <Keyboard size={18} /><span>Manual Entry</span>
+                <Keyboard size={18} /><span>{translateLabel("Manual Entry")}</span>
               </button>
             </div>
             <input
@@ -516,14 +518,14 @@ const SecurityQRScanner = () => {
 
             {showManual && (
               <div className="scanner-manual">
-                <label htmlFor="manual-gate-code" className="block text-sm font-semibold text-slate-700 mb-2">QR data or request ID</label>
+                <label htmlFor="manual-gate-code" className="block text-sm font-semibold text-slate-700 mb-2">{translateLabel("QR data or request ID")}</label>
                 <textarea
                   id="manual-gate-code"
                   autoCapitalize="characters"
                   spellCheck={false}
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
-                  placeholder="Paste QR code data or enter request ID (e.g., LEAVE-2024-0001)"
+                  placeholder={translateLabel("Paste QR code data or enter request ID (e.g., LEAVE-2024-0001)")}
                   className="form-control mb-3"
                   rows="3"
                 />
@@ -533,14 +535,14 @@ const SecurityQRScanner = () => {
                     disabled={loading}
                     className="btn btn-primary flex-1"
                   >
-                    Verify QR Data
+                    {translateLabel("Verify QR Data")}
                   </button>
                   <button
                     onClick={handleManualRequestId}
                     disabled={loading}
                     className="btn btn-outline-primary flex-1"
                   >
-                    Lookup Request ID
+                    {translateLabel("Lookup Request ID")}
                   </button>
                 </div>
               </div>
@@ -570,13 +572,13 @@ const SecurityQRScanner = () => {
                   onClick={stopScanning}
                   className="px-4 py-2 bg-rose-600 text-white rounded-lg font-semibold hover:bg-rose-700"
                 >
-                  Stop Scanning
+                  {translateLabel("Stop Scanning")}
                 </button>
               </div>
             </div>
             {startingCamera && (
               <div className="alert alert-info mt-3">
-                Opening camera permission. Choose Allow when the browser asks.
+                {translateLabel("Opening camera permission. Choose Allow when the browser asks.")}
               </div>
             )}
             <div className="mt-4">
@@ -586,18 +588,18 @@ const SecurityQRScanner = () => {
                   disabled={loading}
                   className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  Scan from Photo
+                  {translateLabel("Scan from Photo")}
                 </button>
                 <button
                   onClick={() => setShowManual(!showManual)}
                   className="flex-1 px-4 py-3 bg-slate-200 text-slate-800 rounded-lg font-semibold hover:bg-slate-300"
                 >
-                  Manual Entry
+                  {translateLabel("Manual Entry")}
                 </button>
               </div>
               {showManual && (
                 <>
-                  <p className="text-sm text-slate-600 mb-2">Or enter QR code manually:</p>
+                  <p className="text-sm text-slate-600 mb-2">{translateLabel("Or enter QR code manually:")}</p>
                   <input
                     type="text"
                     value={manualCode}
@@ -607,8 +609,8 @@ const SecurityQRScanner = () => {
                         handleQRScan(manualCode.trim());
                       }
                     }}
-                    placeholder="Paste QR code data here and press Enter"
-                    className="form-control" aria-label="QR code data"
+                    placeholder={translateLabel("Paste QR code data here and press Enter")}
+                    className="form-control" aria-label={translateLabel("QR code data")}
                   />
                 </>
               )}
@@ -620,77 +622,77 @@ const SecurityQRScanner = () => {
           <div className="family-panel scanner-block">
             <div className="scanner-header">
               <h2 className="text-2xl font-bold text-slate-800">
-                {result.valid ? <><CircleCheck size={20} /> Verification successful</> : <><CircleX size={20} /> Verification failed</>}
+                {result.valid ? <><CircleCheck size={20} />{" " + translateLabel("Verification successful")}</> : <><CircleX size={20} />{" " + translateLabel("Verification failed")}</>}
               </h2>
               <button
                 onClick={reset}
                 className="btn btn-outline-secondary"
               >
-                Scan Another
+                {translateLabel("Scan Another")}
               </button>
             </div>
 
             {result.valid && result.request && (
               <div className="space-y-4">
                 <div className={result.request.redAlert ? 'alert alert-danger' : 'bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-xl'}>
-                  <p className="font-semibold mb-2">{result.message}</p>
+                  <p className="font-semibold mb-2">{translateLabel(result.message)}</p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <p className="font-medium text-slate-700">Request ID:</p>
+                      <p className="font-medium text-slate-700">{translateLabel("Request ID:")}</p>
                       <p className="text-slate-800">{result.request.requestId}</p>
                     </div>
                     <div>
-                      <p className="font-medium text-slate-700">Type:</p>
+                      <p className="font-medium text-slate-700">{translateLabel("Type:")}</p>
                       <p className="text-slate-800 capitalize">{result.request.type}</p>
                     </div>
                     {result.request.student && (
                       <>
                         <div>
-                          <p className="font-medium text-slate-700">Student:</p>
+                          <p className="font-medium text-slate-700">{translateLabel("Student:")}</p>
                           <p className="text-slate-800">{result.request.student.name}</p>
                         </div>
                         <div>
-                          <p className="font-medium text-slate-700">Admission No:</p>
+                          <p className="font-medium text-slate-700">{translateLabel("Admission No:")}</p>
                           <p className="text-slate-800">{result.request.student.admissionNo}</p>
                         </div>
                       </>
                     )}
                     <div>
-                      <p className="font-medium text-slate-700">Parent:</p>
-                      <p className="text-slate-800">{result.request.parent?.name || 'N/A'}</p>
+                      <p className="font-medium text-slate-700">{translateLabel("Parent:")}</p>
+                      <p className="text-slate-800">{result.request.parent?.name || translateLabel("N/A")}</p>
                     </div>
                     <div>
-                      <p className="font-medium text-slate-700">Phone:</p>
-                      <p className="text-slate-800">{result.request.parent?.phone || 'N/A'}</p>
+                      <p className="font-medium text-slate-700">{translateLabel("Phone:")}</p>
+                      <p className="text-slate-800">{result.request.parent?.phone || translateLabel("N/A")}</p>
                     </div>
                   </div>
                 </div>
 
                 {result.request.type === 'visit' && result.request.visitDetails && (
                   <div className="bg-slate-50 rounded-xl p-4">
-                    <h3 className="font-semibold text-slate-800 mb-3">Visit Details</h3>
+                    <h3 className="font-semibold text-slate-800 mb-3">{translateLabel("Visit Details")}</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       <div>
-                        <p className="font-medium text-slate-600">Date:</p>
+                        <p className="font-medium text-slate-600">{translateLabel("Date:")}</p>
                         <p className="text-slate-800">
                           {new Date(result.request.visitDetails.approvedDate).toLocaleDateString()}
                         </p>
                       </div>
                       <div>
-                        <p className="font-medium text-slate-600">Time:</p>
+                        <p className="font-medium text-slate-600">{translateLabel("Time:")}</p>
                         <p className="text-slate-800">
                           {result.request.visitDetails.approvedStartTime} - {result.request.visitDetails.approvedEndTime}
                         </p>
                       </div>
                       {result.request.visitDetails.approvedVenue && (
                         <div>
-                          <p className="font-medium text-slate-600">Venue:</p>
+                          <p className="font-medium text-slate-600">{translateLabel("Venue:")}</p>
                           <p className="text-slate-800">{result.request.visitDetails.approvedVenue}</p>
                         </div>
                       )}
                       {result.request.visitDetails.entryTime && (
                         <div>
-                          <p className="font-medium text-emerald-600">Entry Time:</p>
+                          <p className="font-medium text-emerald-600">{translateLabel("Entry Time:")}</p>
                           <p className="text-emerald-800">
                             {new Date(result.request.visitDetails.entryTime).toLocaleString()}
                           </p>
@@ -698,7 +700,7 @@ const SecurityQRScanner = () => {
                       )}
                       {result.request.visitDetails.exitTime && (
                         <div>
-                          <p className="font-medium text-amber-600">Exit Time:</p>
+                          <p className="font-medium text-amber-600">{translateLabel("Exit Time:")}</p>
                           <p className="text-amber-800">
                             {new Date(result.request.visitDetails.exitTime).toLocaleString()}
                           </p>
@@ -710,7 +712,7 @@ const SecurityQRScanner = () => {
                       <div className="mt-4">
                         {!result.request.qrData && result.manual && (
                           <div className="mb-3 p-3 bg-amber-50 border-l-4 border-amber-500 text-amber-800 text-sm rounded">
-                            <strong>Note:</strong> To record entry/exit, please scan the actual QR code from the parent's phone, not just lookup by request ID.
+                            <strong>{translateLabel("Note:")}</strong>{" " + translateLabel("To record entry/exit, please scan the actual QR code from the parent's phone, not just lookup by request ID.")}
                           </div>
                         )}
                         <div className="flex gap-3">
@@ -726,7 +728,7 @@ const SecurityQRScanner = () => {
                               disabled={loading || !result.request.qrData}
                               className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              Record Entry
+                              {translateLabel("Record Entry")}
                             </button>
                           )}
                           {result.request.visitDetails.entryTime && (
@@ -741,7 +743,7 @@ const SecurityQRScanner = () => {
                               disabled={loading || !result.request.qrData}
                               className="flex-1 px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              Record Exit
+                              {translateLabel("Record Exit")}
                             </button>
                           )}
                         </div>
@@ -752,26 +754,26 @@ const SecurityQRScanner = () => {
 
                 {result.request.type === 'leave' && result.request.leaveDetails && (
                   <div className="bg-slate-50 rounded-xl p-4">
-                    <h3 className="font-semibold text-slate-800 mb-3">Leave Details</h3>
+                    <h3 className="font-semibold text-slate-800 mb-3">{translateLabel("Leave Details")}</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                       <div>
-                        <p className="font-medium text-slate-600">Leave Type:</p>
+                        <p className="font-medium text-slate-600">{translateLabel("Leave Type:")}</p>
                         <p className="text-slate-800 capitalize">{result.request.leaveDetails.leaveType.replace('_', ' ')}</p>
                       </div>
                       <div>
-                        <p className="font-medium text-slate-600">Start Date:</p>
+                        <p className="font-medium text-slate-600">{translateLabel("Start Date:")}</p>
                         <p className="text-slate-800">
                           {new Date(result.request.leaveDetails.startDate).toLocaleDateString()}
                         </p>
                       </div>
                       <div>
-                        <p className="font-medium text-slate-600">End Date:</p>
+                        <p className="font-medium text-slate-600">{translateLabel("End Date:")}</p>
                         <p className="text-slate-800">
                           {new Date(result.request.leaveDetails.endDate).toLocaleDateString()}
                         </p>
                       </div>
                       <div>
-                        <p className="font-medium text-slate-600">Reason:</p>
+                        <p className="font-medium text-slate-600">{translateLabel("Reason:")}</p>
                         <p className="text-slate-800">{result.request.leaveDetails.reason}</p>
                       </div>
                     </div>
@@ -785,22 +787,22 @@ const SecurityQRScanner = () => {
         {loading && (
           <div className="family-empty" role="status">
             <div className="spinner-border spinner-border-sm"></div>
-            <p className="mt-4 text-slate-600">Verifying QR code...</p>
+            <p className="mt-4 text-slate-600">{translateLabel("Verifying QR code...")}</p>
           </div>
         )}
         <section className="family-panel scanner-block">
           <div className="scanner-header">
-            <h2><Users size={19} /> Currently inside{!insideLoading && <span>{insideVisitors.length}</span>}</h2>
+            <h2><Users size={19} />{" " + translateLabel("Currently inside")}{!insideLoading && <span>{insideVisitors.length}</span>}</h2>
             <button onClick={loadInsideVisitors} disabled={insideLoading} className="btn btn-sm btn-outline-secondary">
-              <RefreshCw size={15} /> Refresh
+              <RefreshCw size={15} />{" " + translateLabel("Refresh")}
             </button>
           </div>
 
           {insideLoading ? (
-            <p className="text-slate-500">Loading visitors...</p>
+            <p className="text-slate-500">{translateLabel("Loading visitors...")}</p>
           ) : insideVisitors.length === 0 ? (
             <div className="family-empty">
-              No visitors are currently inside.
+              {translateLabel("No visitors are currently inside.")}
             </div>
           ) : (
             <div className="space-y-3">
@@ -808,26 +810,26 @@ const SecurityQRScanner = () => {
                 <div key={visitor.id} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
                   <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <div>
-                      <p className="font-bold text-slate-800">{visitor.parent?.name || 'Visitor'}</p>
+                      <p className="font-bold text-slate-800">{visitor.parent?.name || translateLabel("Visitor")}</p>
                       <p className="text-sm text-slate-600">
                         {visitor.requestId}
                         {visitor.student?.name ? ` · ${visitor.student.name} (${visitor.student.admissionNo})` : ''}
                       </p>
                       <p className="text-xs text-slate-500 mt-1">
-                        Entry: {visitor.entryTime ? new Date(visitor.entryTime).toLocaleString() : 'N/A'}
-                        {visitor.approvedVenue ? ` · Venue: ${visitor.approvedVenue}` : ''}
+                        {translateLabel("Entry:") + " "}{visitor.entryTime ? new Date(visitor.entryTime).toLocaleString() : translateLabel("N/A")}
+                        {visitor.approvedVenue ? translateLabel(" · Venue: {0}", { 0: visitor.approvedVenue }) : ''}
                       </p>
                       {visitor.type === 'leave' && (
                         <p className="family-status mt-2">
                           {visitor.gateStatus === 'child_exit_approved_waiting_scan'
-                            ? 'Child exit approved. Waiting for QR scan.'
-                            : 'Parent inside. Waiting for Admin/Principal approval.'}
+                            ? translateLabel("Child exit approved. Waiting for QR scan.")
+                            : translateLabel("Parent inside. Waiting for Admin/Principal approval.")}
                         </p>
                       )}
                     </div>
                     {visitor.type === 'leave' ? (
                       <span className="rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-700">
-                        Scan Only
+                        {translateLabel("Scan Only")}
                       </span>
                     ) : (
                       <button
@@ -835,7 +837,7 @@ const SecurityQRScanner = () => {
                         disabled={loading}
                         className="btn btn-warning"
                       >
-                        Check Out
+                        {translateLabel("Check Out")}
                       </button>
                     )}
                   </div>

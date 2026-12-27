@@ -1,11 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import messages from './messages';
+import portalMessages from './portal-messages.json';
 
 const languages = { en: 'English', hi: 'हिन्दी', kn: 'ಕನ್ನಡ' };
 const storageKey = 'gurukul-language';
 const translate = (language, text, values = {}) => {
-  if (!text) return text;
-  const label = (language === 'en' ? text : messages[text]?.[language === 'hi' ? 0 : 1]) || text;
+  if (typeof text !== 'string' || !text) return text;
+  const index = language === 'hi' ? 0 : language === 'kn' ? 1 : -1;
+  const label = messages[text]?.[index] ?? portalMessages[text]?.[index] ?? text;
   return label.replace(/\{(\w+)\}/g, (placeholder, key) => values[key] ?? placeholder);
 };
 const languageSettings = language => {

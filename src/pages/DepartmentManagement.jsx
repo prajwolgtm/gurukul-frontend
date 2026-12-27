@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { Plus } from 'lucide-react';
 import { AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect } from 'react';
@@ -30,6 +31,7 @@ const STANDARD_OPTIONS = [
 ];
 
 const DepartmentManagement = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [departments, setDepartments] = useState([]);
@@ -200,7 +202,7 @@ const DepartmentManagement = () => {
   };
 
   const handleDeleteDepartment = async (deptId) => {
-    if (!window.confirm('Are you sure you want to delete this department? This action cannot be undone.')) {
+    if (!window.confirm(translateLabel('Are you sure you want to delete this department? This action cannot be undone.'))) {
       return;
     }
     
@@ -224,7 +226,7 @@ const DepartmentManagement = () => {
   };
 
   const handleDeleteBatch = async (batch) => {
-    if (!window.confirm('Are you sure you want to delete this batch? This action cannot be undone.')) {
+    if (!window.confirm(translateLabel('Are you sure you want to delete this batch? This action cannot be undone.'))) {
       return;
     }
     
@@ -404,7 +406,7 @@ const DepartmentManagement = () => {
     return (
       <div className="text-center p-5">
         <Spinner animation="border" role="status">
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">{translateLabel("Loading...")}</span>
         </Spinner>
       </div>
     );
@@ -412,51 +414,51 @@ const DepartmentManagement = () => {
 
   return (
     <Container fluid className="academic-page">
-      <AcademicHeader title="Departments" description="View Vedas, their branches and the batches assigned to each." />
+      <AcademicHeader title={translateLabel("Departments")} description={translateLabel("View Vedas, their branches and the batches assigned to each.")} />
 
       {error && (
         <Alert variant="danger" onClose={() => setError('')} dismissible>
-          {error}
+          {translateLabel(error)}
         </Alert>
       )}
 
       {success && (
         <Alert variant="success" onClose={() => setSuccess('')} dismissible>
-          {success}
+          {translateLabel(success)}
         </Alert>
       )}
 
       <Tabs defaultActiveKey="departments" className="mb-4">
-        <Tab eventKey="departments" title="Departments">
+        <Tab eventKey="departments" title={translateLabel("Departments")}>
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>Departments <span className="text-muted ms-1">{departments.length}</span></span>
+              <span>{translateLabel("Departments") + " "}<span className="text-muted ms-1">{departments.length}</span></span>
               {canManageDepartments && (
                 <Button variant="primary" size="sm" onClick={() => {
                 setDeptForm({ name: '', code: '', description: '', hodId: '' });
                 setSelectedDepartment(null);
                 setShowDeptModal(true);
               }}>
-                  <Plus size={16} aria-hidden="true" /> Add Department
+                  <Plus size={16} aria-hidden="true" />{" " + translateLabel("Add Department")}
                 </Button>
               )}
             </Card.Header>
             <Card.Body>
               {departments.length === 0 ? (
                 <div className="text-center py-4">
-                  <p className="text-muted">No departments found. Create your first department to get started.</p>
+                  <p className="text-muted">{translateLabel("No departments found. Create your first department to get started.")}</p>
                 </div>
               ) : (
                 <Table striped hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th>Name</th>
-                      <th>Description</th>
+                      <th>{translateLabel("Code")}</th>
+                      <th>{translateLabel("Name")}</th>
+                      <th>{translateLabel("Description")}</th>
                       <th>HOD</th>
-                      <th>Students</th>
-                      <th>Batches</th>
-                      <th>Actions</th>
+                      <th>{translateLabel("Students")}</th>
+                      <th>{translateLabel("Batches")}</th>
+                      <th>{translateLabel("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -469,7 +471,7 @@ const DepartmentManagement = () => {
                           {dept.hod ? (
                             <span>{dept.hod.fullName || dept.hod}</span>
                           ) : (
-                            <span className="text-muted">Not assigned</span>
+                            <span className="text-muted">{translateLabel("Not assigned")}</span>
                           )}
                         </td>
                         <td data-label="Students"><Badge bg="info">{dept.totalStudents || 0}</Badge></td>
@@ -482,14 +484,14 @@ const DepartmentManagement = () => {
                                 size="sm" 
                                 onClick={() => handleEditDepartment(dept)}
                               >
-                                Edit
+                                {translateLabel("Edit")}
                               </Button>
                               <Button 
                                 variant="outline-danger" 
                                 size="sm" 
                                 onClick={() => handleDeleteDepartment(dept.id || dept._id)}
                               >
-                                Delete
+                                {translateLabel("Delete")}
                               </Button>
                             </div>
                           )}
@@ -503,36 +505,36 @@ const DepartmentManagement = () => {
           </Card>
         </Tab>
 
-        <Tab eventKey="subdepartments" title="Sub-Departments">
+        <Tab eventKey="subdepartments" title={translateLabel("Sub-Departments")}>
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>Sub-departments <span className="text-muted ms-1">{subDepartments.length}</span></span>
+              <span>{translateLabel("Sub-departments") + " "}<span className="text-muted ms-1">{subDepartments.length}</span></span>
               {canManageSubDepartments && (
                 <Button variant="primary" size="sm" onClick={() => {
                   setSubDeptForm({ name: '', code: '', department: '', description: '', coordinatorId: '' });
                   setSelectedSubDepartment(null);
                   setShowSubDeptModal(true);
                 }}>
-                  <Plus size={16} aria-hidden="true" /> Add Sub-Department
+                  <Plus size={16} aria-hidden="true" />{" " + translateLabel("Add Sub-Department")}
                 </Button>
               )}
             </Card.Header>
             <Card.Body>
               {subDepartments.length === 0 ? (
                 <div className="text-center py-4">
-                  <p className="text-muted">No sub-departments found. Create your first sub-department to get started.</p>
+                  <p className="text-muted">{translateLabel("No sub-departments found. Create your first sub-department to get started.")}</p>
                 </div>
               ) : (
                 <Table striped hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th>Name</th>
-                      <th>Department</th>
-                      <th>Coordinator</th>
-                      <th>Students</th>
-                      <th>Batches</th>
-                      <th>Actions</th>
+                      <th>{translateLabel("Code")}</th>
+                      <th>{translateLabel("Name")}</th>
+                      <th>{translateLabel("Department")}</th>
+                      <th>{translateLabel("Coordinator")}</th>
+                      <th>{translateLabel("Students")}</th>
+                      <th>{translateLabel("Batches")}</th>
+                      <th>{translateLabel("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -553,7 +555,7 @@ const DepartmentManagement = () => {
                           {subDept.coordinator ? (
                             <span>{subDept.coordinator.fullName || subDept.coordinator}</span>
                           ) : (
-                            <span className="text-muted">Not assigned</span>
+                            <span className="text-muted">{translateLabel("Not assigned")}</span>
                           )}
                         </td>
                         <td data-label="Students"><Badge bg="info">{subDept.totalStudents || 0}</Badge></td>
@@ -566,9 +568,9 @@ const DepartmentManagement = () => {
                                 size="sm"
                                 onClick={() => handleEditSubDepartment(subDept)}
                               >
-                                Edit
+                                {translateLabel("Edit")}
                               </Button>
-                              <Button variant="outline-danger" size="sm">Delete</Button>
+                              <Button variant="outline-danger" size="sm">{translateLabel("Delete")}</Button>
                             </div>
                           )}
                         </td>
@@ -581,38 +583,38 @@ const DepartmentManagement = () => {
           </Card>
         </Tab>
 
-        <Tab eventKey="batches" title="Batches">
+        <Tab eventKey="batches" title={translateLabel("Batches")}>
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <span>Batches <span className="text-muted ms-1">{batches.length}</span></span>
+              <span>{translateLabel("Batches") + " "}<span className="text-muted ms-1">{batches.length}</span></span>
               {canManageBatches && (
                 <Button variant="primary" size="sm" onClick={() => {
                   setBatchForm({ name: '', code: '', department: '', subDepartment: '', academicYear: '', standard: '', maxStudents: '', classTeacherId: '' });
                   setSelectedBatch(null);
                   setShowBatchModal(true);
                 }}>
-                  <Plus size={16} aria-hidden="true" /> Add Batch
+                  <Plus size={16} aria-hidden="true" />{" " + translateLabel("Add Batch")}
                 </Button>
               )}
             </Card.Header>
             <Card.Body>
               {batches.length === 0 ? (
                 <div className="text-center py-4">
-                  <p className="text-muted">No batches found. Create your first batch to get started.</p>
+                  <p className="text-muted">{translateLabel("No batches found. Create your first batch to get started.")}</p>
                 </div>
               ) : (
                 <Table striped hover responsive className="mobile-record-table">
                   <thead>
                     <tr>
-                      <th>Code</th>
-                      <th>Name</th>
-                      <th>Department</th>
-                      <th>Sub-Dept</th>
-                      <th>Academic Year</th>
-                      <th>Standard</th>
-                      <th>Students</th>
-                      <th>Class Teacher</th>
-                      <th>Actions</th>
+                      <th>{translateLabel("Code")}</th>
+                      <th>{translateLabel("Name")}</th>
+                      <th>{translateLabel("Department")}</th>
+                      <th>{translateLabel("Sub-Dept")}</th>
+                      <th>{translateLabel("Academic Year")}</th>
+                      <th>{translateLabel("Standard")}</th>
+                      <th>{translateLabel("Students")}</th>
+                      <th>{translateLabel("Class Teacher")}</th>
+                      <th>{translateLabel("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -639,17 +641,17 @@ const DepartmentManagement = () => {
                           )}
                         </td>
                         <td data-label="Academic year">{batch.academicYear}</td>
-                        <td data-label="Standard"><Badge bg="info">{batch.standard || 'N/A'}</Badge></td>
+                        <td data-label="Standard"><Badge bg="info">{batch.standard || translateLabel("N/A")}</Badge></td>
                         <td data-label="Students">
                           <Badge bg="info">
-                            {batch.currentStudentCount || 0} {batch.maxStudents ? `/ ${batch.maxStudents}` : '(Unlimited)'}
+                            {batch.currentStudentCount || 0} {batch.maxStudents ? `/ ${batch.maxStudents}` : translateLabel("(Unlimited)")}
                           </Badge>
                         </td>
                         <td data-label="Class teacher">
                           {batch.classTeacher ? (
                             <span>{batch.classTeacher.fullName || batch.classTeacher}</span>
                           ) : (
-                            <span className="text-muted">Not assigned</span>
+                            <span className="text-muted">{translateLabel("Not assigned")}</span>
                           )}
                         </td>
                         <td data-label="Actions">
@@ -660,14 +662,14 @@ const DepartmentManagement = () => {
                                 size="sm"
                                 onClick={() => handleEditBatch(batch)}
                               >
-                                Edit
+                                {translateLabel("Edit")}
                               </Button>
                               <Button 
                                 variant="outline-danger" 
                                 size="sm"
                                 onClick={() => handleDeleteBatch(batch)}
                               >
-                                Delete
+                                {translateLabel("Delete")}
                               </Button>
                             </div>
                           )}
@@ -687,41 +689,41 @@ const DepartmentManagement = () => {
         setShowDeptModal(false); 
         setDeptForm({ name: '', code: '', description: '', hodId: '' }); 
       }}>
-        <Modal.Header closeButton>
-          <Modal.Title>Add Department</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Add Department")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleDeptSubmit}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Department Name *</Form.Label>
+              <Form.Label>{translateLabel("Department Name *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={deptForm.name}
                 onChange={(e) => setDeptForm({...deptForm, name: e.target.value})}
-                placeholder="e.g., Rigveda Department"
+                placeholder={translateLabel("e.g., Rigveda Department")}
                 required
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Department Code *</Form.Label>
+              <Form.Label>{translateLabel("Department Code *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={deptForm.code}
                 onChange={(e) => setDeptForm({...deptForm, code: e.target.value.toUpperCase()})}
-                placeholder="e.g., RIG"
+                placeholder={translateLabel("e.g., RIG")}
                 required
                 maxLength={10}
               />
-              <Form.Text className="text-muted">Code will be automatically converted to uppercase</Form.Text>
+              <Form.Text className="text-muted">{translateLabel("Code will be automatically converted to uppercase")}</Form.Text>
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Description</Form.Label>
+              <Form.Label>{translateLabel("Description")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
                 value={deptForm.description}
                 onChange={(e) => setDeptForm({...deptForm, description: e.target.value})}
-                placeholder="Optional description of the department"
+                placeholder={translateLabel("Optional description of the department")}
               />
             </Form.Group>
           </Modal.Body>
@@ -730,10 +732,10 @@ const DepartmentManagement = () => {
               setShowDeptModal(false); 
               setDeptForm({ name: '', code: '', description: '', hodId: '' }); 
             }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Department'}
+              {loading ? translateLabel("Creating...") : translateLabel("Create Department")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -745,13 +747,13 @@ const DepartmentManagement = () => {
         setSelectedDepartment(null);
         setDeptForm({ name: '', code: '', description: '', hodId: '' }); 
       }}>
-        <Modal.Header closeButton>
-          <Modal.Title>Edit Department: {selectedDepartment?.name}</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Edit Department:") + " "}{selectedDepartment?.name}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleDeptSubmit}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Department Name *</Form.Label>
+              <Form.Label>{translateLabel("Department Name *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={deptForm.name}
@@ -760,7 +762,7 @@ const DepartmentManagement = () => {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Department Code *</Form.Label>
+              <Form.Label>{translateLabel("Department Code *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={deptForm.code}
@@ -768,10 +770,10 @@ const DepartmentManagement = () => {
                 required
                 maxLength={10}
               />
-              <Form.Text className="text-muted">Code will be automatically converted to uppercase</Form.Text>
+              <Form.Text className="text-muted">{translateLabel("Code will be automatically converted to uppercase")}</Form.Text>
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Description</Form.Label>
+              <Form.Label>{translateLabel("Description")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
@@ -786,10 +788,10 @@ const DepartmentManagement = () => {
               setSelectedDepartment(null);
               setDeptForm({ name: '', code: '', description: '', hodId: '' }); 
             }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Updating...' : 'Update Department'}
+              {loading ? translateLabel("Updating...") : translateLabel("Update Department")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -801,20 +803,20 @@ const DepartmentManagement = () => {
         setSubDeptForm({ name: '', code: '', department: '', description: '', coordinatorId: '' }); 
         setSelectedSubDepartment(null);
       }}>
-        <Modal.Header closeButton>
-          <Modal.Title>{selectedSubDepartment ? 'Edit' : 'Add'} Sub-Department</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{selectedSubDepartment ? translateLabel("Edit") : translateLabel("Add")}{" " + translateLabel("Sub-Department")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleSubDeptSubmit}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Parent Department *</Form.Label>
+              <Form.Label>{translateLabel("Parent Department *")}</Form.Label>
               <Form.Select
                 value={subDeptForm.department}
                 onChange={(e) => setSubDeptForm({...subDeptForm, department: e.target.value})}
                 required
                 disabled={!!selectedSubDepartment}
               >
-                <option value="">Select Department</option>
+                <option value="">{translateLabel("Select Department")}</option>
                 {departments.map(dept => (
                   <option key={dept._id || dept.id} value={dept._id || dept.id}>
                     {dept.name} ({dept.code})
@@ -822,39 +824,39 @@ const DepartmentManagement = () => {
                 ))}
               </Form.Select>
               {selectedSubDepartment && (
-                <Form.Text className="text-muted">Department cannot be changed after creation</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("Department cannot be changed after creation")}</Form.Text>
               )}
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Sub-Department Name *</Form.Label>
+              <Form.Label>{translateLabel("Sub-Department Name *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={subDeptForm.name}
                 onChange={(e) => setSubDeptForm({...subDeptForm, name: e.target.value})}
-                placeholder="e.g., Prathama Section"
+                placeholder={translateLabel("e.g., Prathama Section")}
                 required
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Sub-Department Code *</Form.Label>
+              <Form.Label>{translateLabel("Sub-Department Code *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={subDeptForm.code}
                 onChange={(e) => setSubDeptForm({...subDeptForm, code: e.target.value.toUpperCase()})}
-                placeholder="e.g., PRATHAMA"
+                placeholder={translateLabel("e.g., PRATHAMA")}
                 required
                 maxLength={10}
               />
-              <Form.Text className="text-muted">Code will be automatically converted to uppercase</Form.Text>
+              <Form.Text className="text-muted">{translateLabel("Code will be automatically converted to uppercase")}</Form.Text>
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Description</Form.Label>
+              <Form.Label>{translateLabel("Description")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
                 value={subDeptForm.description}
                 onChange={(e) => setSubDeptForm({...subDeptForm, description: e.target.value})}
-                placeholder="Optional description of the sub-department"
+                placeholder={translateLabel("Optional description of the sub-department")}
               />
             </Form.Group>
           </Modal.Body>
@@ -864,10 +866,10 @@ const DepartmentManagement = () => {
               setSubDeptForm({ name: '', code: '', department: '', description: '', coordinatorId: '' }); 
               setSelectedSubDepartment(null);
             }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? (selectedSubDepartment ? 'Updating...' : 'Creating...') : (selectedSubDepartment ? 'Update' : 'Create')} Sub-Department
+              {loading ? (selectedSubDepartment ? translateLabel("Updating...") : translateLabel("Creating...")) : (selectedSubDepartment ? translateLabel("Update") : translateLabel("Create"))}{" " + translateLabel("Sub-Department")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -879,13 +881,13 @@ const DepartmentManagement = () => {
         setBatchForm({ name: '', code: '', department: '', subDepartment: '', academicYear: '', standard: '', maxStudents: '', classTeacherId: '' }); 
         setSelectedBatch(null);
       }}>
-        <Modal.Header closeButton>
-          <Modal.Title>{selectedBatch ? 'Edit' : 'Add'} Batch</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{selectedBatch ? translateLabel("Edit") : translateLabel("Add")}{" " + translateLabel("Batch")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleBatchSubmit}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Department *</Form.Label>
+              <Form.Label>{translateLabel("Department *")}</Form.Label>
               <Form.Select
                 value={batchForm.department}
                 onChange={(e) => {
@@ -894,7 +896,7 @@ const DepartmentManagement = () => {
                 required
                 disabled={!!selectedBatch}
               >
-                <option value="">Select Department</option>
+                <option value="">{translateLabel("Select Department")}</option>
                 {departments.map(dept => (
                   <option key={dept._id || dept.id} value={dept._id || dept.id}>
                     {dept.name} ({dept.code})
@@ -902,17 +904,17 @@ const DepartmentManagement = () => {
                 ))}
               </Form.Select>
               {selectedBatch && (
-                <Form.Text className="text-muted">Department cannot be changed after creation</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("Department cannot be changed after creation")}</Form.Text>
               )}
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Sub-Department (Optional)</Form.Label>
+              <Form.Label>{translateLabel("Sub-Department (Optional)")}</Form.Label>
               <Form.Select
                 value={batchForm.subDepartment}
                 onChange={(e) => setBatchForm({...batchForm, subDepartment: e.target.value})}
                 disabled={!batchForm.department}
               >
-                <option value="">None - Department level batch</option>
+                <option value="">{translateLabel("None - Department level batch")}</option>
                 {batchForm.department && subDepartments
                   .filter(subDept => {
                     const deptId = subDept.department?._id || subDept.department;
@@ -925,51 +927,51 @@ const DepartmentManagement = () => {
                   ))}
               </Form.Select>
               {!batchForm.department && (
-                <Form.Text className="text-muted">Please select a department first</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("Please select a department first")}</Form.Text>
               )}
               {batchForm.department && subDepartments.filter(subDept => {
                 const deptId = subDept.department?._id || subDept.department;
                 return deptId === batchForm.department || deptId?.toString() === batchForm.department;
               }).length === 0 && (
-                <Form.Text className="text-muted">No sub-departments available for this department</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("No sub-departments available for this department")}</Form.Text>
               )}
             </Form.Group>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Batch Name *</Form.Label>
+                  <Form.Label>{translateLabel("Batch Name *")}</Form.Label>
                   <Form.Control
                     type="text"
                     value={batchForm.name}
                     onChange={(e) => setBatchForm({...batchForm, name: e.target.value})}
-                    placeholder="e.g., First Year Batch"
+                    placeholder={translateLabel("e.g., First Year Batch")}
                     required
                   />
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Batch Code *</Form.Label>
+                  <Form.Label>{translateLabel("Batch Code *")}</Form.Label>
                   <Form.Control
                     type="text"
                     value={batchForm.code}
                     onChange={(e) => setBatchForm({...batchForm, code: e.target.value.toUpperCase()})}
-                    placeholder="e.g., FY2024"
+                    placeholder={translateLabel("e.g., FY2024")}
                     required
                     maxLength={20}
                   />
-                  <Form.Text className="text-muted">Code will be automatically converted to uppercase</Form.Text>
+                  <Form.Text className="text-muted">{translateLabel("Code will be automatically converted to uppercase")}</Form.Text>
                 </Form.Group>
               </Col>
             </Row>
             <Form.Group className="mb-3">
-              <Form.Label>Sub-Department (Optional)</Form.Label>
+              <Form.Label>{translateLabel("Sub-Department (Optional)")}</Form.Label>
               <Form.Select
                 value={batchForm.subDepartment}
                 onChange={(e) => setBatchForm({...batchForm, subDepartment: e.target.value})}
                 disabled={!batchForm.department}
               >
-                <option value="">None (Batch belongs to department only)</option>
+                <option value="">{translateLabel("None (Batch belongs to department only)")}</option>
                 {batchForm.department && subDepartments
                   .filter(subDept => (subDept.department?._id || subDept.department) === batchForm.department)
                   .map(subDept => (
@@ -979,31 +981,31 @@ const DepartmentManagement = () => {
                   ))}
               </Form.Select>
               <Form.Text className="text-muted">
-                Select a sub-department if this batch belongs to a specific sub-department. Leave empty if the batch belongs to the department only.
+                {translateLabel("Select a sub-department if this batch belongs to a specific sub-department. Leave empty if the batch belongs to the department only.")}
               </Form.Text>
             </Form.Group>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Academic Year *</Form.Label>
+                  <Form.Label>{translateLabel("Academic Year *")}</Form.Label>
                   <Form.Control
                     type="text"
                     value={batchForm.academicYear}
                     onChange={(e) => setBatchForm({...batchForm, academicYear: e.target.value})}
-                    placeholder="e.g., 2024-2025"
+                    placeholder={translateLabel("e.g., 2024-2025")}
                     required
                   />
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Standard</Form.Label>
+                  <Form.Label>{translateLabel("Standard")}</Form.Label>
                   <Form.Select
                     name="standard"
                     value={batchForm.standard}
                     onChange={(e) => setBatchForm({...batchForm, standard: e.target.value})}
                   >
-                    <option value="">Select Standard (Optional)</option>
+                    <option value="">{translateLabel("Select Standard (Optional)")}</option>
                     {STANDARD_OPTIONS.map(standard => (
                       <option key={standard} value={standard}>
                         {standard}
@@ -1011,21 +1013,21 @@ const DepartmentManagement = () => {
                     ))}
                   </Form.Select>
                   <Form.Text className="text-muted">
-                    Select the standard/class level for this batch (for classification only)
+                    {translateLabel("Select the standard/class level for this batch (for classification only)")}
                   </Form.Text>
                 </Form.Group>
               </Col>
             </Row>
             <Form.Group className="mb-3">
-              <Form.Label>Max Students (Optional)</Form.Label>
+              <Form.Label>{translateLabel("Max Students (Optional)")}</Form.Label>
               <Form.Control
                 type="number"
                 min="1"
                 value={batchForm.maxStudents}
                 onChange={(e) => setBatchForm({...batchForm, maxStudents: e.target.value ? parseInt(e.target.value) : ''})}
-                placeholder="Leave empty for unlimited"
+                placeholder={translateLabel("Leave empty for unlimited")}
               />
-              <Form.Text className="text-muted">Maximum number of students allowed in this batch. Leave empty for unlimited students.</Form.Text>
+              <Form.Text className="text-muted">{translateLabel("Maximum number of students allowed in this batch. Leave empty for unlimited students.")}</Form.Text>
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
@@ -1034,10 +1036,10 @@ const DepartmentManagement = () => {
               setBatchForm({ name: '', code: '', department: '', subDepartment: '', academicYear: '', standard: '', maxStudents: '', classTeacherId: '' }); 
               setSelectedBatch(null);
             }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? (selectedBatch ? 'Updating...' : 'Creating...') : (selectedBatch ? 'Update' : 'Create')} Batch
+              {loading ? (selectedBatch ? translateLabel("Updating...") : translateLabel("Creating...")) : (selectedBatch ? translateLabel("Update") : translateLabel("Create"))}{" " + translateLabel("Batch")}
             </Button>
           </Modal.Footer>
         </Form>

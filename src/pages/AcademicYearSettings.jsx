@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect } from 'react';
 import { Container, Card, Row, Col, Form, Button, Alert, Spinner } from 'react-bootstrap';
@@ -6,6 +7,7 @@ import { ROLES } from '../utils/roles';
 import api from '../api/client';
 
 const AcademicYearSettings = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   // Check if user has permission (Admin or Principal only)
@@ -85,8 +87,8 @@ const AcademicYearSettings = () => {
     return (
       <Container>
         <Alert variant="danger">
-          <Alert.Heading>Access Denied</Alert.Heading>
-          <p>You do not have permission to access this page. Only Administrators and Principals can configure academic year settings.</p>
+          <Alert.Heading>{translateLabel("Access Denied")}</Alert.Heading>
+          <p>{translateLabel("You do not have permission to access this page. Only Administrators and Principals can configure academic year settings.")}</p>
         </Alert>
       </Container>
     );
@@ -102,21 +104,21 @@ const AcademicYearSettings = () => {
 
   return (
     <Container fluid className="academic-page">
-      <AcademicHeader title="Academic year" description="Set the date when a new academic year begins." />
+      <AcademicHeader title={translateLabel("Academic year")} description={translateLabel("Set the date when a new academic year begins.")} />
 
-      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
-      {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
+      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{translateLabel(error)}</Alert>}
+      {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{translateLabel(success)}</Alert>}
 
       <Card>
         <Card.Header>
-          <h5>Start date</h5>
+          <h5>{translateLabel("Start date")}</h5>
         </Card.Header>
         <Card.Body>
           <Form onSubmit={handleSubmit}>
             <Row>
               <Col md={6}>
                 <Form.Group controlId="start-month" className="mb-3">
-                  <Form.Label>Month</Form.Label>
+                  <Form.Label>{translateLabel("Month")}</Form.Label>
                   <Form.Select
                     value={config.startMonth}
                     onChange={(e) => {
@@ -140,7 +142,7 @@ const AcademicYearSettings = () => {
               </Col>
               <Col md={6}>
                 <Form.Group controlId="start-day" className="mb-3">
-                  <Form.Label>Day</Form.Label>
+                  <Form.Label>{translateLabel("Day")}</Form.Label>
                   <Form.Select
                     value={config.startDay}
                     onChange={(e) => setConfig({ ...config, startDay: parseInt(e.target.value) })}
@@ -157,9 +159,9 @@ const AcademicYearSettings = () => {
             </Row>
 
             <div className="academic-note">
-              <strong>Every year on {config.startDay} {monthNames[config.startMonth]}</strong>
-              <span>Current academic year · {currentYear}</span>
-              <p>Saving applies the date immediately. New classes, exams and records use the current year. Select “All years” to find earlier records.</p>
+              <strong>{translateLabel("Every year on") + " "}{config.startDay} {monthNames[config.startMonth]}</strong>
+              <span>{translateLabel("Current academic year ·") + " "}{currentYear}</span>
+              <p>{translateLabel("Saving applies the date immediately. New classes, exams and records use the current year. Select “All years” to find earlier records.")}</p>
             </div>
 
             <div className="mt-3">
@@ -167,10 +169,10 @@ const AcademicYearSettings = () => {
                 {saving ? (
                   <>
                     <Spinner animation="border" size="sm" className="me-2" />
-                    Saving...
+                    {translateLabel("Saving...")}
                   </>
                 ) : (
-                  'Save changes'
+                  translateLabel("Save changes")
                 )}
               </Button>
               <Button 
@@ -180,7 +182,7 @@ const AcademicYearSettings = () => {
                 onClick={loadConfig}
                 disabled={saving}
               >
-                Reset
+                {translateLabel("Reset")}
               </Button>
             </div>
           </Form>

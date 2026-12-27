@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, Button, Row, Col, Badge, Modal, Form, Alert, Spinner, ButtonGroup, Dropdown } from 'react-bootstrap';
@@ -5,6 +6,7 @@ import api from '../../api/client';
 import { examMarksAPI } from '../../api/exams';
 
 const ExamDetails = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { id } = useParams();
   const navigate = useNavigate();
   const [exam, setExam] = useState(null);
@@ -80,8 +82,8 @@ const ExamDetails = () => {
   return (
     <>
       {loading && <div className="text-center"><Spinner /></div>}
-      {error && <Alert variant="danger">{error}</Alert>}
-      {message && <Alert variant="success">{message}</Alert>}
+      {error && <Alert variant="danger">{translateLabel(error)}</Alert>}
+      {message && <Alert variant="success">{translateLabel(message)}</Alert>}
 
       {exam && (
         <Card className="mb-3">
@@ -97,23 +99,23 @@ const ExamDetails = () => {
                   variant="outline-info"
                   size="sm"
                   onClick={() => navigate(`/reports/exam/${exam?._id || id || exam?.id || exam?.examId}`)}
-                  title="View exam results"
+                  title={translateLabel("View exam results")}
                 >
-                  View Results
+                  {translateLabel("View Results")}
                 </Button>
                 <Dropdown>
                   <Dropdown.Toggle variant="outline-primary" size="sm" id="pdf-dropdown">
-                    📄 Download PDF
+                    {translateLabel("📄 Download PDF")}
                   </Dropdown.Toggle>
                   <Dropdown.Menu>
                     {exam.subject?._id && (
                       <Dropdown.Item onClick={() => examMarksAPI.downloadSubjectMarksheet(id, exam.subject._id)}>
-                        Subject-wise Marksheet
+                        {translateLabel("Subject-wise Marksheet")}
                       </Dropdown.Item>
                     )}
                     {exam.subjects && exam.subjects.length > 0 && exam.subjects.map((sub, idx) => (
                       <Dropdown.Item key={idx} onClick={() => examMarksAPI.downloadSubjectMarksheet(id, sub.subject?._id || sub.subject)}>
-                        {sub.subject?.name || sub.subject} Marksheet
+                        {sub.subject?.name || sub.subject}{" " + translateLabel("Marksheet")}
                       </Dropdown.Item>
                     ))}
                   </Dropdown.Menu>
@@ -121,15 +123,15 @@ const ExamDetails = () => {
               </div>
             </div>
             <div className="text-muted small">
-              Total Marks: {exam.marksConfig?.totalMarks} • Passing: {exam.marksConfig?.passingMarks}
+              {translateLabel("Total Marks:") + " "}{exam.marksConfig?.totalMarks}{" " + translateLabel("• Passing:") + " "}{exam.marksConfig?.passingMarks}
             </div>
           </Card.Body>
         </Card>
       )}
 
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h6>Groups</h6>
-        <Button size="sm" onClick={() => setShowCreateGroup(true)}>Create Group</Button>
+        <h6>{translateLabel("Groups")}</h6>
+        <Button size="sm" onClick={() => setShowCreateGroup(true)}>{translateLabel("Create Group")}</Button>
       </div>
 
       <Row>
@@ -142,10 +144,10 @@ const ExamDetails = () => {
                   {badgeFor(group.status)}
                 </div>
                 <div className="text-muted small mb-2">
-                  Students: {group.statistics?.activeStudents} • Teachers: {group.statistics?.assignedTeachers}
+                  {translateLabel("Students:") + " "}{group.statistics?.activeStudents}{" " + translateLabel("• Teachers:") + " "}{group.statistics?.assignedTeachers}
                 </div>
                 <ButtonGroup className="w-100">
-                  <Button variant="outline-primary" size="sm" onClick={() => navigate(`/exams/${id}/groups/${group.groupId}/marks`)}>Marks Entry</Button>
+                  <Button variant="outline-primary" size="sm" onClick={() => navigate(`/exams/${id}/groups/${group.groupId}/marks`)}>{translateLabel("Marks Entry")}</Button>
                 </ButtonGroup>
               </Card.Body>
             </Card>
@@ -154,22 +156,22 @@ const ExamDetails = () => {
       </Row>
 
       <Modal show={showCreateGroup} onHide={() => setShowCreateGroup(false)}>
-        <Modal.Header closeButton><Modal.Title>Create Group</Modal.Title></Modal.Header>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton><Modal.Title>{translateLabel("Create Group")}</Modal.Title></Modal.Header>
         <Modal.Body>
           <Form>
             <Form.Group className="mb-2">
-              <Form.Label>Group Name</Form.Label>
+              <Form.Label>{translateLabel("Group Name")}</Form.Label>
               <Form.Control value={form.groupName} onChange={(e)=>setForm({ ...form, groupName: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Selection Type</Form.Label>
+              <Form.Label>{translateLabel("Selection Type")}</Form.Label>
               <Form.Select value={form.selectionType} onChange={(e)=>setForm({ ...form, selectionType: e.target.value })}>
-                <option value="by-department">By Department</option>
-                <option value="manual" disabled>Manual (soon)</option>
+                <option value="by-department">{translateLabel("By Department")}</option>
+                <option value="manual" disabled>{translateLabel("Manual (soon)")}</option>
               </Form.Select>
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Departments</Form.Label>
+              <Form.Label>{translateLabel("Departments")}</Form.Label>
               <div style={{ maxHeight: 220, overflowY: 'auto' }}>
                 {(entities.departments||[]).map(d => (
                   <Form.Check
@@ -186,11 +188,11 @@ const ExamDetails = () => {
               </div>
             </Form.Group>
           </Form>
-          {error && <Alert variant="danger" className="mt-2">{error}</Alert>}
+          {error && <Alert variant="danger" className="mt-2">{translateLabel(error)}</Alert>}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={()=>setShowCreateGroup(false)}>Cancel</Button>
-          <Button onClick={createGroup}>Create</Button>
+          <Button variant="secondary" onClick={()=>setShowCreateGroup(false)}>{translateLabel("Cancel")}</Button>
+          <Button onClick={createGroup}>{translateLabel("Create")}</Button>
         </Modal.Footer>
       </Modal>
     </>

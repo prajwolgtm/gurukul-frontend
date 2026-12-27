@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { CircleCheck, BookOpen } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect } from 'react';
@@ -14,6 +15,7 @@ import {
 import api from '../api/client';
 
 const ClassAttendance = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [classes, setClasses] = useState([]);
@@ -189,7 +191,7 @@ const ClassAttendance = () => {
   };
 
   const handleFinalizeSession = async (sessionId) => {
-    if (!window.confirm('Are you sure you want to finalize this session? This action cannot be undone.')) {
+    if (!window.confirm(translateLabel('Are you sure you want to finalize this session? This action cannot be undone.'))) {
       return;
     }
 
@@ -306,7 +308,7 @@ const ClassAttendance = () => {
     return (
       <Container className="d-flex justify-content-center align-items-center" style={{ minHeight: '50vh' }}>
         <Spinner animation="border" role="status">
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">{translateLabel("Loading...")}</span>
         </Spinner>
       </Container>
     );
@@ -314,20 +316,20 @@ const ClassAttendance = () => {
 
   return (
     <Container fluid className="academic-page">
-      <AcademicHeader title="Class attendance" description="Select a class to open its attendance sessions." />
+      <AcademicHeader title={translateLabel("Class attendance")} description={translateLabel("Select a class to open its attendance sessions.")} />
 
-      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
-      {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{success}</Alert>}
+      {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{translateLabel(error)}</Alert>}
+      {success && <Alert variant="success" dismissible onClose={() => setSuccess('')}>{translateLabel(success)}</Alert>}
 
       <Tabs activeKey={activeTab} onSelect={setActiveTab} className="mb-4">
-        <Tab eventKey="classes" title="Select Class">
+        <Tab eventKey="classes" title={translateLabel("Select Class")}>
           <Card>
             <Card.Header>
-              <h5>My Classes</h5>
+              <h5>{translateLabel("My Classes")}</h5>
             </Card.Header>
             <Card.Body>
               {classes.length === 0 ? (
-                <AcademicEmpty icon={BookOpen} title="No classes found" />
+                <AcademicEmpty icon={BookOpen} title={translateLabel("No classes found")} />
               ) : (
                 <div className="academic-classes">
                   {classes.map(item => {
@@ -337,7 +339,7 @@ const ClassAttendance = () => {
                         onClick={() => setSelectedClass(item)}>
                         <span><strong>{item.className}</strong>{selected && <CircleCheck size={18} aria-hidden="true" />}</span>
                         <small>{item.subject?.name || item.subject}</small>
-                        <span>{item.students?.length || 0} students {getStatusBadge(item.status)}</span>
+                        <span>{item.students?.length || 0}{" " + translateLabel("students") + " "}{getStatusBadge(item.status)}</span>
                       </button>
                     );
                   })}
@@ -347,38 +349,38 @@ const ClassAttendance = () => {
           </Card>
         </Tab>
 
-        <Tab eventKey="sessions" title="Attendance Sessions" disabled={!selectedClass}>
+        <Tab eventKey="sessions" title={translateLabel("Attendance Sessions")} disabled={!selectedClass}>
           <Card>
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h5>Attendance Sessions - {selectedClass?.className}</h5>
+              <h5>{translateLabel("Attendance Sessions -") + " "}{selectedClass?.className}</h5>
               <Button 
                 variant="primary" 
                 onClick={() => setShowStartSession(true)}
                 disabled={!selectedClass}
               >
-                Start New Session
+                {translateLabel("Start New Session")}
               </Button>
             </Card.Header>
             <Card.Body>
               {loading ? (
                 <div className="text-center">
-                  <Spinner animation="border" size="sm" /> Loading sessions...
+                  <Spinner animation="border" size="sm" />{" " + translateLabel("Loading sessions...")}
                 </div>
               ) : attendanceSessions.length === 0 ? (
                 <div className="text-center text-muted">
-                  <p>No attendance sessions found</p>
-                  <p>Start a new session to begin taking attendance</p>
+                  <p>{translateLabel("No attendance sessions found")}</p>
+                  <p>{translateLabel("Start a new session to begin taking attendance")}</p>
                 </div>
               ) : (
                 <Table responsive hover>
                   <thead>
                     <tr>
-                      <th>Date</th>
-                      <th>Time</th>
-                      <th>Topic</th>
-                      <th>Present/Total</th>
-                      <th>Status</th>
-                      <th>Actions</th>
+                      <th>{translateLabel("Date")}</th>
+                      <th>{translateLabel("Time")}</th>
+                      <th>{translateLabel("Topic")}</th>
+                      <th>{translateLabel("Present/Total")}</th>
+                      <th>{translateLabel("Status")}</th>
+                      <th>{translateLabel("Actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -392,7 +394,7 @@ const ClassAttendance = () => {
                           {session.leaveInfo?.isHoliday || session.leaveInfo?.isTeacherLeave ? (
                             <div>
                               <Badge bg={session.leaveInfo.isHoliday ? 'warning' : 'info'} className="mb-1">
-                                {session.leaveInfo.isHoliday ? 'Holiday' : 'Teacher Leave'}
+                                {session.leaveInfo.isHoliday ? translateLabel("Holiday") : translateLabel("Teacher Leave")}
                               </Badge>
                               {session.leaveInfo.holidayName && (
                                 <div><strong>{session.leaveInfo.holidayName}</strong></div>
@@ -403,7 +405,7 @@ const ClassAttendance = () => {
                             </div>
                           ) : (
                             <>
-                              {session.sessionInfo?.topic || 'Regular Class'}
+                              {session.sessionInfo?.topic || translateLabel("Regular Class")}
                               {session.sessionInfo?.description && (
                                 <div className="text-muted small">{session.sessionInfo.description}</div>
                               )}
@@ -412,7 +414,7 @@ const ClassAttendance = () => {
                         </td>
                         <td>
                           {session.leaveInfo?.isHoliday || session.leaveInfo?.isTeacherLeave ? (
-                            <Badge bg="secondary">N/A</Badge>
+                            <Badge bg="secondary">{translateLabel("N/A")}</Badge>
                           ) : (
                             <>
                               <Badge bg="info">
@@ -420,7 +422,7 @@ const ClassAttendance = () => {
                               </Badge>
                               {session.statistics?.total > 0 && (
                                 <div className="text-muted small">
-                                  {Math.round((session.statistics.present / session.statistics.total) * 100)}% present
+                                  {Math.round((session.statistics.present / session.statistics.total) * 100)}{translateLabel("% present")}
                                 </div>
                               )}
                             </>
@@ -429,7 +431,7 @@ const ClassAttendance = () => {
                         <td>{getSessionStatusBadge(session.sessionStatus)}</td>
                         <td>
                           {session.leaveInfo?.isHoliday || session.leaveInfo?.isTeacherLeave ? (
-                            <Badge bg="secondary">No Attendance</Badge>
+                            <Badge bg="secondary">{translateLabel("No Attendance")}</Badge>
                           ) : (
                             <ButtonGroup size="sm">
                               <Button 
@@ -437,14 +439,14 @@ const ClassAttendance = () => {
                                 onClick={() => openMarkAttendanceModal(session)}
                                 disabled={session.sessionStatus === 'completed' || session.sessionStatus === 'holiday' || session.sessionStatus === 'teacher-leave'}
                               >
-                                {session.sessionStatus === 'active' ? 'Mark Attendance' : 'View'}
+                                {session.sessionStatus === 'active' ? translateLabel("Mark Attendance") : translateLabel("View")}
                               </Button>
                               {session.sessionStatus === 'active' && (
                                 <Button 
                                   variant="outline-success"
                                   onClick={() => handleFinalizeSession(session._id)}
                                 >
-                                  Finalize
+                                  {translateLabel("Finalize")}
                                 </Button>
                               )}
                             </ButtonGroup>
@@ -462,15 +464,15 @@ const ClassAttendance = () => {
 
       {/* Start Session Modal */}
       <Modal show={showStartSession} onHide={() => setShowStartSession(false)} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>Start Attendance Session - {selectedClass?.className}</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Start Attendance Session -") + " "}{selectedClass?.className}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleStartSession}>
           <Modal.Body>
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Session Date *</Form.Label>
+                  <Form.Label>{translateLabel("Session Date *")}</Form.Label>
                   <Form.Control
                     type="date"
                     value={sessionForm.sessionDate}
@@ -481,7 +483,7 @@ const ClassAttendance = () => {
               </Col>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Start Time *</Form.Label>
+                  <Form.Label>{translateLabel("Start Time *")}</Form.Label>
                   <Form.Control
                     type="time"
                     value={sessionForm.sessionStartTime}
@@ -492,7 +494,7 @@ const ClassAttendance = () => {
               </Col>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>End Time *</Form.Label>
+                  <Form.Label>{translateLabel("End Time *")}</Form.Label>
                   <Form.Control
                     type="time"
                     value={sessionForm.sessionEndTime}
@@ -504,7 +506,7 @@ const ClassAttendance = () => {
             </Row>
 
             <Form.Group className="mb-3">
-              <Form.Label>Topic</Form.Label>
+              <Form.Label>{translateLabel("Topic")}</Form.Label>
               <Form.Control
                 type="text"
                 value={sessionForm.sessionInfo.topic}
@@ -512,12 +514,12 @@ const ClassAttendance = () => {
                   ...sessionForm,
                   sessionInfo: {...sessionForm.sessionInfo, topic: e.target.value}
                 })}
-                placeholder="Enter class topic"
+                placeholder={translateLabel("Enter class topic")}
               />
             </Form.Group>
 
             <Form.Group className="mb-3">
-              <Form.Label>Description</Form.Label>
+              <Form.Label>{translateLabel("Description")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
@@ -526,14 +528,14 @@ const ClassAttendance = () => {
                   ...sessionForm,
                   sessionInfo: {...sessionForm.sessionInfo, description: e.target.value}
                 })}
-                placeholder="Enter session description"
+                placeholder={translateLabel("Enter session description")}
               />
             </Form.Group>
 
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Session Type</Form.Label>
+                  <Form.Label>{translateLabel("Session Type")}</Form.Label>
                   <Form.Select
                     value={sessionForm.sessionInfo.sessionType}
                     onChange={(e) => setSessionForm({
@@ -541,19 +543,19 @@ const ClassAttendance = () => {
                       sessionInfo: {...sessionForm.sessionInfo, sessionType: e.target.value}
                     })}
                   >
-                    <option value="lecture">Lecture</option>
-                    <option value="practical">Practical</option>
-                    <option value="tutorial">Tutorial</option>
-                    <option value="exam">Exam</option>
-                    <option value="assignment">Assignment</option>
-                    <option value="discussion">Discussion</option>
-                    <option value="field-work">Field Work</option>
+                    <option value="lecture">{translateLabel("Lecture")}</option>
+                    <option value="practical">{translateLabel("Practical")}</option>
+                    <option value="tutorial">{translateLabel("Tutorial")}</option>
+                    <option value="exam">{translateLabel("Exam")}</option>
+                    <option value="assignment">{translateLabel("Assignment")}</option>
+                    <option value="discussion">{translateLabel("Discussion")}</option>
+                    <option value="field-work">{translateLabel("Field Work")}</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Venue</Form.Label>
+                  <Form.Label>{translateLabel("Venue")}</Form.Label>
                   <Form.Control
                     type="text"
                     value={sessionForm.venue.location}
@@ -561,7 +563,7 @@ const ClassAttendance = () => {
                       ...sessionForm,
                       venue: {...sessionForm.venue, location: e.target.value}
                     })}
-                    placeholder="Enter venue/room"
+                    placeholder={translateLabel("Enter venue/room")}
                   />
                 </Form.Group>
               </Col>
@@ -574,9 +576,9 @@ const ClassAttendance = () => {
                 id="isLeaveDay"
                 label={
                   <span>
-                    <strong>Mark this day as Leave / Holiday</strong>
+                    <strong>{translateLabel("Mark this day as Leave / Holiday")}</strong>
                     <br />
-                    <small className="text-muted">No class will be held. No attendance will be taken.</small>
+                    <small className="text-muted">{translateLabel("No class will be held. No attendance will be taken.")}</small>
                   </span>
                 }
                 checked={sessionForm.isLeaveDay}
@@ -589,11 +591,11 @@ const ClassAttendance = () => {
             </Form.Group>
             {sessionForm.isLeaveDay && (
               <Alert variant="info" className="mb-3">
-                <strong>Leave / Holiday Information</strong>
+                <strong>{translateLabel("Leave / Holiday Information")}</strong>
                 <Row className="mt-3">
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Leave Type *</Form.Label>
+                      <Form.Label>{translateLabel("Leave Type *")}</Form.Label>
                       <Form.Select
                         value={sessionForm.leaveType}
                         onChange={(e) => setSessionForm({
@@ -602,17 +604,17 @@ const ClassAttendance = () => {
                         })}
                         required
                       >
-                        <option value="holiday">Holiday</option>
-                        <option value="teacher-leave">Teacher Leave</option>
-                        <option value="institutional-holiday">Institutional Holiday</option>
-                        <option value="emergency-closure">Emergency Closure</option>
+                        <option value="holiday">{translateLabel("Holiday")}</option>
+                        <option value="teacher-leave">{translateLabel("Teacher Leave")}</option>
+                        <option value="institutional-holiday">{translateLabel("Institutional Holiday")}</option>
+                        <option value="emergency-closure">{translateLabel("Emergency Closure")}</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   {sessionForm.leaveType === 'holiday' || sessionForm.leaveType === 'institutional-holiday' ? (
                     <Col md={6}>
                       <Form.Group className="mb-3">
-                        <Form.Label>Holiday Name</Form.Label>
+                        <Form.Label>{translateLabel("Holiday Name")}</Form.Label>
                         <Form.Control
                           type="text"
                           value={sessionForm.holidayName}
@@ -620,14 +622,14 @@ const ClassAttendance = () => {
                             ...sessionForm,
                             holidayName: e.target.value
                           })}
-                          placeholder="e.g. Diwali, Christmas, New Year"
+                          placeholder={translateLabel("e.g. Diwali, Christmas, New Year")}
                         />
                       </Form.Group>
                     </Col>
                   ) : sessionForm.leaveType === 'teacher-leave' ? (
                     <Col md={6}>
                       <Form.Group className="mb-3">
-                        <Form.Label>Substitute Teacher (Optional)</Form.Label>
+                        <Form.Label>{translateLabel("Substitute Teacher (Optional)")}</Form.Label>
                         <Form.Select
                           value={sessionForm.substituteTeacher || ''}
                           onChange={(e) => setSessionForm({
@@ -635,7 +637,7 @@ const ClassAttendance = () => {
                             substituteTeacher: e.target.value || null
                           })}
                         >
-                          <option value="">No substitute</option>
+                          <option value="">{translateLabel("No substitute")}</option>
                           {teachers.map(teacher => (
                             <option key={teacher._id || teacher.user?._id} value={teacher._id || teacher.user?._id}>
                               {teacher.user?.fullName || teacher.fullName || teacher.email}
@@ -647,7 +649,7 @@ const ClassAttendance = () => {
                   ) : null}
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Reason / Notes *</Form.Label>
+                  <Form.Label>{translateLabel("Reason / Notes *")}</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={3}
@@ -658,27 +660,26 @@ const ClassAttendance = () => {
                     })}
                     placeholder={
                       sessionForm.leaveType === 'teacher-leave' 
-                        ? "e.g. Personal leave, medical appointment, family emergency"
+                        ? translateLabel("e.g. Personal leave, medical appointment, family emergency")
                         : sessionForm.leaveType === 'holiday' || sessionForm.leaveType === 'institutional-holiday'
-                        ? "e.g. Festival holiday, national holiday, campus event"
-                        : "e.g. Weather conditions, power outage, emergency situation"
+                        ? translateLabel("e.g. Festival holiday, national holiday, campus event")
+                        : translateLabel("e.g. Weather conditions, power outage, emergency situation")
                     }
                     required
                   />
                 </Form.Group>
                 <div className="text-muted small">
-                  <strong>Note:</strong> This session will be marked as {sessionForm.leaveType === 'teacher-leave' ? 'teacher-leave' : 'holiday'}. 
-                  No student attendance records will be created.
+                  <strong>{translateLabel("Note:")}</strong>{" " + translateLabel("This session will be marked as") + " "}{sessionForm.leaveType === 'teacher-leave' ? 'teacher-leave' : translateLabel("holiday")}{translateLabel(". No student attendance records will be created.")}
                 </div>
               </Alert>
             )}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowStartSession(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Starting...' : 'Start Session'}
+              {loading ? translateLabel("Starting...") : translateLabel("Start Session")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -686,9 +687,9 @@ const ClassAttendance = () => {
 
       {/* Mark Attendance Modal */}
       <Modal show={showMarkAttendance} onHide={() => setShowMarkAttendance(false)} size="xl">
-        <Modal.Header closeButton>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>
-            Mark Attendance - {selectedSession?.sessionInfo?.topic || 'Class Session'}
+            {translateLabel("Mark Attendance -") + " "}{selectedSession?.sessionInfo?.topic || translateLabel("Class Session")}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
@@ -697,18 +698,18 @@ const ClassAttendance = () => {
               <Alert variant="info" className="mb-3">
                 <Row>
                   <Col md={4}>
-                    <strong>Date:</strong> {new Date(selectedSession.sessionDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    <strong>{translateLabel("Date:")}</strong> {new Date(selectedSession.sessionDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
                   </Col>
                   <Col md={4}>
-                    <strong>⏰ Time:</strong> {selectedSession.sessionStartTime} - {selectedSession.sessionEndTime}
+                    <strong>{translateLabel("⏰ Time:")}</strong> {selectedSession.sessionStartTime} - {selectedSession.sessionEndTime}
                   </Col>
                   <Col md={4}>
-                    <strong>Students:</strong> {selectedClass?.students?.length || 0}
+                    <strong>{translateLabel("Students:")}</strong> {selectedClass?.students?.length || 0}
                   </Col>
                 </Row>
                 {selectedSession.sessionInfo?.venue?.room && (
                   <div className="mt-2">
-                    <strong>Venue:</strong> {selectedSession.sessionInfo.venue.room}
+                    <strong>{translateLabel("Venue:")}</strong> {selectedSession.sessionInfo.venue.room}
                     {selectedSession.sessionInfo.venue.building && `, ${selectedSession.sessionInfo.venue.building}`}
                   </div>
                 )}
@@ -718,9 +719,9 @@ const ClassAttendance = () => {
                 <Table responsive hover>
                   <thead className="table-light sticky-top">
                     <tr>
-                      <th style={{ width: '30%' }}>Student</th>
-                      <th style={{ width: '40%' }}>Status</th>
-                      <th style={{ width: '30%' }}>Notes</th>
+                      <th style={{ width: '30%' }}>{translateLabel("Student")}</th>
+                      <th style={{ width: '40%' }}>{translateLabel("Status")}</th>
+                      <th style={{ width: '30%' }}>{translateLabel("Notes")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -764,7 +765,7 @@ const ClassAttendance = () => {
                                 type="text"
                                 size="sm"
                                 className="mt-1"
-                                placeholder="Late reason (optional)"
+                                placeholder={translateLabel("Late reason (optional)")}
                                 value={attendanceData[studentId]?.lateReason || ''}
                                 onChange={(e) => setAttendanceData(prev => ({
                                   ...prev,
@@ -780,7 +781,7 @@ const ClassAttendance = () => {
                                 type="text"
                                 size="sm"
                                 className="mt-1"
-                                placeholder="Absence reason (optional)"
+                                placeholder={translateLabel("Absence reason (optional)")}
                                 value={attendanceData[studentId]?.absenceNote || ''}
                                 onChange={(e) => setAttendanceData(prev => ({
                                   ...prev,
@@ -804,7 +805,7 @@ const ClassAttendance = () => {
                                   notes: e.target.value
                                 }
                               }))}
-                              placeholder="Additional notes"
+                              placeholder={translateLabel("Additional notes")}
                             />
                           </td>
                         </tr>
@@ -815,7 +816,7 @@ const ClassAttendance = () => {
               </div>
               
               <div className="mt-3 p-2 bg-light rounded">
-                <strong>Quick Actions:</strong>
+                <strong>{translateLabel("Quick Actions:")}</strong>
                 <div className="d-flex gap-2 mt-2">
                   <Button 
                     variant="outline-success" 
@@ -829,7 +830,7 @@ const ClassAttendance = () => {
                       setAttendanceData(newData);
                     }}
                   >
-                    Mark All Present
+                    {translateLabel("Mark All Present")}
                   </Button>
                   <Button 
                     variant="outline-danger" 
@@ -843,7 +844,7 @@ const ClassAttendance = () => {
                       setAttendanceData(newData);
                     }}
                   >
-                    Mark All Absent
+                    {translateLabel("Mark All Absent")}
                   </Button>
                 </div>
               </div>
@@ -852,16 +853,16 @@ const ClassAttendance = () => {
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowMarkAttendance(false)}>
-            Cancel
+            {translateLabel("Cancel")}
           </Button>
           <Button variant="primary" onClick={handleMarkAttendance} disabled={loading}>
             {loading ? (
               <>
                 <Spinner size="sm" className="me-2" />
-                Saving...
+                {translateLabel("Saving...")}
               </>
             ) : (
-              'Save Attendance'
+              translateLabel("Save Attendance")
             )}
           </Button>
         </Modal.Footer>

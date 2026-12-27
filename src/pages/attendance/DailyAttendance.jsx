@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { CalendarDays, ClipboardCheck, ListChecks, Search, Users } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from '../AcademicUI';
 import React, { useCallback, useState, useEffect } from 'react';
@@ -6,6 +7,7 @@ import { ROLES } from '../../utils/roles';
 import api from '../../api/client';
 
 const DailyAttendance = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [attendanceData, setAttendanceData] = useState(null);
@@ -248,11 +250,11 @@ const DailyAttendance = () => {
 
   return (
     <div className="academic-page hostel-register">
-      <AcademicHeader title="Hostel attendance" description="Check daily attendance by student or mark a session for everyone.">
+      <AcademicHeader title={translateLabel("Hostel attendance")} description={translateLabel("Check daily attendance by student or mark a session for everyone.")}>
         {canManageAttendance && attendanceData && (
           <button type="button" className="btn btn-outline-primary" disabled={loading}
             onClick={() => setShowBulkMarkModal(true)}>
-            <ListChecks size={17} aria-hidden="true" /> Bulk mark
+            <ListChecks size={17} aria-hidden="true" />{" " + translateLabel("Bulk mark")}
           </button>
         )}
       </AcademicHeader>
@@ -260,21 +262,21 @@ const DailyAttendance = () => {
       {/* Alerts */}
       {error && (
         <div role="alert" className="bg-rose-100 border-l-4 border-rose-500 text-rose-800 p-4 rounded-xl font-medium flex items-center justify-between">
-          <span>{error}</span>
-          <button aria-label="Dismiss error" onClick={() => setError('')} className="text-rose-600 hover:text-rose-800 text-xl">×</button>
+          <span>{translateLabel(error)}</span>
+          <button aria-label={translateLabel("Dismiss error")} onClick={() => setError('')} className="text-rose-600 hover:text-rose-800 text-xl">×</button>
         </div>
       )}
 
       {success && (
         <div role="status" className="bg-emerald-100 border-l-4 border-emerald-500 text-emerald-800 p-4 rounded-xl font-medium flex items-center justify-between">
-          <span>{success}</span>
-          <button aria-label="Dismiss confirmation" onClick={() => setSuccess('')} className="text-emerald-600 hover:text-emerald-800 text-xl">×</button>
+          <span>{translateLabel(success)}</span>
+          <button aria-label={translateLabel("Dismiss confirmation")} onClick={() => setSuccess('')} className="text-emerald-600 hover:text-emerald-800 text-xl">×</button>
         </div>
       )}
 
       <section className="hostel-controls">
         <div>
-          <label className="form-label" htmlFor="hostel-date">Attendance date</label>
+          <label className="form-label" htmlFor="hostel-date">{translateLabel("Attendance date")}</label>
           <input id="hostel-date" className="form-control" type="date" required value={selectedDate}
             onChange={event => {
               if (!event.target.value) return;
@@ -286,10 +288,10 @@ const DailyAttendance = () => {
         {sessions.length > 0 && (
           <>
             <div>
-              <label className="form-label" htmlFor="hostel-session">Session</label>
+              <label className="form-label" htmlFor="hostel-session">{translateLabel("Session")}</label>
               <select id="hostel-session" className="form-select" value={selectedSession}
                 onChange={event => setSelectedSession(event.target.value)}>
-                <option value="">Choose a session</option>
+                <option value="">{translateLabel("Choose a session")}</option>
                 {sessions.map((session, index) => (
                   <option key={session.key} value={session.key}>
                     {index + 1}. {session.time} · {session.name}
@@ -300,7 +302,7 @@ const DailyAttendance = () => {
             {canManageAttendance && (
               <button className="btn btn-primary" type="button" disabled={loading || !selectedSession}
                 onClick={() => setShowSessionMarkingModal(true)}>
-                <ClipboardCheck size={17} aria-hidden="true" /> Mark session
+                <ClipboardCheck size={17} aria-hidden="true" />{" " + translateLabel("Mark session")}
               </button>
             )}
           </>
@@ -312,23 +314,23 @@ const DailyAttendance = () => {
         <div className="hostel-roster">
           <div className="hostel-toolbar">
             <div>
-              <h2>Student register</h2>
-              <span>{visibleStudents.length}{studentSearch && ` of ${students.length}`} students · {sessions.length} sessions</span>
+              <h2>{translateLabel("Student register")}</h2>
+              <span>{visibleStudents.length}{studentSearch && translateLabel(" of {0}", { 0: students.length })}{" " + translateLabel("students ·") + " "}{sessions.length}{" " + translateLabel("sessions")}</span>
             </div>
             <div className="academic-search">
               <Search size={17} aria-hidden="true" />
               <input id="hostel-attendance-search" type="search" className="form-control" value={studentSearch}
-                aria-label="Find student" onChange={event => setStudentSearch(event.target.value)} placeholder="Name or admission number" />
+                aria-label={translateLabel("Find student")} onChange={event => setStudentSearch(event.target.value)} placeholder={translateLabel("Name or admission number")} />
             </div>
           </div>
           <div>
-            {visibleStudents.length === 0 && <AcademicEmpty title="No matching students" icon={Users} />}
+            {visibleStudents.length === 0 && <AcademicEmpty title={translateLabel("No matching students")} icon={Users} />}
             {/* Desktop Table View */}
-            <div className="hostel-grid hidden lg:block" role="region" tabIndex={0} aria-label="Student attendance by session">
+            <div className="hostel-grid hidden lg:block" role="region" tabIndex={0} aria-label={translateLabel("Student attendance by session")}>
               <table className="w-full">
                 <thead>
                   <tr className="border-b-2 border-slate-200">
-                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Student</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Student")}</th>
                     {sessions.map((session, index) => (
                       <th key={session.key} data-chosen={session.key === selectedSession} className="px-2 py-3 text-center text-xs font-bold text-slate-500 uppercase min-w-[60px]">
                         <div className="flex flex-col items-center">
@@ -338,8 +340,8 @@ const DailyAttendance = () => {
                         </div>
                       </th>
                     ))}
-                    <th className="px-4 py-3 text-center text-xs font-bold text-slate-500 uppercase">Overall</th>
-                    <th className="px-4 py-3 text-center text-xs font-bold text-slate-500 uppercase">Actions</th>
+                    <th className="px-4 py-3 text-center text-xs font-bold text-slate-500 uppercase">{translateLabel("Overall")}</th>
+                    <th className="px-4 py-3 text-center text-xs font-bold text-slate-500 uppercase">{translateLabel("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -352,9 +354,9 @@ const DailyAttendance = () => {
                       <tr key={student.student?._id || student._id || index}>
                         <td>
                           <button className="hostel-name" type="button" onClick={() => handleOpenStudentModal(student)}>
-                            {student.student?.fullName || 'Unknown'}
+                            {student.student?.fullName || translateLabel("Unknown")}
                           </button>
-                          <small>{student.student?.admissionNo || 'N/A'}</small>
+                          <small>{student.student?.admissionNo || translateLabel("N/A")}</small>
                         </td>
                         {sessions.map(session => {
                           const sessionData = student.sessions?.[session.key];
@@ -394,7 +396,7 @@ const DailyAttendance = () => {
                               onClick={() => handleOpenStudentModal(student)}
                             className="btn btn-sm btn-outline-primary"
                           >
-                            {canManageAttendance ? 'Edit' : 'View'}
+                            {canManageAttendance ? translateLabel("Edit") : translateLabel("View")}
                           </button>
                         </td>
                       </tr>
@@ -415,9 +417,9 @@ const DailyAttendance = () => {
                   <div key={student.student?._id || student._id || index} className="hostel-mobile-record">
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <h4 className="font-semibold text-slate-800">{student.student?.fullName || 'Unknown'}</h4>
+                        <h4 className="font-semibold text-slate-800">{student.student?.fullName || translateLabel("Unknown")}</h4>
                         <span className="px-2 py-1 bg-emerald-50 text-emerald-800 rounded-full text-xs font-semibold mt-1 inline-block">
-                          {student.student?.admissionNo || 'N/A'}
+                          {student.student?.admissionNo || translateLabel("N/A")}
                         </span>
                       </div>
                       <div className="text-right">
@@ -442,7 +444,7 @@ const DailyAttendance = () => {
                             <div className="text-sm text-slate-700 mb-2">{session.time} - {session.name}</div>
                             {canManageAttendance ? (
                               <select className={`form-select ${getStatusColor(status)}`}
-                                aria-label={`Status for ${student.student?.fullName || 'student'}`}
+                                aria-label={translateLabel("Status for {0}", { 0: student.student?.fullName || 'student' })}
                                 value={status} disabled={loading}
                                 onChange={event => markIndividualSession(student, session.key, event.target.value, sessionData?.notes || '')}>
                                 {['Present', 'Absent', 'Sick', 'Leave'].map(value => <option key={value}>{value}</option>)}
@@ -461,7 +463,7 @@ const DailyAttendance = () => {
                       onClick={() => handleOpenStudentModal(student)}
                       className="btn btn-outline-primary w-100"
                     >
-                      {canManageAttendance ? 'Edit All Sessions' : 'View All Sessions'}
+                      {canManageAttendance ? translateLabel("Edit All Sessions") : translateLabel("View All Sessions")}
                     </button>
                   </div>
                 );
@@ -473,11 +475,11 @@ const DailyAttendance = () => {
 
       {!loading && (!attendanceData || students.length === 0) && (
         <section className="hostel-roster">
-          <AcademicEmpty icon={CalendarDays} title={attendanceData ? 'No students on this date' : 'No register for this date'}>
-            <span>{canManageAttendance ? 'Start a register to record attendance or select another date.' : 'Select another date to view attendance.'}</span>
+          <AcademicEmpty icon={CalendarDays} title={attendanceData ? translateLabel("No students on this date") : translateLabel("No register for this date")}>
+            <span>{canManageAttendance ? translateLabel("Start a register to record attendance or select another date.") : translateLabel("Select another date to view attendance.")}</span>
             {canManageAttendance && (
               <button type="button" className="btn btn-primary" onClick={() => setShowInitializeModal(true)}>
-                Initialize attendance
+                {translateLabel("Initialize attendance")}
               </button>
             )}
           </AcademicEmpty>
@@ -486,17 +488,17 @@ const DailyAttendance = () => {
 
       {/* Initialize Modal */}
       {showInitializeModal && (
-        <div role="dialog" aria-modal="true" aria-label="Initialize daily attendance" className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label={translateLabel("Initialize daily attendance")} className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
           <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-md">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-800">Initialize Daily Attendance</h2>
-              <button aria-label="Close" onClick={() => setShowInitializeModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
+              <h2 className="text-xl font-bold text-slate-800">{translateLabel("Initialize Daily Attendance")}</h2>
+              <button aria-label={translateLabel("Close")} onClick={() => setShowInitializeModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
             </div>
             <div className="p-6 space-y-4">
-              <p>This creates a register for all active students for <strong>{selectedDate}</strong>.</p>
-              <p>Every session starts as <strong>Present</strong>. You can change individual records afterwards.</p>
+              <p>{translateLabel("This creates a register for all active students for") + " "}<strong>{selectedDate}</strong>.</p>
+              <p>{translateLabel("Every session starts as") + " "}<strong>{translateLabel("Present")}</strong>{translateLabel(". You can change individual records afterwards.")}</p>
               <div className="bg-sky-100 border-l-4 border-sky-500 text-sky-800 p-4 rounded-xl">
-                <p className="text-sm font-semibold">Creating a register cannot be undone. Existing records for this date will stay unchanged.</p>
+                <p className="text-sm font-semibold">{translateLabel("Creating a register cannot be undone. Existing records for this date will stay unchanged.")}</p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 p-6 border-t border-slate-200 bg-white">
@@ -504,13 +506,13 @@ const DailyAttendance = () => {
                 onClick={() => setShowInitializeModal(false)}
                 className="flex-1 px-6 py-3 bg-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-300 transition-colors"
               >
-            Cancel
+            {translateLabel("Cancel")}
               </button>
               <button
                 onClick={initializeDailyAttendance}
                 className="flex-1 px-6 py-3 bg-emerald-800 text-white rounded-xl font-semibold hover:bg-emerald-900 transition-colors"
               >
-            Initialize Attendance
+            {translateLabel("Initialize Attendance")}
               </button>
             </div>
           </div>
@@ -519,19 +521,19 @@ const DailyAttendance = () => {
 
       {/* Student Modal - Edit All Sessions */}
       {showStudentModal && selectedStudent && (
-        <div role="dialog" aria-modal="true" aria-label="Student attendance" className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label={translateLabel("Student attendance")} className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
           <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-emerald-900 px-6 py-4 flex items-center justify-between">
               <h2 className="text-white font-bold text-lg">
-            Mark/Update Attendance - {selectedStudent?.student?.fullName || 'Student'}
+            {translateLabel("Mark/Update Attendance -") + " "}{selectedStudent?.student?.fullName || translateLabel("Student")}
               </h2>
-              <button aria-label="Close" onClick={() => setShowStudentModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/20 text-white">×</button>
+              <button aria-label={translateLabel("Close")} onClick={() => setShowStudentModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/20 text-white">×</button>
             </div>
             <div className="p-6 space-y-4">
               <div className="bg-slate-50 rounded-xl p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                       <div>
-                    <span className="font-semibold text-slate-600">Date:</span>{' '}
+                    <span className="font-semibold text-slate-600">{translateLabel("Date:")}</span>{' '}
                     <span className="text-slate-800">{new Date(selectedDate).toLocaleDateString('en-US', { 
                           weekday: 'long', 
                           year: 'numeric', 
@@ -540,16 +542,16 @@ const DailyAttendance = () => {
                     })}</span>
                       </div>
                       <div>
-                    <span className="font-semibold text-slate-600">Admission No:</span>{' '}
+                    <span className="font-semibold text-slate-600">{translateLabel("Admission No:")}</span>{' '}
                     <span className="px-2 py-1 bg-emerald-50 text-emerald-800 rounded-full text-xs font-semibold">
-                      {selectedStudent.student?.admissionNo || 'N/A'}
+                      {selectedStudent.student?.admissionNo || translateLabel("N/A")}
                     </span>
                       </div>
                 </div>
               </div>
 
               <div className="academic-note">
-                <p className="text-sm font-semibold">Instructions: Select status for each of the 14 daily sessions. You can add optional notes for any session.</p>
+                <p className="text-sm font-semibold">{translateLabel("Instructions: Select status for each of the 14 daily sessions. You can add optional notes for any session.")}</p>
               </div>
 
               <div className="space-y-3">
@@ -578,18 +580,18 @@ const DailyAttendance = () => {
                             'border-sky-300 bg-sky-50 text-sky-700'
                           } disabled:opacity-50`}
                             >
-                              <option value="Present">Present</option>
-                              <option value="Absent">Absent</option>
-                              <option value="Sick">Sick</option>
-                              <option value="Leave">Leave</option>
+                              <option value="Present">{translateLabel("Present")}</option>
+                              <option value="Absent">{translateLabel("Absent")}</option>
+                              <option value="Sick">{translateLabel("Sick")}</option>
+                              <option value="Leave">{translateLabel("Leave")}</option>
                         </select>
                       </div>
                             {currentStatus !== formData.status && (
-                        <p className="text-xs text-slate-500 mb-2">Changed from: {currentStatus}</p>
+                        <p className="text-xs text-slate-500 mb-2">{translateLabel("Changed from:") + " "}{currentStatus}</p>
                             )}
                       <input
                               type="text"
-                              placeholder="Add notes if needed..."
+                              placeholder={translateLabel("Add notes if needed...")}
                               value={formData.notes}
                               onChange={(e) => handleStudentFormChange(session.key, 'notes', e.target.value)}
                               disabled={!canManageAttendance}
@@ -604,19 +606,19 @@ const DailyAttendance = () => {
               <div className="bg-emerald-50 rounded-xl p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
                       <div>
-                    <span className="font-semibold text-slate-600">Present:</span>{' '}
+                    <span className="font-semibold text-slate-600">{translateLabel("Present:")}</span>{' '}
                     <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-semibold">
                           {Object.values(studentAttendanceForm).filter(f => f.status === 'Present').length}
                     </span>
                       </div>
                       <div>
-                    <span className="font-semibold text-slate-600">Absent:</span>{' '}
+                    <span className="font-semibold text-slate-600">{translateLabel("Absent:")}</span>{' '}
                     <span className="px-2 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-semibold">
                           {Object.values(studentAttendanceForm).filter(f => f.status === 'Absent').length}
                     </span>
                       </div>
                       <div>
-                    <span className="font-semibold text-slate-600">Total Sessions:</span>{' '}
+                    <span className="font-semibold text-slate-600">{translateLabel("Total Sessions:")}</span>{' '}
                     <span className="px-2 py-1 bg-sky-100 text-sky-700 rounded-full text-xs font-semibold">
                       {sessions.length}
                     </span>
@@ -629,7 +631,7 @@ const DailyAttendance = () => {
                 onClick={() => setShowStudentModal(false)}
                 className="flex-1 px-6 py-3 bg-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-300 transition-colors"
               >
-            Cancel
+            {translateLabel("Cancel")}
               </button>
           {canManageAttendance && (
                 <button
@@ -640,10 +642,10 @@ const DailyAttendance = () => {
               {loading ? (
                     <span className="flex items-center justify-center gap-2">
                       <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Saving...
+                  {translateLabel("Saving...")}
                     </span>
               ) : (
-                'Save Attendance'
+                translateLabel("Save Attendance")
               )}
                 </button>
               )}
@@ -654,51 +656,51 @@ const DailyAttendance = () => {
 
       {/* Session Marking Modal */}
       {showSessionMarkingModal && selectedSession && (
-        <div role="dialog" aria-modal="true" aria-label="Mark session attendance" className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label={translateLabel("Mark session attendance")} className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
           <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="sticky top-0 bg-emerald-900 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-white font-bold text-lg">Mark Session Attendance</h2>
-              <button aria-label="Close" onClick={() => setShowSessionMarkingModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/20 text-white">×</button>
+              <h2 className="text-white font-bold text-lg">{translateLabel("Mark Session Attendance")}</h2>
+              <button aria-label={translateLabel("Close")} onClick={() => setShowSessionMarkingModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/20 text-white">×</button>
             </div>
             <div className="p-6 space-y-4">
               <div className="academic-note">
-                <p className="font-semibold mb-1">Session: {sessions.find(s => s.key === selectedSession)?.time} - {sessions.find(s => s.key === selectedSession)?.name}</p>
-                <p className="text-sm">Date: {new Date(selectedDate).toLocaleDateString('en-US', { 
+                <p className="font-semibold mb-1">{translateLabel("Session:") + " "}{sessions.find(s => s.key === selectedSession)?.time} - {sessions.find(s => s.key === selectedSession)?.name}</p>
+                <p className="text-sm">{translateLabel("Date:") + " "}{new Date(selectedDate).toLocaleDateString('en-US', {
                   weekday: 'long', 
                   year: 'numeric', 
                   month: 'long', 
                   day: 'numeric' 
                 })}</p>
-                <p className="text-sm">Total Students: {students.length}</p>
+                <p className="text-sm">{translateLabel("Total Students:") + " "}{students.length}</p>
               </div>
 
               <div>
-                <label className="form-label" htmlFor="session-status">Status for all students</label>
+                <label className="form-label" htmlFor="session-status">{translateLabel("Status for all students")}</label>
                 <select id="session-status"
                   value={sessionMarkingData.status || 'Present'}
                   onChange={(e) => setSessionMarkingData({...sessionMarkingData, status: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100 text-base bg-white"
                 >
-                  <option value="Present">Present</option>
-                  <option value="Absent">Absent</option>
-                  <option value="Sick">Sick</option>
-                  <option value="Leave">Leave</option>
+                  <option value="Present">{translateLabel("Present")}</option>
+                  <option value="Absent">{translateLabel("Absent")}</option>
+                  <option value="Sick">{translateLabel("Sick")}</option>
+                  <option value="Leave">{translateLabel("Leave")}</option>
                 </select>
               </div>
 
               <div>
-                <label className="form-label" htmlFor="session-notes">Notes (optional)</label>
+                <label className="form-label" htmlFor="session-notes">{translateLabel("Notes (optional)")}</label>
                 <textarea id="session-notes"
                   rows={3}
                   value={sessionMarkingData.notes || ''}
                   onChange={(e) => setSessionMarkingData({...sessionMarkingData, notes: e.target.value})}
-                  placeholder="Add notes for this session (applies to all students)..."
+                  placeholder={translateLabel("Add notes for this session (applies to all students)...")}
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100 text-base"
                 />
               </div>
 
               <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-800 p-4 rounded-xl">
-                <p className="text-sm font-semibold">Warning: This will mark <strong>{sessionMarkingData.status || 'Present'}</strong> for all <strong>{students.length} students</strong> in this session.</p>
+                <p className="text-sm font-semibold">{translateLabel("Warning: This will mark") + " "}<strong>{sessionMarkingData.status || translateLabel("Present")}</strong>{" " + translateLabel("for all") + " "}<strong>{students.length}{" " + translateLabel("students")}</strong>{" " + translateLabel("in this session.")}</p>
               </div>
 
               <div className="hostel-status-preview">
@@ -706,9 +708,9 @@ const DailyAttendance = () => {
                   <thead>
                     <tr className="border-b-2 border-slate-200">
                       <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">#</th>
-                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Student</th>
-                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">Current</th>
-                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">New</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Student")}</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Current")}</th>
+                      <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("New")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -718,8 +720,8 @@ const DailyAttendance = () => {
                         <tr key={student.student?._id || student._id || index} className="hover:bg-slate-50">
                           <td className="px-4 py-3 text-sm text-slate-600">{index + 1}</td>
                           <td className="px-4 py-3">
-                            <div className="font-semibold text-slate-800">{student.student?.fullName || 'Unknown'}</div>
-                            <span className="text-xs text-slate-500">{student.student?.admissionNo || 'N/A'}</span>
+                            <div className="font-semibold text-slate-800">{student.student?.fullName || translateLabel("Unknown")}</div>
+                            <span className="text-xs text-slate-500">{student.student?.admissionNo || translateLabel("N/A")}</span>
                           </td>
                           <td className="px-4 py-3">
                             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(currentStatus)}`}>
@@ -728,7 +730,7 @@ const DailyAttendance = () => {
                           </td>
                           <td className="px-4 py-3">
                             <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(sessionMarkingData.status || 'Present')}`}>
-                              {sessionMarkingData.status || 'Present'}
+                              {sessionMarkingData.status || translateLabel("Present")}
                             </span>
                           </td>
                         </tr>
@@ -743,7 +745,7 @@ const DailyAttendance = () => {
                 onClick={() => setShowSessionMarkingModal(false)}
                 className="flex-1 px-6 py-3 bg-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-300 transition-colors"
               >
-            Cancel
+            {translateLabel("Cancel")}
               </button>
               <button
             onClick={async () => {
@@ -780,10 +782,10 @@ const DailyAttendance = () => {
             {loading ? (
                   <span className="flex items-center justify-center gap-2">
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                Marking...
+                {translateLabel("Marking...")}
                   </span>
             ) : (
-              `Mark All Students as ${sessionMarkingData.status || 'Present'}`
+              translateLabel("Mark All Students as {0}", { 0: sessionMarkingData.status || 'Present' })
             )}
               </button>
             </div>
@@ -793,21 +795,21 @@ const DailyAttendance = () => {
 
       {/* Bulk Mark Modal */}
       {showBulkMarkModal && (
-        <div role="dialog" aria-modal="true" aria-label="Bulk mark session" className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+        <div role="dialog" aria-modal="true" aria-label={translateLabel("Bulk mark session")} className="workspace-overlay fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
           <div className="workspace-overlay-panel bg-white rounded-2xl w-full max-w-md">
             <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-slate-800">Bulk Mark Session</h2>
-              <button aria-label="Close" onClick={() => setShowBulkMarkModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
+              <h2 className="text-xl font-bold text-slate-800">{translateLabel("Bulk Mark Session")}</h2>
+              <button aria-label={translateLabel("Close")} onClick={() => setShowBulkMarkModal(false)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-500">×</button>
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Select Session</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">{translateLabel("Select Session")}</label>
                 <select
                 value={bulkMarkData.sessionKey}
                 onChange={(e) => setBulkMarkData({...bulkMarkData, sessionKey: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100 text-base bg-white"
               >
-                <option value="">Choose a session...</option>
+                <option value="">{translateLabel("Choose a session...")}</option>
                 {sessions.map(session => (
                   <option key={session.key} value={session.key}>
                     {session.time} - {session.name}
@@ -817,32 +819,32 @@ const DailyAttendance = () => {
               </div>
               
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Status for All Students</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">{translateLabel("Status for All Students")}</label>
                 <select
                 value={bulkMarkData.status}
                 onChange={(e) => setBulkMarkData({...bulkMarkData, status: e.target.value})}
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100 text-base bg-white"
               >
-                <option value="Present">Present</option>
-                <option value="Absent">Absent</option>
-                <option value="Sick">Sick</option>
-                <option value="Leave">Leave</option>
+                <option value="Present">{translateLabel("Present")}</option>
+                <option value="Absent">{translateLabel("Absent")}</option>
+                <option value="Sick">{translateLabel("Sick")}</option>
+                <option value="Leave">{translateLabel("Leave")}</option>
                 </select>
               </div>
               
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-2">Notes (Optional)</label>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">{translateLabel("Notes (Optional)")}</label>
                 <textarea
                 rows={2}
                 value={bulkMarkData.notes}
                 onChange={(e) => setBulkMarkData({...bulkMarkData, notes: e.target.value})}
-                placeholder="Add any notes for this session..."
+                placeholder={translateLabel("Add any notes for this session...")}
                   className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:outline-none focus:border-emerald-700 focus:ring-4 focus:ring-emerald-100 text-base"
                 />
               </div>
               
               <div className="bg-amber-100 border-l-4 border-amber-500 text-amber-800 p-4 rounded-xl">
-                <p className="text-sm font-semibold">Warning: This will mark <strong>{bulkMarkData.status}</strong> for ALL {students.length} students in the selected session.</p>
+                <p className="text-sm font-semibold">{translateLabel("Warning: This will mark") + " "}<strong>{bulkMarkData.status}</strong>{" " + translateLabel("for ALL") + " "}{students.length}{" " + translateLabel("students in the selected session.")}</p>
               </div>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 p-6 border-t border-slate-200">
@@ -850,7 +852,7 @@ const DailyAttendance = () => {
                 onClick={() => setShowBulkMarkModal(false)}
                 className="flex-1 px-6 py-3 bg-slate-200 text-slate-700 rounded-xl font-semibold hover:bg-slate-300 transition-colors"
               >
-            Cancel
+            {translateLabel("Cancel")}
               </button>
               <button
             onClick={bulkMarkSession}
@@ -860,10 +862,10 @@ const DailyAttendance = () => {
                 {loading ? (
                   <>
                     <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                    Marking...
+                    {translateLabel("Marking...")}
                   </>
                 ) : (
-                  'Mark All Students'
+                  translateLabel("Mark All Students")
                 )}
               </button>
             </div>

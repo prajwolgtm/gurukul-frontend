@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import React, { useState } from 'react';
 import { Form, Button, Alert, Image } from 'react-bootstrap';
 import { uploadImage } from '../api/students';
@@ -7,6 +8,7 @@ import { uploadImage } from '../api/students';
  * This component handles image upload and can be easily integrated with Cloudinary
  */
 const ImageUpload = ({ value, onChange, label = 'Profile Image', maxSizeMB = 5 }) => {
+  const { t: translateLabel } = usePageLanguage();
   const [preview, setPreview] = useState(value || null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
@@ -78,14 +80,14 @@ const ImageUpload = ({ value, onChange, label = 'Profile Image', maxSizeMB = 5 }
 
   return (
     <Form.Group className="mb-3">
-      <Form.Label>{label}</Form.Label>
+      <Form.Label>{translateLabel(label)}</Form.Label>
       {preview && (
         <div className="mb-2">
           <Image 
             src={preview} 
             thumbnail 
             style={{ maxHeight: '200px', maxWidth: '200px' }}
-            alt="Preview"
+            alt={translateLabel("Preview")}
           />
         </div>
       )}
@@ -96,14 +98,14 @@ const ImageUpload = ({ value, onChange, label = 'Profile Image', maxSizeMB = 5 }
         disabled={uploading}
       />
       <Form.Text className="text-muted">
-        Accepted formats: JPG, PNG, GIF. Max size: {maxSizeMB}MB
+        {translateLabel("Accepted formats: JPG, PNG, GIF. Max size:") + " "}{maxSizeMB}MB
         {value && value.startsWith('http') && (
-          <span className="text-success ms-2">✓ Image uploaded</span>
+          <span className="text-success ms-2">{translateLabel("✓ Image uploaded")}</span>
         )}
       </Form.Text>
       {error && (
         <Alert variant="danger" className="mt-2" style={{ fontSize: '0.875rem' }}>
-          {error}
+          {translateLabel(error)}
         </Alert>
       )}
       {preview && (
@@ -114,7 +116,7 @@ const ImageUpload = ({ value, onChange, label = 'Profile Image', maxSizeMB = 5 }
           className="mt-2"
           disabled={uploading}
         >
-          Remove Image
+          {translateLabel("Remove Image")}
         </Button>
       )}
     </Form.Group>

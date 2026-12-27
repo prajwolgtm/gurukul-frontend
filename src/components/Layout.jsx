@@ -6,6 +6,7 @@ import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
 import RoleBasedNav, { currentItem, getNavigation } from './RoleBasedNav';
 import NotificationBell from './NotificationBell';
+import MobilePushPrompt from './MobilePushPrompt';
 import { canUseNotifications, disablePush } from '../api/notifications';
 import InstallAppButton from './InstallAppButton';
 import { LanguageSelect, useLanguage } from '../i18n/language';
@@ -139,7 +140,11 @@ const Layout = ({ children }) => {
             </Dropdown.Menu>
           </Dropdown>
         </header>
-        <main id="content" className="app-main" tabIndex={-1}>{children}</main>
+        <main id="content" className="app-main" tabIndex={-1}>
+          {canUseNotifications(user?.role) && location.pathname !== '/notifications' &&
+            <MobilePushPrompt key={user.id || user._id} userId={user.id || user._id} />}
+          {children}
+        </main>
       </div>
       <Offcanvas show={menu} onHide={() => setMenu(false)} placement="start" className="portal-drawer" aria-label={t('Navigation')}>
         <Offcanvas.Header closeButton><Brand t={t} /></Offcanvas.Header>

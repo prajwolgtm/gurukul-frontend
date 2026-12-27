@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { BookOpen, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect, useCallback } from 'react';
@@ -42,6 +43,7 @@ const EXAM_TYPE_OPTIONS = [
 ];
 
 const ExamManagement = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -317,10 +319,12 @@ const ExamManagement = () => {
     emptyText = 'No options available',
     columns = 'auto',
     disabled = false
-  }) => (
+  }) => {
+  const { t: translateLabel } = usePageLanguage();
+  return (
     <div className={`option-tile-grid option-tile-grid-${columns}`}>
       {items.length === 0 ? (
-        <div className="option-empty-state">{emptyText}</div>
+        <div className="option-empty-state">{translateLabel(emptyText)}</div>
       ) : (
         items.map(item => {
           const value = item.value || item._id || item.id;
@@ -333,7 +337,7 @@ const ExamManagement = () => {
               onClick={() => !disabled && onToggle(value)}
               disabled={disabled}
             >
-              <span className="option-check">{active ? 'On' : ''}</span>
+              <span className="option-check">{active ? translateLabel("On") : ''}</span>
               <span>
                 <strong>{getLabel(item)}</strong>
                 {getMeta && <small>{getMeta(item)}</small>}
@@ -344,6 +348,7 @@ const ExamManagement = () => {
       )}
     </div>
   );
+};
 
   const getStudentId = (student) => student?._id || student?.id || student?.student;
 
@@ -962,7 +967,7 @@ const ExamManagement = () => {
   };
 
   const handleDeleteSubject = async (subjectId) => {
-    if (!window.confirm('Are you sure you want to delete this subject? This action cannot be undone.')) {
+    if (!window.confirm(translateLabel('Are you sure you want to delete this subject? This action cannot be undone.'))) {
       return;
     }
 
@@ -1058,7 +1063,7 @@ const ExamManagement = () => {
   };
 
   const handleDelete = async (examId) => {
-    if (!window.confirm('Are you sure you want to delete this exam?')) {
+    if (!window.confirm(translateLabel('Are you sure you want to delete this exam?'))) {
       return;
     }
 
@@ -1349,15 +1354,15 @@ const ExamManagement = () => {
     <Container fluid className="academic-page exam-management-page">
       <Row className="g-0">
         <Col>
-          <AcademicHeader title="Exams" description="Schedule exams by Veda and standard, then record marks.">
+          <AcademicHeader title={translateLabel("Exams")} description={translateLabel("Schedule exams by Veda and standard, then record marks.")}>
             {(canManage || canCreate) && (
               <Button variant="outline-primary" onClick={() => navigate('/subjects')} disabled={loading}>
-                <BookOpen size={16} aria-hidden="true" /> Subjects
+                <BookOpen size={16} aria-hidden="true" />{" " + translateLabel("Subjects")}
               </Button>
             )}
             {canCreate && (
               <Button variant="primary" onClick={() => { resetExamForm(); setShowExamModal(true); }} disabled={loading}>
-                <Plus size={16} aria-hidden="true" /> Create exam
+                <Plus size={16} aria-hidden="true" />{" " + translateLabel("Create exam")}
               </Button>
             )}
           </AcademicHeader>
@@ -1377,7 +1382,7 @@ const ExamManagement = () => {
           {/* Filters */}
           <Card className="filter-panel exam-filter-card mb-4">
             <Card.Header className="filter-panel-header d-flex justify-content-between align-items-center">
-              <h6 className="mb-0 d-flex gap-2 align-items-center"><SlidersHorizontal size={16} aria-hidden="true" /> Filter exams</h6>
+              <h6 className="mb-0 d-flex gap-2 align-items-center"><SlidersHorizontal size={16} aria-hidden="true" />{" " + translateLabel("Filter exams")}</h6>
               <Button
                 variant="outline-secondary"
                 size="sm"
@@ -1385,14 +1390,14 @@ const ExamManagement = () => {
                 disabled={loading}
                 className="exam-refresh-btn"
               >
-                <RotateCw size={15} aria-hidden="true" /> Refresh
+                <RotateCw size={15} aria-hidden="true" />{" " + translateLabel("Refresh")}
               </Button>
             </Card.Header>
             <Card.Body>
               <Row className="filter-grid workspace-filter-grid g-3 align-items-end" data-expanded={showMobileFilters} id="workspace-filters">
                 <Col xs={12} md={6} xl={3}>
                   <Form.Group>
-                    <Form.Label>Academic Year</Form.Label>
+                    <Form.Label>{translateLabel("Academic Year")}</Form.Label>
                     <AcademicYearFilter
                       value={filters.academicYear}
                       onChange={(year) => {
@@ -1404,11 +1409,11 @@ const ExamManagement = () => {
                 </Col>
                 <Col xs={12} md={6} xl={3} className="workspace-filter-search">
                   <Form.Group>
-                    <Form.Label>Search</Form.Label>
+                    <Form.Label>{translateLabel("Search")}</Form.Label>
                     <Form.Control
                       type="text"
-                      aria-label="Search by exam name"
-                      placeholder="Exam name"
+                      aria-label={translateLabel("Search by exam name")}
+                      placeholder={translateLabel("Exam name")}
                       name="search"
                       value={filters.search}
                       onChange={handleFilterChange}
@@ -1418,18 +1423,18 @@ const ExamManagement = () => {
                 <Col xs={12} className="workspace-filter-toggle">
                   <Button variant="outline-secondary" size="sm" aria-expanded={showMobileFilters} aria-controls="workspace-filters"
                     onClick={() => setShowMobileFilters(value => !value)}>
-                    {showMobileFilters ? 'Hide filters' : 'Filters'}{activeFilterCount > 0 && ` (${activeFilterCount})`}
+                    {showMobileFilters ? translateLabel("Hide filters") : translateLabel("Filters")}{activeFilterCount > 0 && ` (${activeFilterCount})`}
                   </Button>
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
-                    <Form.Label>Veda</Form.Label>
+                    <Form.Label>{translateLabel("Veda")}</Form.Label>
                     <Form.Select
                       name="department"
                       value={filters.department}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All Vedas</option>
+                      <option value="">{translateLabel("All Vedas")}</option>
                       {departments.map(dept => (
                         <option key={dept._id} value={dept._id}>
                           {dept.name}
@@ -1440,31 +1445,31 @@ const ExamManagement = () => {
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
-                    <Form.Label>Exam Type</Form.Label>
+                    <Form.Label>{translateLabel("Exam Type")}</Form.Label>
                     <Form.Select
                       name="examType"
                       value={filters.examType}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All Types</option>
-                      {EXAM_TYPE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      <option value="">{translateLabel("All Types")}</option>
+                      {EXAM_TYPE_OPTIONS.map(option => <option key={option.value} value={option.value}>{translateLabel(option.label)}</option>)}
                     </Form.Select>
                   </Form.Group>
                 </Col>
                 <Col xs={12} sm={6} xl={2}>
                   <Form.Group>
-                    <Form.Label>Status</Form.Label>
+                    <Form.Label>{translateLabel("Status")}</Form.Label>
                     <Form.Select
                       name="status"
                       value={filters.status}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All Status</option>
-                      <option value="draft">Draft</option>
-                      <option value="scheduled">Scheduled</option>
-                      <option value="ongoing">Ongoing</option>
-                      <option value="completed">Completed</option>
-                      <option value="cancelled">Cancelled</option>
+                      <option value="">{translateLabel("All Status")}</option>
+                      <option value="draft">{translateLabel("Draft")}</option>
+                      <option value="scheduled">{translateLabel("Scheduled")}</option>
+                      <option value="ongoing">{translateLabel("Ongoing")}</option>
+                      <option value="completed">{translateLabel("Completed")}</option>
+                      <option value="cancelled">{translateLabel("Cancelled")}</option>
                     </Form.Select>
                   </Form.Group>
                 </Col>
@@ -1475,20 +1480,20 @@ const ExamManagement = () => {
           {/* Exams Table */}
           <Card className="exam-list-card">
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h6 className="mb-0">Exams</h6>
+              <h6 className="mb-0">{translateLabel("Exams")}</h6>
               <Badge bg="info">
-                {pagination.totalExams || exams.length} {(pagination.totalExams || exams.length) === 1 ? 'exam' : 'exams'}
+                {pagination.totalExams || exams.length} {(pagination.totalExams || exams.length) === 1 ? translateLabel("exam") : translateLabel("exams")}
               </Badge>
             </Card.Header>
             <Card.Body className="p-0">
               {loading ? (
                 <div className="text-center py-4">
                   <Spinner animation="border" role="status">
-                    <span className="visually-hidden">Loading...</span>
+                    <span className="visually-hidden">{translateLabel("Loading...")}</span>
                   </Spinner>
                 </div>
               ) : exams.length === 0 ? (
-                <AcademicEmpty title="No matching exams" icon={FileText}>Try a different year or filter.</AcademicEmpty>
+                <AcademicEmpty title={translateLabel("No matching exams")} icon={FileText}>{translateLabel("Try a different year or filter.")}</AcademicEmpty>
               ) : (
                 <>
                 <div className="exam-mobile-list d-lg-none">
@@ -1503,25 +1508,25 @@ const ExamManagement = () => {
                             )}
                           </div>
                           <Badge bg={getStatusVariant(exam.status)} className="exam-status-badge">
-                            {exam.status || 'draft'}
+                            {exam.status || translateLabel("draft")}
                           </Badge>
                         </div>
 
                         <div className="exam-mobile-meta">
                           <div>
-                            <span>Type</span>
+                            <span>{translateLabel("Type")}</span>
                             <strong>{getExamTypeLabel(exam.examType)}</strong>
                           </div>
                           <div>
-                            <span>Date</span>
+                            <span>{translateLabel("Date")}</span>
                             <strong>{new Date(exam.examDate).toLocaleDateString()}</strong>
                           </div>
                           <div>
-                            <span>Time</span>
+                            <span>{translateLabel("Time")}</span>
                             <strong>{exam.startTime} - {exam.endTime}</strong>
                           </div>
                           <div>
-                            <span>Students</span>
+                            <span>{translateLabel("Students")}</span>
                             <strong>{getEligibleLabel(exam)}</strong>
                           </div>
                         </div>
@@ -1539,7 +1544,7 @@ const ExamManagement = () => {
                               </Badge>
                             ))
                           ) : (
-                            <span className="text-muted">No subjects</span>
+                            <span className="text-muted">{translateLabel("No subjects")}</span>
                           )}
                           {exam.subjects?.length > 3 && (
                             <Badge bg="secondary">+{exam.subjects.length - 3}</Badge>
@@ -1548,8 +1553,8 @@ const ExamManagement = () => {
 
                         {canManage && (
                           <>
-                            {canEditExamRecord(exam) && <Form.Select size="sm" aria-label={`Status of ${exam.name}`} value={exam.status || 'draft'} onChange={(e) => handleStatusChange(exam._id, e.target.value)} className="mt-3">
-                              <option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="ongoing">Ongoing</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option>
+                            {canEditExamRecord(exam) && <Form.Select size="sm" aria-label={translateLabel("Status of {0}", { 0: exam.name })} value={exam.status || 'draft'} onChange={(e) => handleStatusChange(exam._id, e.target.value)} className="mt-3">
+                              <option value="draft">{translateLabel("Draft")}</option><option value="scheduled">{translateLabel("Scheduled")}</option><option value="ongoing">{translateLabel("Ongoing")}</option><option value="completed">{translateLabel("Completed")}</option><option value="cancelled">{translateLabel("Cancelled")}</option>
                             </Form.Select>}
                             <div className="exam-mobile-actions">
                               <Button
@@ -1557,21 +1562,21 @@ const ExamManagement = () => {
                                 size="sm"
                                 onClick={() => navigate(`/reports/exam/${exam._id || exam.id || exam.examId}`)}
                               >
-                                Results
+                                {translateLabel("Results")}
                               </Button>
                               {canEditExamRecord(exam) && <Button
                                 variant="outline-primary"
                                 size="sm"
                                 onClick={() => handleEdit(exam)}
                               >
-                                Edit
+                                {translateLabel("Edit")}
                               </Button>}
                               <Button
                                 variant="outline-success"
                                 size="sm"
                                 onClick={() => handleManageMarks(exam)}
                               >
-                                Marks
+                                {translateLabel("Marks")}
                               </Button>
                               {canDelete && (
                                 <Button
@@ -1579,7 +1584,7 @@ const ExamManagement = () => {
                                   size="sm"
                                   onClick={() => handleDelete(exam._id)}
                                 >
-                                  Delete
+                                  {translateLabel("Delete")}
                                 </Button>
                               )}
                             </div>
@@ -1594,13 +1599,13 @@ const ExamManagement = () => {
                   <Table striped hover className="mb-0">
                     <thead className="table-dark">
                       <tr>
-                        <th>Exam Name</th>
-                        <th>Type</th>
-                        <th>Date & Time</th>
-                        <th>Scope</th>
-                        <th>Subjects</th>
-                        <th>Status</th>
-                        {canManage && <th>Actions</th>}
+                        <th>{translateLabel("Exam Name")}</th>
+                        <th>{translateLabel("Type")}</th>
+                        <th>{translateLabel("Date & Time")}</th>
+                        <th>{translateLabel("Scope")}</th>
+                        <th>{translateLabel("Subjects")}</th>
+                        <th>{translateLabel("Status")}</th>
+                        {canManage && <th>{translateLabel("Actions")}</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -1654,7 +1659,7 @@ const ExamManagement = () => {
                                 </Badge>
                               ))
                             ) : (
-                              <span className="text-muted">No subjects</span>
+                              <span className="text-muted">{translateLabel("No subjects")}</span>
                             )}
                           </td>
                           <td>
@@ -1664,24 +1669,24 @@ const ExamManagement = () => {
                                 value={exam.status || 'draft'}
                                 onChange={(e) => handleStatusChange(exam._id, e.target.value)}
                                 className="status-select"
-                                aria-label={`Status of ${exam.name}`}
+                                aria-label={translateLabel("Status of {0}", { 0: exam.name })}
                                 style={{
                                   minWidth: '130px',
                                   cursor: 'pointer',
                                   fontWeight: '500'
                                 }}
                               >
-	                                <option value="draft">Draft</option>
-	                                <option value="scheduled">Scheduled</option>
-	                                <option value="ongoing">Ongoing</option>
-	                                <option value="completed">Completed</option>
-	                                <option value="cancelled">Cancelled</option>
+	                                <option value="draft">{translateLabel("Draft")}</option>
+	                                <option value="scheduled">{translateLabel("Scheduled")}</option>
+	                                <option value="ongoing">{translateLabel("Ongoing")}</option>
+	                                <option value="completed">{translateLabel("Completed")}</option>
+	                                <option value="cancelled">{translateLabel("Cancelled")}</option>
                               </Form.Select>
                             ) : (
                             <Badge 
 	                              bg={getStatusVariant(exam.status)}
                             >
-                              {exam.status}
+                              {translateLabel(exam.status)}
                             </Badge>
                             )}
                           </td>
@@ -1692,34 +1697,34 @@ const ExamManagement = () => {
                                   variant="outline-info"
                                   size="sm"
                                   onClick={() => navigate(`/reports/exam/${exam._id || exam.id || exam.examId}`)}
-                                  title="View exam results"
+                                  title={translateLabel("View exam results")}
                                 >
-	                                  Results
+	                                  {translateLabel("Results")}
                                 </Button>
                                 {canEditExamRecord(exam) && <Button
                                   variant="outline-primary"
                                   size="sm"
                                   onClick={() => handleEdit(exam)}
-                                  title="Edit exam"
+                                  title={translateLabel("Edit exam")}
                                 >
-	                                  Edit
+	                                  {translateLabel("Edit")}
                                 </Button>}
                                 <Button
                                   variant="outline-success"
                                   size="sm"
                                   onClick={() => handleManageMarks(exam)}
-                                  title="Manage marks"
+                                  title={translateLabel("Manage marks")}
                                 >
-	                                  Marks
+	                                  {translateLabel("Marks")}
                                 </Button>
                                 {canDelete && (
                                   <Button
                                     variant="outline-danger"
                                     size="sm"
                                     onClick={() => handleDelete(exam._id)}
-                                    title="Delete exam"
+                                    title={translateLabel("Delete exam")}
                                   >
-	                                    Delete
+	                                    {translateLabel("Delete")}
                                   </Button>
                                 )}
                               </div>
@@ -1789,20 +1794,20 @@ const ExamManagement = () => {
 
       {/* Create/Edit Exam Modal */}
       <Modal show={showExamModal} onHide={() => setShowExamModal(false)} size="xl" fullscreen="sm-down" scrollable dialogClassName="exam-modal-shell">
-        <Modal.Header closeButton>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>
-            {editingExam ? 'Edit Exam' : 'Create New Exam'}
+            {editingExam ? translateLabel("Edit Exam") : translateLabel("Create New Exam")}
           </Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleExamSubmit}>
           <Modal.Body>
             <Tabs defaultActiveKey="basic" className="exam-form-tabs mb-3" justify>
               {/* Basic Information Tab */}
-              <Tab eventKey="basic" title="Basic Info">
+              <Tab eventKey="basic" title={translateLabel("Basic Info")}>
                 <Row className="g-3">
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Exam Name *</Form.Label>
+                      <Form.Label>{translateLabel("Exam Name *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="name"
@@ -1814,20 +1819,20 @@ const ExamManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Exam Type *</Form.Label>
+                      <Form.Label>{translateLabel("Exam Type *")}</Form.Label>
                       <Form.Select
                         name="examType"
                         value={examFormData.examType}
                         onChange={handleExamFormChange}
                         required
                       >
-                        {EXAM_TYPE_OPTIONS.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        {EXAM_TYPE_OPTIONS.map(option => <option key={option.value} value={option.value}>{translateLabel(option.label)}</option>)}
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   <Col md={4}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Exam Date *</Form.Label>
+                      <Form.Label>{translateLabel("Exam Date *")}</Form.Label>
                       <Form.Control
                         type="date"
                         name="examDate"
@@ -1839,7 +1844,7 @@ const ExamManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Start Time</Form.Label>
+                      <Form.Label>{translateLabel("Start Time")}</Form.Label>
                       <Form.Control
                         type="time"
                         name="startTime"
@@ -1850,7 +1855,7 @@ const ExamManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group className="mb-3">
-                      <Form.Label>End Time</Form.Label>
+                      <Form.Label>{translateLabel("End Time")}</Form.Label>
                       <Form.Control
                         type="time"
                         name="endTime"
@@ -1861,7 +1866,7 @@ const ExamManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Duration (minutes)</Form.Label>
+                      <Form.Label>{translateLabel("Duration (minutes)")}</Form.Label>
                       <Form.Control
                         type="number"
                         name="duration"
@@ -1873,13 +1878,13 @@ const ExamManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Standard</Form.Label>
+                      <Form.Label>{translateLabel("Standard")}</Form.Label>
                       <Form.Select
                         name="standard"
                         value={examFormData.standard}
                         onChange={handleExamFormChange}
                       >
-                        <option value="">Select Standard (Optional)</option>
+                        <option value="">{translateLabel("Select Standard (Optional)")}</option>
                         {STANDARD_OPTIONS.map(standard => (
                           <option key={standard} value={standard}>
                             {standard}
@@ -1887,13 +1892,13 @@ const ExamManagement = () => {
                         ))}
                       </Form.Select>
                       <Form.Text className="text-muted">
-                        Select the standard/class level for this exam (for classification only)
+                        {translateLabel("Select the standard/class level for this exam (for classification only)")}
                       </Form.Text>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Venue</Form.Label>
+                      <Form.Label>{translateLabel("Venue")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="venue"
@@ -1904,7 +1909,7 @@ const ExamManagement = () => {
                   </Col>
                   <Col md={12}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Description</Form.Label>
+                      <Form.Label>{translateLabel("Description")}</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={2}
@@ -1918,13 +1923,13 @@ const ExamManagement = () => {
               </Tab>
 
               {/* Student Selection Tab */}
-              <Tab eventKey="students" title="Students">
+              <Tab eventKey="students" title={translateLabel("Students")}>
                 <div className="exam-wizard-panel">
                   <div className="exam-wizard-heading">
                     <div>
-                      <span>Step 2</span>
-                      <h5>Audience Selection</h5>
-                      <p>Choose who this exam is announced for. Use custom selection when you need mixed Veda, Shakha, Batch, or manual students.</p>
+                      <span>{translateLabel("Step 2")}</span>
+                      <h5>{translateLabel("Audience Selection")}</h5>
+                      <p>{translateLabel("Choose who this exam is announced for. Use custom selection when you need mixed Veda, Shakha, Batch, or manual students.")}</p>
                     </div>
                   </div>
 
@@ -1952,7 +1957,7 @@ const ExamManagement = () => {
                           });
                         }}
                       >
-                        <strong>{mode.label}</strong>
+                        <strong>{translateLabel(mode.label)}</strong>
                         <span>{mode.meta}</span>
                       </button>
                     ))}
@@ -1964,15 +1969,15 @@ const ExamManagement = () => {
                       <div className="exam-field-card">
                         <div className="field-card-header">
                           <div>
-                            <h6>Veda</h6>
-                            <p>Select one or more Vedas, or choose all.</p>
+                            <h6>{translateLabel("Veda")}</h6>
+                            <p>{translateLabel("Select one or more Vedas, or choose all.")}</p>
                           </div>
                           <Button
                             variant="outline-secondary"
                             size="sm"
                             onClick={() => setSingleExamField('targetDepartments', ['__all__'])}
                           >
-                            Select All
+                            {translateLabel("Select All")}
                           </Button>
                         </div>
                         <OptionTileGrid
@@ -2004,14 +2009,14 @@ const ExamManagement = () => {
                     <>
                       <Col md={6}>
                         <Form.Group className="mb-3">
-	                          <Form.Label>Veda *</Form.Label>
+	                          <Form.Label>{translateLabel("Veda *")}</Form.Label>
                           <Form.Select
                             name="targetDepartment"
                             value={examFormData.targetDepartment}
                             onChange={handleExamFormChange}
                             required
                           >
-	                            <option value="">Select Veda</option>
+	                            <option value="">{translateLabel("Select Veda")}</option>
                             {departments.map(dept => (
                               <option key={dept._id} value={dept._id}>
                                 {dept.name} ({dept.code})
@@ -2022,14 +2027,14 @@ const ExamManagement = () => {
                       </Col>
                       <Col md={6}>
                         <Form.Group className="mb-3">
-                          <Form.Label>Standard *</Form.Label>
+                          <Form.Label>{translateLabel("Standard *")}</Form.Label>
                           <Form.Select
                             name="targetDepartmentStandard"
                             value={examFormData.targetDepartmentStandard}
                             onChange={handleExamFormChange}
                             required
                           >
-                            <option value="">Select Standard</option>
+                            <option value="">{translateLabel("Select Standard")}</option>
                             {STANDARD_OPTIONS.map(standard => (
                               <option key={standard} value={standard}>
                                 {standard}
@@ -2037,7 +2042,7 @@ const ExamManagement = () => {
                             ))}
                           </Form.Select>
                           <Form.Text className="text-muted">
-	                            Only students in this Veda and standard will be included.
+	                            {translateLabel("Only students in this Veda and standard will be included.")}
                           </Form.Text>
                         </Form.Group>
                       </Col>
@@ -2048,14 +2053,14 @@ const ExamManagement = () => {
                     <>
                       <Col md={6}>
                         <Form.Group className="mb-3">
-	                          <Form.Label>Veda *</Form.Label>
+	                          <Form.Label>{translateLabel("Veda *")}</Form.Label>
                           <Form.Select
                             name="targetDepartment"
                             value={examFormData.targetDepartment}
                             onChange={handleExamFormChange}
                             required
                           >
-	                            <option value="">Select Veda</option>
+	                            <option value="">{translateLabel("Select Veda")}</option>
                             {departments.map(dept => (
                               <option key={dept._id} value={dept._id}>
                                 {dept.name} ({dept.code})
@@ -2068,8 +2073,8 @@ const ExamManagement = () => {
                         <div className="exam-field-card h-100">
                           <div className="field-card-header">
                             <div>
-                              <h6>Shakha</h6>
-                              <p>Select one or more Shakhas inside the selected Veda.</p>
+                              <h6>{translateLabel("Shakha")}</h6>
+                              <p>{translateLabel("Select one or more Shakhas inside the selected Veda.")}</p>
                             </div>
                           </div>
                           <OptionTileGrid
@@ -2078,7 +2083,7 @@ const ExamManagement = () => {
                             onToggle={(value) => toggleArrayValue('targetSubDepartments', value)}
                             getLabel={(subDept) => subDept.name}
                             getMeta={(subDept) => subDept.code}
-                            emptyText={examFormData.targetDepartment ? 'No Shakhas found for this Veda.' : 'Select a Veda first.'}
+                            emptyText={examFormData.targetDepartment ? translateLabel("No Shakhas found for this Veda.") : translateLabel("Select a Veda first.")}
                             disabled={!examFormData.targetDepartment}
                           />
                         </div>
@@ -2090,14 +2095,14 @@ const ExamManagement = () => {
                     <>
                       <Col md={6}>
                         <Form.Group className="mb-3">
-	                          <Form.Label>Veda *</Form.Label>
+	                          <Form.Label>{translateLabel("Veda *")}</Form.Label>
                           <Form.Select
                             name="targetDepartment"
                             value={examFormData.targetDepartment}
                             onChange={handleExamFormChange}
                             required
                           >
-	                            <option value="">Select Veda</option>
+	                            <option value="">{translateLabel("Select Veda")}</option>
                             {departments.map(dept => (
                               <option key={dept._id} value={dept._id}>
                                 {dept.name} ({dept.code})
@@ -2110,8 +2115,8 @@ const ExamManagement = () => {
                         <div className="exam-field-card h-100">
                           <div className="field-card-header">
                             <div>
-                              <h6>Batches</h6>
-                              <p>Select one or more batches.</p>
+                              <h6>{translateLabel("Batches")}</h6>
+                              <p>{translateLabel("Select one or more batches.")}</p>
                             </div>
                           </div>
                           <OptionTileGrid
@@ -2120,7 +2125,7 @@ const ExamManagement = () => {
                             onToggle={(value) => toggleArrayValue('targetBatches', value)}
                             getLabel={(batch) => batch.name}
                             getMeta={(batch) => `${batch.code || 'Batch'} - ${batch.academicYear || 'Year not set'}`}
-                            emptyText={examFormData.targetDepartment ? 'No batches found for this Veda.' : 'Select a Veda first.'}
+                            emptyText={examFormData.targetDepartment ? translateLabel("No batches found for this Veda.") : translateLabel("Select a Veda first.")}
                             disabled={!examFormData.targetDepartment}
                           />
                         </div>
@@ -2133,8 +2138,8 @@ const ExamManagement = () => {
                       <div className="exam-field-card">
                         <div className="field-card-header">
                           <div>
-                            <h6>Standards</h6>
-                            <p>Select one or more standards. Students with matching current standard will be included.</p>
+                            <h6>{translateLabel("Standards")}</h6>
+                            <p>{translateLabel("Select one or more standards. Students with matching current standard will be included.")}</p>
                           </div>
                         </div>
                         <OptionTileGrid
@@ -2153,32 +2158,32 @@ const ExamManagement = () => {
                       <div className="custom-audience-builder">
                         <div className="custom-audience-header">
                           <div>
-                            <h6>Custom Audience Builder</h6>
-                            <p>Mix Veda, Shakha, Batch, Standard, and manually selected students in one exam.</p>
+                            <h6>{translateLabel("Custom Audience Builder")}</h6>
+                            <p>{translateLabel("Mix Veda, Shakha, Batch, Standard, and manually selected students in one exam.")}</p>
                           </div>
                           <Badge bg="primary">
-                            {customAudienceRules.length} rules + {examFormData.customStudents.length} manual
+                            {customAudienceRules.length}{" " + translateLabel("rules +") + " "}{examFormData.customStudents.length}{" " + translateLabel("manual")}
                           </Badge>
                         </div>
 
                         <Row className="g-3">
                           <Col lg={7}>
                             <div className="audience-builder-panel">
-                              <div className="audience-panel-title">Add students by rule</div>
+                              <div className="audience-panel-title">{translateLabel("Add students by rule")}</div>
                               <Row className="g-2">
                                 <Col md={6}>
                                   <Form.Group>
-                                    <Form.Label>Rule Type</Form.Label>
+                                    <Form.Label>{translateLabel("Rule Type")}</Form.Label>
                                     <Form.Select
                                       name="selectionType"
                                       value={customRuleForm.selectionType}
                                       onChange={handleCustomRuleChange}
                                     >
-                                      <option value="department">Entire Veda</option>
-                                      <option value="departmentStandard">Veda + Standard</option>
-                                      <option value="subDepartment">Shakha(s)</option>
-                                      <option value="batch">Batch(es)</option>
-                                      <option value="standard">Standard(s)</option>
+                                      <option value="department">{translateLabel("Entire Veda")}</option>
+                                      <option value="departmentStandard">{translateLabel("Veda + Standard")}</option>
+                                      <option value="subDepartment">{translateLabel("Shakha(s)")}</option>
+                                      <option value="batch">{translateLabel("Batch(es)")}</option>
+                                      <option value="standard">{translateLabel("Standard(s)")}</option>
                                     </Form.Select>
                                   </Form.Group>
                                 </Col>
@@ -2186,13 +2191,13 @@ const ExamManagement = () => {
                                 {customRuleForm.selectionType !== 'standard' && (
                                   <Col md={6}>
                                     <Form.Group>
-                                      <Form.Label>Veda</Form.Label>
+                                      <Form.Label>{translateLabel("Veda")}</Form.Label>
                                       <Form.Select
                                         name="targetDepartment"
                                         value={customRuleForm.targetDepartment}
                                         onChange={handleCustomRuleChange}
                                       >
-                                        <option value="">Select Veda</option>
+                                        <option value="">{translateLabel("Select Veda")}</option>
                                         {departments.map(dept => (
                                           <option key={dept._id} value={dept._id}>
                                             {dept.name} ({dept.code})
@@ -2206,7 +2211,7 @@ const ExamManagement = () => {
                                 {customRuleForm.selectionType === 'subDepartment' && (
                                   <Col md={12}>
                                     <div className="mini-option-block">
-                                      <Form.Label>Shakha</Form.Label>
+                                      <Form.Label>{translateLabel("Shakha")}</Form.Label>
                                       <OptionTileGrid
                                         items={customSubDepartments}
                                         selected={customRuleForm.targetSubDepartments}
@@ -2220,7 +2225,7 @@ const ExamManagement = () => {
                                         }}
                                         getLabel={(subDept) => subDept.name}
                                         getMeta={(subDept) => subDept.code}
-                                        emptyText={customRuleForm.targetDepartment ? 'No Shakhas found.' : 'Select a Veda first.'}
+                                        emptyText={customRuleForm.targetDepartment ? translateLabel("No Shakhas found.") : translateLabel("Select a Veda first.")}
                                         disabled={!customRuleForm.targetDepartment}
                                       />
                                     </div>
@@ -2230,7 +2235,7 @@ const ExamManagement = () => {
                                 {customRuleForm.selectionType === 'batch' && (
                                   <Col md={12}>
                                     <div className="mini-option-block">
-                                      <Form.Label>Batch</Form.Label>
+                                      <Form.Label>{translateLabel("Batch")}</Form.Label>
                                       <OptionTileGrid
                                         items={customBatches}
                                         selected={customRuleForm.targetBatches}
@@ -2244,7 +2249,7 @@ const ExamManagement = () => {
                                         }}
                                         getLabel={(batch) => batch.name}
                                         getMeta={(batch) => `${batch.code || 'Batch'} - ${batch.academicYear || 'Year not set'}`}
-                                        emptyText={customRuleForm.targetDepartment ? 'No batches found.' : 'Select a Veda first.'}
+                                        emptyText={customRuleForm.targetDepartment ? translateLabel("No batches found.") : translateLabel("Select a Veda first.")}
                                         disabled={!customRuleForm.targetDepartment}
                                       />
                                     </div>
@@ -2254,13 +2259,13 @@ const ExamManagement = () => {
                                 {customRuleForm.selectionType === 'departmentStandard' && (
                                   <Col md={6}>
                                     <Form.Group>
-                                      <Form.Label>Standard</Form.Label>
+                                      <Form.Label>{translateLabel("Standard")}</Form.Label>
                                       <Form.Select
                                         name="targetDepartmentStandard"
                                         value={customRuleForm.targetDepartmentStandard}
                                         onChange={handleCustomRuleChange}
                                       >
-                                        <option value="">Select Standard</option>
+                                        <option value="">{translateLabel("Select Standard")}</option>
                                         {STANDARD_OPTIONS.map(standard => (
                                           <option key={standard} value={standard}>{standard}</option>
                                         ))}
@@ -2272,7 +2277,7 @@ const ExamManagement = () => {
                                 {customRuleForm.selectionType === 'standard' && (
                                   <Col md={12}>
                                     <div className="mini-option-block">
-                                      <Form.Label>Standard</Form.Label>
+                                      <Form.Label>{translateLabel("Standard")}</Form.Label>
                                       <OptionTileGrid
                                         items={STANDARD_OPTIONS.map(standard => ({ value: standard, name: standard }))}
                                         selected={customRuleForm.targetStandards}
@@ -2293,14 +2298,14 @@ const ExamManagement = () => {
 
                                 <Col md={12}>
                                   <Button variant="outline-primary" onClick={handleAddCustomRule}>
-                                    Add Rule
+                                    {translateLabel("Add Rule")}
                                   </Button>
                                 </Col>
                               </Row>
 
                               <div className="audience-rule-list">
                                 {customAudienceRules.length === 0 ? (
-                                  <p className="text-muted mb-0">No rules added yet.</p>
+                                  <p className="text-muted mb-0">{translateLabel("No rules added yet.")}</p>
                                 ) : (
                                   customAudienceRules.map((rule, index) => (
                                     <div key={`${rule.selectionType}-${index}`} className="audience-rule-chip">
@@ -2313,7 +2318,7 @@ const ExamManagement = () => {
                                           setStudentPreview(null);
                                         }}
                                       >
-                                        Remove
+                                        {translateLabel("Remove")}
                                       </Button>
                                     </div>
                                   ))
@@ -2324,7 +2329,7 @@ const ExamManagement = () => {
 
                           <Col lg={5}>
                             <div className="audience-builder-panel">
-                              <div className="audience-panel-title">Manual student add</div>
+                              <div className="audience-panel-title">{translateLabel("Manual student add")}</div>
                               <div className="student-search-row">
                                 <Form.Control
                                   value={customStudentSearch}
@@ -2335,20 +2340,20 @@ const ExamManagement = () => {
                                       handleSearchCustomStudents();
                                     }
                                   }}
-                                  placeholder="Search name or admission no"
+                                  placeholder={translateLabel("Search name or admission no")}
                                 />
                                 <Button
                                   variant="outline-secondary"
                                   onClick={handleSearchCustomStudents}
                                   disabled={customStudentSearchLoading}
                                 >
-                                  {customStudentSearchLoading ? '...' : 'Search'}
+                                  {customStudentSearchLoading ? '...' : translateLabel("Search")}
                                 </Button>
                               </div>
 
                               <div className="student-picker-results">
                                 {customStudentResults.length === 0 ? (
-                                  <p className="text-muted mb-0">Search to add specific students.</p>
+                                  <p className="text-muted mb-0">{translateLabel("Search to add specific students.")}</p>
                                 ) : (
                                   customStudentResults.map(student => {
                                     const studentId = getStudentId(student);
@@ -2357,14 +2362,14 @@ const ExamManagement = () => {
                                       <div key={studentId} className="student-picker-row">
                                         <div>
                                           <strong>{getStudentName(student)}</strong>
-                                          <span>{getStudentMeta(student) || 'No academic details'}</span>
+                                          <span>{getStudentMeta(student) || translateLabel("No academic details")}</span>
                                         </div>
                                         <Button
                                           variant={selected ? 'success' : 'outline-primary'}
                                           size="sm"
                                           onClick={() => selected ? removeCustomStudent(studentId) : addCustomStudent(student)}
                                         >
-                                          {selected ? 'Added' : 'Add'}
+                                          {selected ? translateLabel("Added") : translateLabel("Add")}
                                         </Button>
                                       </div>
                                     );
@@ -2376,9 +2381,9 @@ const ExamManagement = () => {
 
                           <Col md={12}>
                             <div className="selected-students-panel">
-                              <div className="audience-panel-title">Manually selected students</div>
+                              <div className="audience-panel-title">{translateLabel("Manually selected students")}</div>
                               {selectedCustomStudents.length === 0 ? (
-                                <p className="text-muted mb-0">No manual students selected.</p>
+                                <p className="text-muted mb-0">{translateLabel("No manual students selected.")}</p>
                               ) : (
                                 <div className="selected-student-grid">
                                   {selectedCustomStudents.map(student => {
@@ -2390,7 +2395,7 @@ const ExamManagement = () => {
                                           <small>{getStudentMeta(student)}</small>
                                         </span>
                                         <Button variant="link" size="sm" onClick={() => removeCustomStudent(studentId)}>
-                                          Remove
+                                          {translateLabel("Remove")}
                                         </Button>
                                       </div>
                                     );
@@ -2409,21 +2414,21 @@ const ExamManagement = () => {
                       <Card.Body>
                         <div className="exam-preview-header">
                           <div>
-                            <h6>Audience Preview</h6>
-                            <p>Check the exact student group before announcing the exam.</p>
+                            <h6>{translateLabel("Audience Preview")}</h6>
+                            <p>{translateLabel("Check the exact student group before announcing the exam.")}</p>
                           </div>
                           <Button
                             variant="outline-primary"
                             onClick={handlePreviewStudents}
                             disabled={previewLoading}
                           >
-                            {previewLoading ? 'Checking...' : 'Preview Students'}
+                            {previewLoading ? translateLabel("Checking...") : translateLabel("Preview Students")}
                           </Button>
                         </div>
 
                         {studentPreview?.error && (
                           <Alert variant="danger" className="mb-0 mt-3">
-                            {studentPreview.error}
+                            {translateLabel(studentPreview.error)}
                           </Alert>
                         )}
 
@@ -2431,7 +2436,7 @@ const ExamManagement = () => {
                           <div className="exam-preview-results">
                             <div className="exam-preview-count">
                               <strong>{studentPreview.totalStudents}</strong>
-                              <span>students matched</span>
+                              <span>{translateLabel("students matched")}</span>
                             </div>
                             <div className="exam-preview-list">
                               {studentPreview.students.length > 0 ? (
@@ -2439,13 +2444,13 @@ const ExamManagement = () => {
                                   <div key={student._id} className="exam-preview-student">
                                     <strong>{student.fullName}</strong>
                                     <span>
-                                      {student.admissionNo || 'No admission no'}
+                                      {student.admissionNo || translateLabel("No admission no")}
                                       {student.currentStandard ? ` | ${student.currentStandard}` : ''}
                                     </span>
                                   </div>
                                 ))
                               ) : (
-                                <p className="text-muted mb-0">No active students match this selection.</p>
+                                <p className="text-muted mb-0">{translateLabel("No active students match this selection.")}</p>
                               )}
                             </div>
                           </div>
@@ -2458,22 +2463,22 @@ const ExamManagement = () => {
               </Tab>
 
               {/* Subjects Tab */}
-              <Tab eventKey="subjects" title="Subjects">
+              <Tab eventKey="subjects" title={translateLabel("Subjects")}>
                 <div className="exam-wizard-panel">
                   <div className="exam-wizard-heading">
                     <div>
-                      <span>Step 3</span>
-                      <h5>Subjects & Marking</h5>
-                      <p>Select subjects with one click. The marks configuration appears immediately below.</p>
+                      <span>{translateLabel("Step 3")}</span>
+                      <h5>{translateLabel("Subjects & Marking")}</h5>
+                      <p>{translateLabel("Select subjects with one click. The marks configuration appears immediately below.")}</p>
                     </div>
-                    <Badge bg="primary">{examFormData.subjects.length} selected</Badge>
+                    <Badge bg="primary">{examFormData.subjects.length}{" " + translateLabel("selected")}</Badge>
                   </div>
 
                   <Row className="g-3">
                   <Col md={12}>
                     <div className="subject-picker-grid">
                       {subjects.length === 0 ? (
-                        <div className="option-empty-state">No subjects available. Add subjects first.</div>
+                        <div className="option-empty-state">{translateLabel("No subjects available. Add subjects first.")}</div>
                       ) : (
                         subjects.map(subject => {
                           const selected = examFormData.subjects.some(item => getSubjectId(item)?.toString() === subject._id.toString());
@@ -2484,7 +2489,7 @@ const ExamManagement = () => {
                               className={`subject-picker-card ${selected ? 'selected' : ''}`}
                               onClick={() => toggleSubject(subject._id)}
                             >
-                              <span className="option-check">{selected ? 'Selected' : ''}</span>
+                              <span className="option-check">{selected ? translateLabel("Selected") : ''}</span>
                               <strong>{subject.name}</strong>
                               <small>{subject.code}</small>
                             </button>
@@ -2496,7 +2501,7 @@ const ExamManagement = () => {
 
                   {examFormData.subjects.length > 0 && (
                     <Col md={12}>
-	                      <h6>Selected Subjects</h6>
+	                      <h6>{translateLabel("Selected Subjects")}</h6>
                       <ListGroup>
                         {examFormData.subjects.map((subj, index) => {
                           const subjectId = getSubjectId(subj)?.toString();
@@ -2506,8 +2511,8 @@ const ExamManagement = () => {
                               <div className="exam-subject-config-main">
                                 <strong>{subject?.name}</strong> ({subject?.code})
                                 <div className="exam-subject-number-grid">
-                                  <Form.Group><Form.Label>Full marks</Form.Label><Form.Control type="number" min="1" value={subj.maxMarks} onChange={e => updateSubjectConfig(subjectId, { maxMarks: Number(e.target.value) })} /></Form.Group>
-                                  <Form.Group><Form.Label>Pass marks</Form.Label><Form.Control type="number" min="0" max={subj.maxMarks} value={subj.passingMarks} onChange={e => updateSubjectConfig(subjectId, { passingMarks: Number(e.target.value) })} /></Form.Group>
+                                  <Form.Group><Form.Label>{translateLabel("Full marks")}</Form.Label><Form.Control type="number" min="1" value={subj.maxMarks} onChange={e => updateSubjectConfig(subjectId, { maxMarks: Number(e.target.value) })} /></Form.Group>
+                                  <Form.Group><Form.Label>{translateLabel("Pass marks")}</Form.Label><Form.Control type="number" min="0" max={subj.maxMarks} value={subj.passingMarks} onChange={e => updateSubjectConfig(subjectId, { passingMarks: Number(e.target.value) })} /></Form.Group>
                                 </div>
                                 <label className={`exam-toggle-card compact ${subj.useDivisions ? 'is-selected' : ''}`}>
                                   <Form.Check type="switch" checked={Boolean(subj.useDivisions)} onChange={e => updateSubjectConfig(subjectId, {
@@ -2515,31 +2520,31 @@ const ExamManagement = () => {
                                     maxMarks: e.target.checked ? 100 : subj.maxMarks,
                                     divisions: e.target.checked ? Array.from({ length: 10 }, (_, i) => ({ name: `Division ${i + 1}`, maxMarks: 10, order: i + 1 })) : []
                                   })} />
-                                  <span className="exam-toggle-copy"><strong>10-division marking</strong><small>10 divisions, 10 marks each</small></span>
+                                  <span className="exam-toggle-copy"><strong>{translateLabel("10-division marking")}</strong><small>{translateLabel("10 divisions, 10 marks each")}</small></span>
                                 </label>
                                 <details className="subject-access-details">
-                                  <summary>Result report settings</summary>
-                                  <Form.Check id={`result-total-${subjectId}`} label="Include in result total" checked={subj.includeInResultTotal !== false} onChange={e => updateSubjectConfig(subjectId, { includeInResultTotal: e.target.checked })} />
+                                  <summary>{translateLabel("Result report settings")}</summary>
+                                  <Form.Check id={`result-total-${subjectId}`} label={translateLabel("Include in result total")} checked={subj.includeInResultTotal !== false} onChange={e => updateSubjectConfig(subjectId, { includeInResultTotal: e.target.checked })} />
                                   <Form.Group controlId={`result-mark-type-${subjectId}`}>
-                                    <Form.Label>Recorded marks represent</Form.Label>
+                                    <Form.Label>{translateLabel("Recorded marks represent")}</Form.Label>
                                     <Form.Select value={subj.reportMarkType || 'total'} onChange={e => updateSubjectConfig(subjectId, { reportMarkType: e.target.value })}>
-                                      <option value="total">Total only</option>
-                                      <option value="oral">Oral examination</option>
-                                      <option value="written">Written examination</option>
+                                      <option value="total">{translateLabel("Total only")}</option>
+                                      <option value="oral">{translateLabel("Oral examination")}</option>
+                                      <option value="written">{translateLabel("Written examination")}</option>
                                     </Form.Select>
                                   </Form.Group>
                                 </details>
                                 <details className="subject-access-details">
-                                  <summary>Teacher access ({subj.teacherAccess?.length || 0})</summary>
-                                  <p>Choose Edit marks, View only, or No access for this subject.</p>
+                                  <summary>{translateLabel("Teacher access (")}{subj.teacherAccess?.length || 0})</summary>
+                                  <p>{translateLabel("Choose Edit marks, View only, or No access for this subject.")}</p>
                                   <div className="subject-access-grid">{teachers.map(teacher => {
                                     const id = getTeacherUserId(teacher);
                                     const assigned = subj.teacherAccess?.find(link => (link.teacher?._id || link.teacher)?.toString() === id?.toString())?.permission || '';
-                                    return <label key={id}><span>{getTeacherName(teacher)}</span><Form.Select size="sm" value={assigned} onChange={e => setSubjectTeacherPermission(subjectId, id, e.target.value)}><option value="">No access</option><option value="view">View only</option><option value="edit">Edit marks</option></Form.Select></label>;
+                                    return <label key={id}><span>{getTeacherName(teacher)}</span><Form.Select size="sm" value={assigned} onChange={e => setSubjectTeacherPermission(subjectId, id, e.target.value)}><option value="">{translateLabel("No access")}</option><option value="view">{translateLabel("View only")}</option><option value="edit">{translateLabel("Edit marks")}</option></Form.Select></label>;
                                   })}</div>
                                 </details>
                               </div>
-                              <Badge bg={subj.useDivisions ? 'info' : 'light'} text={subj.useDivisions ? undefined : 'dark'}>{subj.useDivisions ? '10 divisions' : `${subj.maxMarks} marks`}</Badge>
+                              <Badge bg={subj.useDivisions ? 'info' : 'light'} text={subj.useDivisions ? undefined : 'dark'}>{subj.useDivisions ? translateLabel("10 divisions") : translateLabel("{0} marks", { 0: subj.maxMarks })}</Badge>
                             </ListGroup.Item>
                           );
                         })}
@@ -2551,16 +2556,16 @@ const ExamManagement = () => {
               </Tab>
 
               {/* Additional Info Tab */}
-              <Tab eventKey="access" title="Teacher Access">
+              <Tab eventKey="access" title={translateLabel("Teacher Access")}>
                 <Row className="g-3">
                   <Col md={12}>
                     <div className="exam-field-card">
                       <div className="field-card-header">
                         <div>
-                          <h6>Whole Exam View Only</h6>
-                          <p>Selected teachers can view this exam and every subject result, but cannot enter or edit marks. Subject marking permission is managed separately inside each selected subject.</p>
+                          <h6>{translateLabel("Whole Exam View Only")}</h6>
+                          <p>{translateLabel("Selected teachers can view this exam and every subject result, but cannot enter or edit marks. Subject marking permission is managed separately inside each selected subject.")}</p>
                         </div>
-                        <Badge bg="primary">{examFormData.accessTeachers.length} selected</Badge>
+                        <Badge bg="primary">{examFormData.accessTeachers.length}{" " + translateLabel("selected")}</Badge>
                       </div>
                       <OptionTileGrid
                         items={teachers.map(teacher => ({
@@ -2573,7 +2578,7 @@ const ExamManagement = () => {
                         onToggle={(value) => toggleArrayValue('accessTeachers', value)}
                         getLabel={(teacher) => teacher.label}
                         getMeta={(teacher) => teacher.meta}
-                        emptyText="No active teachers found."
+                        emptyText={translateLabel("No active teachers found.")}
                         columns="teacher"
                       />
                     </div>
@@ -2582,31 +2587,31 @@ const ExamManagement = () => {
               </Tab>
 
               {/* Additional Info Tab */}
-              <Tab eventKey="additional" title="Additional">
+              <Tab eventKey="additional" title={translateLabel("Additional")}>
                 <Row className="g-3">
                   <Col md={12}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Instructions</Form.Label>
+                      <Form.Label>{translateLabel("Instructions")}</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={4}
                         name="instructions"
                         value={examFormData.instructions}
                         onChange={handleExamFormChange}
-                        placeholder="Enter exam instructions for students..."
+                        placeholder={translateLabel("Enter exam instructions for students...")}
                       />
                     </Form.Group>
                   </Col>
                   <Col md={12}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Remarks</Form.Label>
+                      <Form.Label>{translateLabel("Remarks")}</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={3}
                         name="remarks"
                         value={examFormData.remarks}
                         onChange={handleExamFormChange}
-                        placeholder="Internal remarks about the exam..."
+                        placeholder={translateLabel("Internal remarks about the exam...")}
                       />
                     </Form.Group>
                   </Col>
@@ -2616,16 +2621,16 @@ const ExamManagement = () => {
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowExamModal(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
               {loading ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
-                  {editingExam ? 'Updating...' : 'Creating...'}
+                  {editingExam ? translateLabel("Updating...") : translateLabel("Creating...")}
                 </>
               ) : (
-                editingExam ? 'Update Exam' : 'Create Exam'
+                editingExam ? translateLabel("Update Exam") : translateLabel("Create Exam")
               )}
             </Button>
           </Modal.Footer>
@@ -2634,15 +2639,15 @@ const ExamManagement = () => {
 
       {/* Create Subject Modal */}
       <Modal show={showSubjectModal} onHide={() => setShowSubjectModal(false)} scrollable>
-        <Modal.Header closeButton>
-          <Modal.Title>Add New Subject</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Add New Subject")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleSubjectSubmit}>
           <Modal.Body>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Subject Name *</Form.Label>
+                  <Form.Label>{translateLabel("Subject Name *")}</Form.Label>
                   <Form.Control
                     type="text"
                     name="name"
@@ -2654,7 +2659,7 @@ const ExamManagement = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Subject Code *</Form.Label>
+                  <Form.Label>{translateLabel("Subject Code *")}</Form.Label>
                   <Form.Control
                     type="text"
                     name="code"
@@ -2666,22 +2671,22 @@ const ExamManagement = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Category</Form.Label>
+                  <Form.Label>{translateLabel("Category")}</Form.Label>
                   <Form.Select
                     name="category"
                     value={subjectFormData.category}
                     onChange={handleSubjectFormChange}
                   >
-                    <option value="theory">Theory</option>
-                    <option value="practical">Practical</option>
-                    <option value="core">Core</option>
-                    <option value="elective">Elective</option>
+                    <option value="theory">{translateLabel("Theory")}</option>
+                    <option value="practical">{translateLabel("Practical")}</option>
+                    <option value="core">{translateLabel("Core")}</option>
+                    <option value="elective">{translateLabel("Elective")}</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Credits</Form.Label>
+                  <Form.Label>{translateLabel("Credits")}</Form.Label>
                   <Form.Control
                     type="number"
                     name="credits"
@@ -2693,7 +2698,7 @@ const ExamManagement = () => {
               </Col>
               <Col md={12}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Description</Form.Label>
+                  <Form.Label>{translateLabel("Description")}</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={3}
@@ -2707,16 +2712,16 @@ const ExamManagement = () => {
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowSubjectModal(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
               {loading ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
-                  Creating...
+                  {translateLabel("Creating...")}
                 </>
               ) : (
-                'Create Subject'
+                translateLabel("Create Subject")
               )}
             </Button>
           </Modal.Footer>
@@ -2725,8 +2730,8 @@ const ExamManagement = () => {
 
       {/* View Subjects Modal */}
       <Modal show={showSubjectsListModal} onHide={() => setShowSubjectsListModal(false)} size="lg" scrollable>
-        <Modal.Header closeButton>
-          <Modal.Title>All Subjects</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("All Subjects")}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {loading && (
@@ -2736,18 +2741,18 @@ const ExamManagement = () => {
           )}
           {!loading && subjects.length === 0 ? (
             <div className="text-center py-4">
-              <p className="text-muted">No subjects found. Create your first subject!</p>
+              <p className="text-muted">{translateLabel("No subjects found. Create your first subject!")}</p>
             </div>
           ) : (
             <div className="table-responsive">
               <Table striped hover>
                 <thead>
                   <tr>
-                    <th>Name</th>
-                    <th>Code</th>
-                    <th>Category</th>
-                    <th>Credits</th>
-                    <th>Actions</th>
+                    <th>{translateLabel("Name")}</th>
+                    <th>{translateLabel("Code")}</th>
+                    <th>{translateLabel("Category")}</th>
+                    <th>{translateLabel("Credits")}</th>
+                    <th>{translateLabel("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2756,16 +2761,16 @@ const ExamManagement = () => {
                       <td>
                         {subject.name}
                         {!subject.isActive && (
-                          <Badge bg="secondary" className="ms-2">Inactive</Badge>
+                          <Badge bg="secondary" className="ms-2">{translateLabel("Inactive")}</Badge>
                         )}
                       </td>
                       <td>
                         <Badge bg="info">{subject.code}</Badge>
                       </td>
                       <td>
-                        <Badge bg="secondary">{subject.category || 'N/A'}</Badge>
+                        <Badge bg="secondary">{subject.category || translateLabel("N/A")}</Badge>
                       </td>
-                      <td>{subject.credits || 'N/A'}</td>
+                      <td>{subject.credits || translateLabel("N/A")}</td>
                       <td>
                         {canDelete && subject.isActive && (
                           <Button
@@ -2774,11 +2779,11 @@ const ExamManagement = () => {
                             onClick={() => handleDeleteSubject(subject._id)}
                             disabled={loading}
                           >
-                            Delete
+                            {translateLabel("Delete")}
                           </Button>
                         )}
                         {!subject.isActive && (
-                          <span className="text-muted text-sm">Deleted</span>
+                          <span className="text-muted text-sm">{translateLabel("Deleted")}</span>
                         )}
                       </td>
                     </tr>
@@ -2790,7 +2795,7 @@ const ExamManagement = () => {
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowSubjectsListModal(false)}>
-            Close
+            {translateLabel("Close")}
           </Button>
           {canCreate && (
             <Button 
@@ -2801,7 +2806,7 @@ const ExamManagement = () => {
                 setShowSubjectModal(true);
               }}
             >
-              Add New Subject
+              {translateLabel("Add New Subject")}
             </Button>
           )}
         </Modal.Footer>
@@ -2809,49 +2814,49 @@ const ExamManagement = () => {
 
       {/* Manage Marks Modal */}
       <Modal show={showMarksModal} onHide={() => setShowMarksModal(false)} size="xl" fullscreen="sm-down" scrollable>
-        <Modal.Header closeButton>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>
-            Manage Marks - {selectedExam?.name}
+            {translateLabel("Manage Marks -") + " "}{selectedExam?.name}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
           {showMarksModal && message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })} dismissible>{message.text}</Alert>}
           <div className="marks-summary-grid mb-3">
             <div className="marks-summary-card">
-              <span>Total Students</span>
+              <span>{translateLabel("Total Students")}</span>
               <strong>{resultSummary.totalStudents}</strong>
             </div>
             <div className="marks-summary-card">
-              <span>Marks Entered</span>
+              <span>{translateLabel("Marks Entered")}</span>
               <strong>{resultSummary.enteredCount}</strong>
             </div>
             <div className="marks-summary-card">
-              <span>Passed</span>
+              <span>{translateLabel("Passed")}</span>
               <strong>{resultSummary.passedCount}</strong>
             </div>
             <div className="marks-summary-card">
-              <span>Average</span>
+              <span>{translateLabel("Average")}</span>
               <strong>{resultSummary.average.toFixed(1)}%</strong>
             </div>
           </div>
 
           <Tabs activeKey={marksTab} onSelect={key => setMarksTab(key)} className="mb-3">
-            <Tab eventKey="overview" title="Result Overview">
+            <Tab eventKey="overview" title={translateLabel("Result Overview")}>
               <Row className="g-3">
                 <Col lg={7}>
                   <Card>
                     <Card.Header>
-                      <h6 className="mb-0">Subject Performance</h6>
+                      <h6 className="mb-0">{translateLabel("Subject Performance")}</h6>
                     </Card.Header>
                     <Card.Body className="p-0">
                       <div className="table-responsive">
                         <Table hover className="mb-0">
                           <thead>
                             <tr>
-                              <th>Subject</th>
-                              <th>Entered</th>
-                              <th>Average</th>
-                              <th>Passed</th>
+                              <th>{translateLabel("Subject")}</th>
+                              <th>{translateLabel("Entered")}</th>
+                              <th>{translateLabel("Average")}</th>
+                              <th>{translateLabel("Passed")}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2872,7 +2877,7 @@ const ExamManagement = () => {
                 <Col lg={5}>
                   <Card>
                     <Card.Header>
-                      <h6 className="mb-0">Top Students</h6>
+                      <h6 className="mb-0">{translateLabel("Top Students")}</h6>
                     </Card.Header>
                     <Card.Body>
                       <div className="marks-rank-list">
@@ -2890,7 +2895,7 @@ const ExamManagement = () => {
                             </div>
                           ))
                         ) : (
-                          <p className="text-muted mb-0">Marks have not been entered yet.</p>
+                          <p className="text-muted mb-0">{translateLabel("Marks have not been entered yet.")}</p>
                         )}
                       </div>
                     </Card.Body>
@@ -2899,13 +2904,13 @@ const ExamManagement = () => {
               </Row>
             </Tab>
 
-            <Tab eventKey="subject-entry" title="Marks Entry">
+            <Tab eventKey="subject-entry" title={translateLabel("Marks Entry")}>
               <Card className="marks-entry-panel">
                 <Card.Body>
                   <Row className="g-3 align-items-end mb-3">
                     <Col md={5}>
                       <Form.Group>
-                        <Form.Label htmlFor="marks-entry-subject">Subject</Form.Label>
+                        <Form.Label htmlFor="marks-entry-subject">{translateLabel("Subject")}</Form.Label>
                         <Form.Select
                           id="marks-entry-subject"
                           value={selectedSubjectForEntry}
@@ -2915,7 +2920,7 @@ const ExamManagement = () => {
                             const subjectId = getSubjectId(subjectConfig);
                             return (
                               <option key={subjectId} value={subjectId}>
-                                {getSubjectName(subjectConfig)} ({subjectConfig.maxMarks || 100} marks)
+                                {getSubjectName(subjectConfig)} ({subjectConfig.maxMarks || 100}{" " + translateLabel("marks)")}
                               </option>
                             );
                           })}
@@ -2924,40 +2929,40 @@ const ExamManagement = () => {
                     </Col>
                     <Col md={4}>
                       <Form.Group>
-                        <Form.Label htmlFor="marks-entry-search">Search Students</Form.Label>
+                        <Form.Label htmlFor="marks-entry-search">{translateLabel("Search Students")}</Form.Label>
                         <Form.Control
                           id="marks-entry-search"
                           value={marksSearch}
                           onChange={(e) => { setMarksSearch(e.target.value); setMobileMarksIndex(0); }}
-                          placeholder="Name or admission no..."
+                          placeholder={translateLabel("Name or admission no...")}
                         />
                       </Form.Group>
                     </Col>
                   </Row>
 
                   {filteredEligibleStudents.length > 0 && (
-                    <nav className="mobile-marks-pagination" aria-label="Marks entry students">
-                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(Math.max(0, mobileMarksIndex - 1))} disabled={mobileMarksIndex === 0}>Previous</Button>
+                    <nav className="mobile-marks-pagination" aria-label={translateLabel("Marks entry students")}>
+                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(Math.max(0, mobileMarksIndex - 1))} disabled={mobileMarksIndex === 0}>{translateLabel("Previous")}</Button>
                       <span aria-live="polite">{Math.min(mobileMarksIndex + 1, filteredEligibleStudents.length)} / {filteredEligibleStudents.length}</span>
-                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(mobileMarksIndex + 1)} disabled={mobileMarksIndex >= filteredEligibleStudents.length - 1}>Next</Button>
+                      <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(mobileMarksIndex + 1)} disabled={mobileMarksIndex >= filteredEligibleStudents.length - 1}>{translateLabel("Next")}</Button>
                     </nav>
                   )}
-                  {!filteredEligibleStudents.length && <p className="text-muted mb-0">No students match.</p>}
+                  {!filteredEligibleStudents.length && <p className="text-muted mb-0">{translateLabel("No students match.")}</p>}
                   <div className="marks-grid-table">
                     <Table hover className="mb-0 mobile-record-table mobile-marks-table">
                       <thead>
                         <tr>
-                          <th>Admission</th>
-                          <th>Student</th>
-                          <th>Status</th>
+                          <th>{translateLabel("Admission")}</th>
+                          <th>{translateLabel("Student")}</th>
+                          <th>{translateLabel("Status")}</th>
                           {selectedSubjectConfig?.useDivisions ? (
                             selectedSubjectConfig.divisions?.map((division, index) => (
                               <th key={division.name || index} className="division-mark-heading">D{index + 1}<small>/{division.maxMarks || 10}</small></th>
                             ))
-                          ) : <th style={{ width: '130px' }}>Marks <small>/{selectedSubjectMaxMarks}</small></th>}
-                          <th>Total</th>
-                          <th>Teacher Remarks</th>
-                          <th>Internal Remarks</th>
+                          ) : <th style={{ width: '130px' }}>{translateLabel("Marks") + " "}<small>/{selectedSubjectMaxMarks}</small></th>}
+                          <th>{translateLabel("Total")}</th>
+                          <th>{translateLabel("Teacher Remarks")}</th>
+                          <th>{translateLabel("Internal Remarks")}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -2970,27 +2975,27 @@ const ExamManagement = () => {
                             </td>
                             <td data-label="Status">
                               <Form.Select
-                                aria-label={`Attendance for ${student.fullName}`}
+                                aria-label={translateLabel("Attendance for {0}", { 0: student.fullName })}
                                 size="sm"
                                 value={subjectMarksGrid[student._id]?.isPresent === false ? 'absent' : 'present'}
                                 disabled={!canEditSelectedSubject}
                                 onChange={(e) => handleSubjectGridChange(student._id, 'isPresent', e.target.value === 'present')}
-                              ><option value="present">Present</option><option value="absent">Absent</option></Form.Select>
-                              {subjectMarksGrid[student._id]?.isPresent === false && <Form.Control size="sm" className="mt-1" value={subjectMarksGrid[student._id]?.absentReason || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'absentReason', e.target.value)} placeholder="Reason" />}
+                              ><option value="present">{translateLabel("Present")}</option><option value="absent">{translateLabel("Absent")}</option></Form.Select>
+                              {subjectMarksGrid[student._id]?.isPresent === false && <Form.Control size="sm" className="mt-1" value={subjectMarksGrid[student._id]?.absentReason || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'absentReason', e.target.value)} placeholder={translateLabel("Reason")} />}
                             </td>
                             {selectedSubjectConfig?.useDivisions ? selectedSubjectConfig.divisions?.map((division, index) => (
-                              <td key={division.name || index} className="division-mark-cell" data-label={`D${index + 1} / ${division.maxMarks || 10}`}><Form.Control aria-label={`Division ${index + 1} marks for ${student.fullName}`} type="number" inputMode="decimal" min="0" max={division.maxMarks || 10} value={subjectMarksGrid[student._id]?.divisionMarks?.[index]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleDivisionGridChange(student._id, index, e.target.value)} /></td>
-                            )) : <td data-label={`Marks / ${selectedSubjectMaxMarks}`}><Form.Control aria-label={`Marks for ${student.fullName}`} type="number" inputMode="decimal" min="0" max={selectedSubjectMaxMarks} value={subjectMarksGrid[student._id]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleSubjectGridChange(student._id, 'marksObtained', e.target.value)} placeholder={`/${selectedSubjectMaxMarks}`} /></td>}
-                            <td data-label="Total"><strong>{subjectMarksGrid[student._id]?.isPresent === false ? 'Absent' : selectedSubjectConfig?.useDivisions ? (subjectMarksGrid[student._id]?.divisionMarks || []).reduce((sum, mark) => sum + Number(mark.marksObtained || 0), 0) : (subjectMarksGrid[student._id]?.marksObtained === '' ? '-' : subjectMarksGrid[student._id]?.marksObtained ?? '-')}</strong></td>
+                              <td key={division.name || index} className="division-mark-cell" data-label={`D${index + 1} / ${division.maxMarks || 10}`}><Form.Control aria-label={translateLabel("Division {0} marks for {1}", { 0: index + 1, 1: student.fullName })} type="number" inputMode="decimal" min="0" max={division.maxMarks || 10} value={subjectMarksGrid[student._id]?.divisionMarks?.[index]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleDivisionGridChange(student._id, index, e.target.value)} /></td>
+                            )) : <td data-label={`Marks / ${selectedSubjectMaxMarks}`}><Form.Control aria-label={translateLabel("Marks for {0}", { 0: student.fullName })} type="number" inputMode="decimal" min="0" max={selectedSubjectMaxMarks} value={subjectMarksGrid[student._id]?.marksObtained ?? ''} disabled={!canEditSelectedSubject || subjectMarksGrid[student._id]?.isPresent === false} onChange={(e) => handleSubjectGridChange(student._id, 'marksObtained', e.target.value)} placeholder={`/${selectedSubjectMaxMarks}`} /></td>}
+                            <td data-label="Total"><strong>{subjectMarksGrid[student._id]?.isPresent === false ? translateLabel("Absent") : selectedSubjectConfig?.useDivisions ? (subjectMarksGrid[student._id]?.divisionMarks || []).reduce((sum, mark) => sum + Number(mark.marksObtained || 0), 0) : (subjectMarksGrid[student._id]?.marksObtained === '' ? '-' : subjectMarksGrid[student._id]?.marksObtained ?? '-')}</strong></td>
                             <td className="remarks-cell" data-label="Teacher remarks">
                               <Form.Control
                                 value={subjectMarksGrid[student._id]?.teacherRemarks || ''}
                                 disabled={!canEditSelectedSubject}
                                 onChange={(e) => handleSubjectGridChange(student._id, 'teacherRemarks', e.target.value)}
-                                placeholder="Optional"
+                                placeholder={translateLabel("Optional")}
                               />
                             </td>
-                            <td className="remarks-cell" data-label="Internal remarks"><Form.Control value={subjectMarksGrid[student._id]?.internalRemarks || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'internalRemarks', e.target.value)} placeholder="Office only" /></td>
+                            <td className="remarks-cell" data-label="Internal remarks"><Form.Control value={subjectMarksGrid[student._id]?.internalRemarks || ''} disabled={!canEditSelectedSubject} onChange={(e) => handleSubjectGridChange(student._id, 'internalRemarks', e.target.value)} placeholder={translateLabel("Office only")} /></td>
                           </tr>
                         ))}
                       </tbody>
@@ -3004,11 +3009,11 @@ const ExamManagement = () => {
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowMarksModal(false)}>
-            Close
+            {translateLabel("Close")}
           </Button>
           {marksTab === 'subject-entry' && canEditSelectedSubject && (
             <Button onClick={handleSaveSubjectMarks} disabled={savingSubjectMarks || !selectedSubjectForEntry}>
-              {savingSubjectMarks ? 'Saving...' : 'Save Subject Marks'}
+              {savingSubjectMarks ? translateLabel("Saving...") : translateLabel("Save Subject Marks")}
             </Button>
           )}
         </Modal.Footer>
@@ -3016,9 +3021,9 @@ const ExamManagement = () => {
 
       {/* Enter Marks Modal */}
       <Modal show={showMarksEntryModal} onHide={() => setShowMarksEntryModal(false)} size="lg" scrollable>
-        <Modal.Header closeButton>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>
-            Enter Marks - {selectedStudent?.fullName}
+            {translateLabel("Enter Marks -") + " "}{selectedStudent?.fullName}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
@@ -3026,9 +3031,9 @@ const ExamManagement = () => {
             <>
               <Card className="mb-3">
                 <Card.Body>
-                  <h6>Exam: {selectedExam.name}</h6>
+                  <h6>{translateLabel("Exam:") + " "}{selectedExam.name}</h6>
                   <small className="text-muted">
-                    Date: {new Date(selectedExam.examDate).toLocaleDateString()}
+                    {translateLabel("Date:") + " "}{new Date(selectedExam.examDate).toLocaleDateString()}
                   </small>
                 </Card.Body>
               </Card>
@@ -3036,7 +3041,7 @@ const ExamManagement = () => {
               <Form.Group className="mb-3">
                 <Form.Check
                   type="checkbox"
-                  label="Student is Present"
+                  label={translateLabel("Student is Present")}
                   name="isPresent"
                   checked={marksFormData.isPresent}
                   onChange={handleMarksFormChange}
@@ -3046,20 +3051,20 @@ const ExamManagement = () => {
 
               {!marksFormData.isPresent && (
                 <Form.Group className="mb-3">
-                  <Form.Label>Absent Reason</Form.Label>
+                  <Form.Label>{translateLabel("Absent Reason")}</Form.Label>
                   <Form.Control
                     type="text"
                     name="absentReason"
                     value={marksFormData.absentReason}
                     onChange={handleMarksFormChange}
-                    placeholder="Reason for absence..."
+                    placeholder={translateLabel("Reason for absence...")}
                   />
                 </Form.Group>
               )}
 
               {marksFormData.isPresent && selectedExam.subjects && (
                 <>
-                  <h6 className="mb-3">Subject Marks</h6>
+                  <h6 className="mb-3">{translateLabel("Subject Marks")}</h6>
                   {selectedExam.subjects.map((examSubject, index) => {
                     const subject = examSubject.subject;
                     const subjectId = subject._id || subject;
@@ -3081,9 +3086,8 @@ const ExamManagement = () => {
                               <strong>{subject.name || subject}</strong>
                               <br />
                               <small className="text-muted">
-                                Max: {examSubject.maxMarks || 100} | 
-                                Pass: {examSubject.passingMarks || 40}
-                                {useDivisions && <span> | 10 Divisions (10 marks each)</span>}
+                                {translateLabel("Max:") + " "}{examSubject.maxMarks || 100}{" " + translateLabel("| Pass:") + " "}{examSubject.passingMarks || 40}
+                                {useDivisions && <span>{" " + translateLabel("| 10 Divisions (10 marks each)")}</span>}
                               </small>
                             </Col>
                           </Row>
@@ -3092,13 +3096,13 @@ const ExamManagement = () => {
                             // Division-based marking
                             <Row className="mt-3">
                               <Col md={12}>
-                                <h6 className="mb-2">Division Marks (10 marks each)</h6>
+                                <h6 className="mb-2">{translateLabel("Division Marks (10 marks each)")}</h6>
                                 <Row>
                                   {(subjectMark.divisionMarks || initializeDivisionMarks()).map((div, divIndex) => (
                                     <Col md={6} key={divIndex} className="mb-2">
                                       <Form.Group>
                                         <Form.Label className="small">
-                                          {div.divisionName || `Division ${divIndex + 1}`} (Max: {div.maxMarks || 10})
+                                          {div.divisionName || translateLabel("Division {0}", { 0: divIndex + 1 })}{" " + translateLabel("(Max:") + " "}{div.maxMarks || 10})
                                         </Form.Label>
                                         <Form.Control
                                           type="number"
@@ -3116,13 +3120,13 @@ const ExamManagement = () => {
                                   ))}
                                 </Row>
                                 <Alert variant="info" className="mt-2 mb-0 py-2">
-                                  <strong>Total: {subjectMark.marksObtained || 0}/{examSubject.maxMarks || 100}</strong>
+                                  <strong>{translateLabel("Total:") + " "}{subjectMark.marksObtained || 0}/{examSubject.maxMarks || 100}</strong>
                                   {' '}
                                   ({((subjectMark.marksObtained || 0) / (examSubject.maxMarks || 100) * 100).toFixed(1)}%)
                                   {subjectMark.marksObtained >= (examSubject.passingMarks || 40) ? (
-                                    <Badge bg="success" className="ms-2">Pass</Badge>
+                                    <Badge bg="success" className="ms-2">{translateLabel("Pass")}</Badge>
                                   ) : (
-                                    <Badge bg="danger" className="ms-2">Fail</Badge>
+                                    <Badge bg="danger" className="ms-2">{translateLabel("Fail")}</Badge>
                                   )}
                                 </Alert>
                               </Col>
@@ -3132,7 +3136,7 @@ const ExamManagement = () => {
                             <Row className="mt-3">
                               <Col md={6}>
                                 <Form.Group>
-                                  <Form.Label>Marks Obtained</Form.Label>
+                                  <Form.Label>{translateLabel("Marks Obtained")}</Form.Label>
                                   <Form.Control
                                     type="number"
                                     name={`subject_${subjectId}`}
@@ -3148,9 +3152,9 @@ const ExamManagement = () => {
                               <Col md={6}>
                                 <div className="mt-4">
                                   {subjectMark.marksObtained >= (examSubject.passingMarks || 40) ? (
-                                    <Badge bg="success">Pass</Badge>
+                                    <Badge bg="success">{translateLabel("Pass")}</Badge>
                                   ) : (
-                                    <Badge bg="danger">Fail</Badge>
+                                    <Badge bg="danger">{translateLabel("Fail")}</Badge>
                                   )}
                                   <br />
                                   <small>
@@ -3168,26 +3172,26 @@ const ExamManagement = () => {
               )}
 
               <Form.Group className="mb-3">
-                <Form.Label>Teacher Remarks</Form.Label>
+                <Form.Label>{translateLabel("Teacher Remarks")}</Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={3}
                   name="teacherRemarks"
                   value={marksFormData.teacherRemarks}
                   onChange={handleMarksFormChange}
-                  placeholder="Additional remarks about the student's performance..."
+                  placeholder={translateLabel("Additional remarks about the student's performance...")}
                 />
               </Form.Group>
 
               <Form.Group className="mb-3">
-                <Form.Label>Internal Remarks</Form.Label>
+                <Form.Label>{translateLabel("Internal Remarks")}</Form.Label>
                 <Form.Control
                   as="textarea"
                   rows={2}
                   name="remarks"
                   value={marksFormData.remarks}
                   onChange={handleMarksFormChange}
-                  placeholder="Internal notes (not visible to students/parents)..."
+                  placeholder={translateLabel("Internal notes (not visible to students/parents)...")}
                 />
               </Form.Group>
             </>
@@ -3195,10 +3199,10 @@ const ExamManagement = () => {
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowMarksEntryModal(false)}>
-            Cancel
+            {translateLabel("Cancel")}
           </Button>
           <Button variant="primary" onClick={handleSaveMarks} disabled={loading}>
-            {loading ? <Spinner size="sm" /> : 'Save marks'}
+            {loading ? <Spinner size="sm" /> : translateLabel("Save marks")}
           </Button>
         </Modal.Footer>
       </Modal>

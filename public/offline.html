@@ -18,5 +18,22 @@
   </head>
   <body>
     <main><section><img src="/gurukul-official-logo.png?v=2" alt="Ved Vignan Maha Vidya Peeth" /><h1>You are offline</h1><p>Reconnect to the internet to load the latest Gurukul records.</p><button onclick="location.reload()">Try again</button></section></main>
+    <script>
+      const messages = {
+        hi: ['ऑफ़लाइन', 'आप ऑफ़लाइन हैं', 'गुरुकुल के नवीनतम रिकॉर्ड देखने के लिए इंटरनेट से फिर जुड़ें।', 'फिर से प्रयास करें'],
+        kn: ['ಆಫ್‌ಲೈನ್', 'ನೀವು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೀರಿ', 'ಗುರುಕುಲದ ಇತ್ತೀಚಿನ ದಾಖಲೆಗಳನ್ನು ನೋಡಲು ಮತ್ತೆ ಇಂಟರ್‌ನೆಟ್‌ಗೆ ಸಂಪರ್ಕಿಸಿ.', 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ']
+      };
+      try {
+        const language = localStorage.getItem('gurukul-language');
+        if (Object.hasOwn(messages, language)) {
+          const [title, heading, description, retry] = messages[language];
+          document.documentElement.lang = language;
+          document.title = 'Sri Sri Gurukul · ' + title;
+          document.querySelector('h1').textContent = heading;
+          document.querySelector('p').textContent = description;
+          document.querySelector('button').textContent = retry;
+        }
+      } catch { /* Keep the English offline page when storage is unavailable. */ }
+    </script>
   </body>
 </html>

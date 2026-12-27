@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { Download, FileText } from 'lucide-react';
 import { AcademicHeader, AcademicEmpty } from '../AcademicUI';
 import { useEffect, useState, useMemo } from 'react';
@@ -7,6 +8,7 @@ import api from '../../api/client';
 import AcademicYearFilter from '../../components/AcademicYearFilter';
 
 const ExamResultsList = () => {
+  const { t: translateLabel } = usePageLanguage();
   const [loading, setLoading] = useState(false);
   const [exams, setExams] = useState([]);
   const [selectedExamId, setSelectedExamId] = useState('');
@@ -205,25 +207,25 @@ const ExamResultsList = () => {
 
   return (
     <Container fluid className="academic-page">
-      <AcademicHeader title="Exam results" description="Review marks by batch and download result cards.">
+      <AcademicHeader title={translateLabel("Exam results")} description={translateLabel("Review marks by batch and download result cards.")}>
           <Dropdown>
-            <Dropdown.Toggle disabled={!selectedExamId || loading} variant="outline-primary"><Download size={16} aria-hidden="true" /> Download PDF</Dropdown.Toggle>
+            <Dropdown.Toggle disabled={!selectedExamId || loading} variant="outline-primary"><Download size={16} aria-hidden="true" />{" " + translateLabel("Download PDF")}</Dropdown.Toggle>
             <Dropdown.Menu>
               <Dropdown.Item onClick={() => downloadCompleteExamReport()}>
-                Complete Exam Report (All Students & Subjects)
+                {translateLabel("Complete Exam Report (All Students & Subjects)")}
               </Dropdown.Item>
               <Dropdown.Divider />
               <Dropdown.Item onClick={() => downloadCompleteExamReport('cards')}>
-                Student Result Cards (All Students)
+                {translateLabel("Student Result Cards (All Students)")}
               </Dropdown.Item>
               {subjectOptions.map(s => (
                 <Dropdown.Item key={s.id} onClick={() => downloadSubject(s.id)}>
-                  {s.name} Marksheet
+                  {s.name}{" " + translateLabel("Marksheet")}
                 </Dropdown.Item>
               ))}
               {subjectOptions.length > 1 && (
                 <Dropdown.Item onClick={downloadAllSubjects}>
-                  All Subjects (download all)
+                  {translateLabel("All Subjects (download all)")}
                 </Dropdown.Item>
               )}
             </Dropdown.Menu>
@@ -234,7 +236,7 @@ const ExamResultsList = () => {
         <Card.Body>
           <Row className="g-3 align-items-end">
             <Col md={6} xl={3}>
-              <Form.Label>Academic year</Form.Label>
+              <Form.Label>{translateLabel("Academic year")}</Form.Label>
               <AcademicYearFilter
                 value={filters.academicYear}
                 onChange={year => {
@@ -248,7 +250,7 @@ const ExamResultsList = () => {
             </Col>
             <Col md={6} xl={3}>
               <Form.Group controlId="result-exam">
-                <Form.Label>Exam</Form.Label>
+                <Form.Label>{translateLabel("Exam")}</Form.Label>
                 <Form.Select
                   value={selectedExamId}
                   onChange={(e) => {
@@ -259,7 +261,7 @@ const ExamResultsList = () => {
                     loadReport(val);
                   }}
                 >
-                  <option value="">Choose exam</option>
+                  <option value="">{translateLabel("Choose exam")}</option>
                   {exams.map(ex => (
                     <option key={ex._id || ex.id} value={ex._id || ex.id}>
                       {[ex.name || ex.examName, ex.examType, ex.academicInfo?.academicYear || ex.academicYear].filter(Boolean).join(' · ')}
@@ -270,12 +272,12 @@ const ExamResultsList = () => {
             </Col>
             <Col md={6} xl={3}>
               <Form.Group controlId="result-subject">
-                <Form.Label>Subject</Form.Label>
+                <Form.Label>{translateLabel("Subject")}</Form.Label>
                 <Form.Select
                   value={filters.subjectId}
                   onChange={(e) => setFilters(prev => ({ ...prev, subjectId: e.target.value }))}
                 >
-                  <option value="">All subjects</option>
+                  <option value="">{translateLabel("All subjects")}</option>
                   {subjectOptions.map(s => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
@@ -284,14 +286,14 @@ const ExamResultsList = () => {
             </Col>
             <Col md={6} xl={3}>
               <Form.Group controlId="result-student">
-                <Form.Label>Student</Form.Label>
+                <Form.Label>{translateLabel("Student")}</Form.Label>
                 <InputGroup>
                   <Form.Control
-                    placeholder="Name or ID"
+                    placeholder={translateLabel("Name or ID")}
                     value={filters.studentQuery}
                     onChange={(e) => setFilters(prev => ({ ...prev, studentQuery: e.target.value }))}
                   />
-                  <Button variant="outline-secondary" onClick={() => setFilters(prev => ({ ...prev, studentQuery: '' }))}>Clear</Button>
+                  <Button variant="outline-secondary" onClick={() => setFilters(prev => ({ ...prev, studentQuery: '' }))}>{translateLabel("Clear")}</Button>
                 </InputGroup>
               </Form.Group>
             </Col>
@@ -300,10 +302,10 @@ const ExamResultsList = () => {
       </Card>
 
       {loading && <div className="text-center py-3"><Spinner /></div>}
-      {error && <Alert variant="danger">{error}</Alert>}
+      {error && <Alert variant="danger">{translateLabel(error)}</Alert>}
 
       {!loading && !error && !selectedExamId && (
-        <Card><AcademicEmpty title="Choose an exam" icon={FileText}>Student results and marksheets will appear here.</AcademicEmpty></Card>
+        <Card><AcademicEmpty title={translateLabel("Choose an exam")} icon={FileText}>{translateLabel("Student results and marksheets will appear here.")}</AcademicEmpty></Card>
       )}
       {report && (
         <>
@@ -311,59 +313,59 @@ const ExamResultsList = () => {
             <Card.Body>
               <h5 className="mb-1">{report.exam.examName} <Badge bg="secondary">{report.exam.status}</Badge></h5>
               <div className="text-muted small">
-                {report.exam.subject?.name || report.exam.subject || 'Exam'} • {report.exam.examType}
+                {report.exam.subject?.name || report.exam.subject || translateLabel("Exam")} • {report.exam.examType}
               </div>
               <div className="text-muted small mt-2">
-                Total: {report.statistics.totalStudents} • Present: {report.statistics.studentsPresent} • Absent: {report.statistics.studentsAbsent} • Pass: {report.statistics.studentsPassed} • Pass%: {report.statistics.passPercentage}%
+                {translateLabel("Total:") + " "}{report.statistics.totalStudents}{" " + translateLabel("• Present:") + " "}{report.statistics.studentsPresent}{" " + translateLabel("• Absent:") + " "}{report.statistics.studentsAbsent}{" " + translateLabel("• Pass:") + " "}{report.statistics.studentsPassed}{" " + translateLabel("• Pass%:") + " "}{report.statistics.passPercentage}%
               </div>
             </Card.Body>
           </Card>
 
           <Card>
-            <Card.Header>Detailed Results (Grouped by Batch)</Card.Header>
+            <Card.Header>{translateLabel("Detailed Results (Grouped by Batch)")}</Card.Header>
             <Card.Body>
               {Object.keys(resultsByBatch).length === 0 ? (
-                <div className="text-center text-muted py-3">No results</div>
+                <div className="text-center text-muted py-3">{translateLabel("No results")}</div>
               ) : (
                 Object.entries(resultsByBatch).map(([batchName, batchResults]) => (
                   <div key={batchName} className="mb-4">
                     <h6 className="mb-3">
                       <Badge bg="primary" className="me-2">{batchName}</Badge>
-                      <span className="text-muted small">({batchResults.length} student{batchResults.length !== 1 ? 's' : ''})</span>
+                      <span className="text-muted small">({batchResults.length}{" " + translateLabel("student")}{batchResults.length !== 1 ? translateLabel("s") : ''})</span>
                     </h6>
                     <Table responsive hover className="mb-4">
                       <thead>
                         <tr>
-                          <th>Student</th>
-                          <th>Subjects</th>
-                          <th>Attendance</th>
-                          <th>Obtained</th>
+                          <th>{translateLabel("Student")}</th>
+                          <th>{translateLabel("Subjects")}</th>
+                          <th>{translateLabel("Attendance")}</th>
+                          <th>{translateLabel("Obtained")}</th>
                           <th>%</th>
-                          <th>Grade</th>
-                          <th>Status</th>
-                          <th className="print-hide">PDF</th>
+                          <th>{translateLabel("Grade")}</th>
+                          <th>{translateLabel("Status")}</th>
+                          <th className="print-hide">{translateLabel("PDF")}</th>
                         </tr>
                       </thead>
                       <tbody>
                         {batchResults.map((r, idx) => (
                           <tr key={idx}>
                             <td>
-                              {r.student?.name || r.student?.fullName || r.student?.personalInfo?.fullName || 'N/A'}
-                              <div className="text-muted small">{r.student?.studentId || r.student?.admissionNo || 'N/A'}</div>
+                              {r.student?.name || r.student?.fullName || r.student?.personalInfo?.fullName || translateLabel("N/A")}
+                              <div className="text-muted small">{r.student?.studentId || r.student?.admissionNo || translateLabel("N/A")}</div>
                             </td>
                             <td>
                               {r.marks.subjectMarks && r.marks.subjectMarks.length > 0 ? (
                                 <div className="small">
                                   {r.marks.subjectMarks.map((sm, i) => (
                                     <div key={i} className={sm.status === 'Fail' ? 'bg-danger rounded px-1' : ''}>
-                                      <strong>{sm.name || sm.subjectName || sm.subject?.name || sm.subject || 'Subject'}</strong>{' '}
+                                      <strong>{sm.name || sm.subjectName || sm.subject?.name || sm.subject || translateLabel("Subject")}</strong>{' '}
                                       {sm.status === 'Absent' ? 'AB' : sm.marksObtained ?? '-'}/{sm.maxMarks ?? '-'}{' '}
-                                      ({sm.status || 'Recorded'})
+                                      ({sm.status || translateLabel("Recorded")})
                                     </div>
                                   ))}
                                 </div>
                               ) : (
-                                <span className="text-muted">No subject marks</span>
+                                <span className="text-muted">{translateLabel("No subject marks")}</span>
                               )}
                             </td>
                             <td>{r.attendance}</td>
@@ -384,7 +386,7 @@ const ExamResultsList = () => {
                                   downloadStudent(sid);
                                 }}
                               >
-                                PDF
+                                {translateLabel("PDF")}
                               </Button>
                             </td>
                           </tr>

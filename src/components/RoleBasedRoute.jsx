@@ -1,14 +1,16 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
 
 const RoleBasedRoute = ({ children, allowedRoles, redirectTo = '/parent-dashboard' }) => {
+  const { t: translateLabel } = usePageLanguage();
   const { loading, user } = useAuth();
 
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="text-slate-600">Loading...</div>
+        <div className="text-slate-600">{translateLabel("Loading...")}</div>
       </div>
     );
   }

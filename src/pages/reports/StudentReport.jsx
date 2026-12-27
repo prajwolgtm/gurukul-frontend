@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { Download } from 'lucide-react';
 import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import api from '../../api/client';
 import { examMarksAPI } from '../../api/exams';
 
 const StudentReport = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { studentId } = useParams();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -34,7 +36,7 @@ const StudentReport = () => {
   useEffect(() => { load(); }, [studentId]);
 
   if (loading) return <div className="text-center"><Spinner /></div>;
-  if (error) return <Alert variant="danger">{error}</Alert>;
+  if (error) return <Alert variant="danger">{translateLabel(error)}</Alert>;
   if (!report) return null;
 
   const o = report.overview;
@@ -53,44 +55,44 @@ const StudentReport = () => {
 
   return (
     <div className="academic-page">
-      <AcademicHeader title="Student exam report" />
+      <AcademicHeader title={translateLabel("Student exam report")} />
       <Card className="mb-3">
         <Card.Body>
           <Row className="g-3 align-items-center">
             <Col>
           <h5 className="mb-1">{report.student.name} <Badge bg="secondary">{report.student.studentId}</Badge></h5>
-          <div className="text-muted small">Dept: {report.student.department || '-'} • AY: {report.student.academicYear || '-'}</div>
+          <div className="text-muted small">{translateLabel("Dept:") + " "}{report.student.department || '-'} • AY: {report.student.academicYear || '-'}</div>
           <div className="text-muted small mt-2">
-            Exams: {o.totalExams} • Pass: {o.passedExams} • Fail: {o.failedExams} • Avg: {o.averagePercentage}% • Best: {o.highestPercentage}%
+            {translateLabel("Exams:") + " "}{o.totalExams}{" " + translateLabel("• Pass:") + " "}{o.passedExams}{" " + translateLabel("• Fail:") + " "}{o.failedExams}{" " + translateLabel("• Avg:") + " "}{o.averagePercentage}{translateLabel("% • Best:") + " "}{o.highestPercentage}%
           </div>
             </Col>
             <Col xs={12}>
               <div className="academic-actions">
                 <Form.Select
                   size="sm"
-                  aria-label="Marksheet year"
+                  aria-label={translateLabel("Marksheet year")}
                   className="w-auto"
                   value={pdfFilters.academicYear}
                   onChange={(e) => setPdfFilters({ ...pdfFilters, academicYear: e.target.value })}
                 >
-                  <option value="">All Years</option>
+                  <option value="">{translateLabel("All Years")}</option>
                   <option value="2024-25">2024-25</option>
                   <option value="2023-24">2023-24</option>
                 </Form.Select>
                 <Form.Select
                   size="sm"
-                  aria-label="Marksheet term"
+                  aria-label={translateLabel("Marksheet term")}
                   className="w-auto"
                   value={pdfFilters.term}
                   onChange={(e) => setPdfFilters({ ...pdfFilters, term: e.target.value })}
                 >
-                  <option value="">All Terms</option>
-                  <option value="1">Term 1</option>
-                  <option value="2">Term 2</option>
-                  <option value="annual">Annual</option>
+                  <option value="">{translateLabel("All Terms")}</option>
+                  <option value="1">{translateLabel("Term 1")}</option>
+                  <option value="2">{translateLabel("Term 2")}</option>
+                  <option value="annual">{translateLabel("Annual")}</option>
                 </Form.Select>
                 <Button variant="primary" size="sm" onClick={handleDownloadPDF}>
-                  <Download size={16} aria-hidden="true" /> Download marksheet
+                  <Download size={16} aria-hidden="true" />{" " + translateLabel("Download marksheet")}
                 </Button>
               </div>
             </Col>
@@ -99,16 +101,16 @@ const StudentReport = () => {
       </Card>
 
       <Card className="mb-3">
-        <Card.Header>Subject Performance</Card.Header>
+        <Card.Header>{translateLabel("Subject Performance")}</Card.Header>
         <Card.Body>
           <Table responsive hover>
             <thead>
               <tr>
-                <th>Subject</th>
-                <th>Total Exams</th>
-                <th>Pass</th>
-                <th>Avg %</th>
-                <th>Pass %</th>
+                <th>{translateLabel("Subject")}</th>
+                <th>{translateLabel("Total Exams")}</th>
+                <th>{translateLabel("Pass")}</th>
+                <th>{translateLabel("Avg %")}</th>
+                <th>{translateLabel("Pass %")}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,19 +129,19 @@ const StudentReport = () => {
       </Card>
 
       <Card>
-        <Card.Header>Recent Exams</Card.Header>
+        <Card.Header>{translateLabel("Recent Exams")}</Card.Header>
         <Card.Body>
           <Table responsive hover>
             <thead>
               <tr>
-                <th>Exam</th>
-                <th>Subject</th>
-                <th>Date</th>
-                <th>Attendance</th>
-                <th>Obtained</th>
+                <th>{translateLabel("Exam")}</th>
+                <th>{translateLabel("Subject")}</th>
+                <th>{translateLabel("Date")}</th>
+                <th>{translateLabel("Attendance")}</th>
+                <th>{translateLabel("Obtained")}</th>
                 <th>%</th>
-                <th>Grade</th>
-                <th>Status</th>
+                <th>{translateLabel("Grade")}</th>
+                <th>{translateLabel("Status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -152,7 +154,7 @@ const StudentReport = () => {
                   <td>{r.marks.obtained}/{r.marks.total}</td>
                   <td>{Math.round(r.marks.percentage)}%</td>
                   <td>{r.grade || '-'}</td>
-                  <td className={r.status === 'Fail' ? 'bg-danger fw-bold' : ''}>{r.status}</td>
+                  <td className={r.status === 'Fail' ? 'bg-danger fw-bold' : ''}>{translateLabel(r.status)}</td>
                 </tr>
               ))}
             </tbody>

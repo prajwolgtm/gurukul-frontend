@@ -10,7 +10,12 @@ export const canUseNotifications = role => ['Admin', 'Principal', 'Coordinator',
 export const getNotifications = async (open, signal) =>
   (await api.get('/notifications', { params: { open: open || undefined }, signal })).data;
 export const readNotification = async data => api.patch('/notifications/read', data);
-export const getPushSettings = async () => (await api.get('/notifications/settings')).data;
+export const getPushSettings = async signal => (await api.get('/notifications/settings', { signal })).data;
+
+export const isAppleMobile = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform.includes('Mac') && navigator.maxTouchPoints > 1);
+export const isInstalledApp = () => Boolean(window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone);
+export const isMobileDevice = () => isAppleMobile() || /Android|Mobile/i.test(navigator.userAgent);
 
 function applicationServerKey(key) {
   const base64 = key.replaceAll('-', '+').replaceAll('_', '/');
@@ -34,7 +39,7 @@ export async function sendDevicePushTest() {
   await api.post('/notifications/test', { endpoint: subscription.endpoint }, { timeout: 8000 });
 }
 
-export async function enablePush(publicKey, userId) {
+export async function enablePush(publicKey, userId, language) {
   if (!publicKey || !supportsWebPush()) throw new Error('Push notifications are unavailable on this device.');
   // The permission call stays in the click handler's user-activation context.
   const permission = await Notification.requestPermission();
@@ -52,15 +57,16 @@ export async function enablePush(publicKey, userId) {
   }
   if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
   try {
-    await api.put('/notifications/subscription', subscription.toJSON(), { timeout: 5000 });
+    await api.put('/notifications/subscription', { ...subscription.toJSON(), language }, { timeout: 5000 });
   } catch (error) {
     if (error.response?.status === 409) await subscription.unsubscribe();
     throw error;
   }
   localStorage.setItem(deviceOwnerKey, String(userId));
+  window.dispatchEvent(new Event('gurukul-push-settings-change'));
 }
 
-export async function refreshDevicePush(userId) {
+export async function refreshDevicePush(userId, language) {
   if (!supportsWebPush() || Notification.permission !== 'granted') return;
   const owner = localStorage.getItem(deviceOwnerKey);
   const subscription = await currentDeviceSubscription();
@@ -70,7 +76,7 @@ export async function refreshDevicePush(userId) {
     localStorage.removeItem(deviceOwnerKey);
     return;
   }
-  await api.put('/notifications/subscription', subscription.toJSON(), { timeout: 5000 });
+  await api.put('/notifications/subscription', { ...subscription.toJSON(), language }, { timeout: 5000 });
 }
 
 export async function disablePush() {
@@ -87,7 +93,9 @@ export async function disablePush() {
     }
   }
   localStorage.removeItem(deviceOwnerKey);
+  window.dispatchEvent(new Event('gurukul-push-settings-change'));
 }
 
 export const devicePushEnabled = async userId =>
+  supportsWebPush() && Notification.permission === 'granted' &&
   localStorage.getItem(deviceOwnerKey) === String(userId) && Boolean(await currentDeviceSubscription());

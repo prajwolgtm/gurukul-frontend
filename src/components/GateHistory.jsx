@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { ChevronDown, ChevronLeft, ChevronRight, History } from 'lucide-react';
@@ -10,6 +11,7 @@ const time = value => value ? new Date(value).toLocaleString('en-IN', {
 }) : null;
 
 function GateRecord({ record: r }) {
+  const { t: translateLabel } = usePageLanguage();
   const fields = {
     'Purpose': r.purpose,
     'Parent': r.parent?.name,
@@ -51,15 +53,15 @@ function GateRecord({ record: r }) {
           {r.student?.admissionNo && <small> · {r.student.admissionNo}</small>}
           <span>{[r.requestId, r.type, time(r.entryTime || r.requestedAt)].filter(Boolean).join(' · ')}</span>
           {r.blockedReturnAt ? <span className="gate-flag gate-flag-red">
-            Red alert · {r.childReturnTime ? 'Late return authorized' : 'Return blocked'}
-          </span> : r.lateMinutes > 0 ? <span className="gate-flag gate-flag-late">{r.lateMinutes} min late</span> : null}
+            {translateLabel("Red alert ·") + " "}{r.childReturnTime ? translateLabel("Late return authorized") : translateLabel("Return blocked")}
+          </span> : r.lateMinutes > 0 ? <span className="gate-flag gate-flag-late">{r.lateMinutes}{" " + translateLabel("min late")}</span> : null}
         </div>
-        <span className="family-status" data-status={r.status}>{r.status}</span>
+        <span className="family-status" data-status={r.status}>{translateLabel(r.status)}</span>
         <ChevronDown size={17} />
       </summary>
       <dl>
         {Object.entries(fields).filter(([, v]) => v !== undefined && v !== null && v !== '').map(([k, v]) =>
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          <div key={k}><dt>{translateLabel(k)}</dt><dd>{v}</dd></div>
         )}
       </dl>
     </details>
@@ -67,6 +69,7 @@ function GateRecord({ record: r }) {
 }
 
 export default function GateHistory({ studentId }) {
+  const { t: translateLabel } = usePageLanguage();
   const [period, setPeriod] = useState('all');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -91,25 +94,25 @@ export default function GateHistory({ studentId }) {
   return (
     <section className="gate-history">
       <div className="history-toolbar">
-        <h2>Gate history {result && !incomplete && !error && !loading && <span>({result.total ?? result.data?.length})</span>}</h2>
-        <Form.Select aria-label="History period" className="w-auto" value={period} onChange={e => { setPeriod(e.target.value); setPage(1); }}>
-          {Object.entries(periods).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        <h2>{translateLabel("Gate history") + " "}{result && !incomplete && !error && !loading && <span>({result.total ?? result.data?.length})</span>}</h2>
+        <Form.Select aria-label={translateLabel("History period")} className="w-auto" value={period} onChange={e => { setPeriod(e.target.value); setPage(1); }}>
+          {Object.entries(periods).map(([key, label]) => <option key={key} value={key}>{translateLabel(label)}</option>)}
         </Form.Select>
       </div>
       {period === 'custom' && <div className="history-range">
-        <label>From date<Form.Control type="date" value={from} max={to || undefined} onChange={e => { setFrom(e.target.value); setPage(1); }} /></label>
-        <label>To date<Form.Control type="date" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setPage(1); }} /></label>
+        <label>{translateLabel("From date")}<Form.Control type="date" value={from} max={to || undefined} onChange={e => { setFrom(e.target.value); setPage(1); }} /></label>
+        <label>{translateLabel("To date")}<Form.Control type="date" value={to} min={from || undefined} onChange={e => { setTo(e.target.value); setPage(1); }} /></label>
       </div>}
-      {incomplete ? <p className="text-muted">Choose a valid start and end date to see records.</p> :
-        error ? <Alert variant="danger">{error}</Alert> :
-        loading ? <div className="family-empty" role="status"><Spinner size="sm" /> Loading history…</div> :
+      {incomplete ? <p className="text-muted">{translateLabel("Choose a valid start and end date to see records.")}</p> :
+        error ? <Alert variant="danger">{translateLabel(error)}</Alert> :
+        loading ? <div className="family-empty" role="status"><Spinner size="sm" />{" " + translateLabel("Loading history…")}</div> :
         result && <>
           {result.data?.length ? result.data.map(record => <GateRecord key={record.id} record={record} />)
-            : <div className="family-empty"><History size={24} />No gate records for this period</div>}
+            : <div className="family-empty"><History size={24} />{translateLabel("No gate records for this period")}</div>}
           {(page > 1 || result.total > 25) && <div className="family-pager">
-            <Button variant="outline-secondary" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={15} /> Previous</Button>
-            <span>Page {page}</span>
-            <Button variant="outline-secondary" size="sm" disabled={page * 25 >= result.total} onClick={() => setPage(p => p + 1)}>Next <ChevronRight size={15} /></Button>
+            <Button variant="outline-secondary" size="sm" disabled={page === 1} onClick={() => setPage(p => p - 1)}><ChevronLeft size={15} />{" " + translateLabel("Previous")}</Button>
+            <span>{translateLabel("Page") + " "}{page}</span>
+            <Button variant="outline-secondary" size="sm" disabled={page * 25 >= result.total} onClick={() => setPage(p => p + 1)}>{translateLabel("Next") + " "}<ChevronRight size={15} /></Button>
           </div>}
         </>}
     </section>

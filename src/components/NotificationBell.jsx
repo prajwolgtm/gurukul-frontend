@@ -6,12 +6,12 @@ import './notifications.css';
 import { useLanguage } from '../i18n/language';
 
 export default function NotificationBell({ userId }) {
-  const { t, format } = useLanguage();
+  const { t, format, language } = useLanguage();
   const [count, setCount] = useState(0);
   const location = useLocation();
   useEffect(() => {
-    if (userId) refreshDevicePush(userId).catch(() => {});
-  }, [userId]);
+    if (userId) refreshDevicePush(userId, language).catch(() => {});
+  }, [userId, language]);
   useEffect(() => {
     const controller = new AbortController();
     const refresh = () => {

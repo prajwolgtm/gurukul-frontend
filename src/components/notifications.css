@@ -27,4 +27,16 @@
 .notification-inbox li[data-unread=true] button { background: #f0f7f3; }
 .notification-inbox li[data-unread=true] button::before { content: ''; width: 8px; height: 8px; background: var(--app-primary); border-radius: 50%; flex: none; }
 .notification-inbox-description { padding: 18px; color: var(--app-muted); }
+.mobile-push-prompt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+  background: var(--app-primary-soft);
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+}
+.mobile-push-prompt > svg { flex: none; }
+.mobile-push-prompt p { margin: 4px 0 10px; }
 @media (max-width: 440px) { .portal-bar .notification-bell { width: 35px; } }

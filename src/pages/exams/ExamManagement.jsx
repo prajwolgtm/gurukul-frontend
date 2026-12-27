@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal, Badge,
@@ -29,6 +30,7 @@ const STANDARD_OPTIONS = [
 ];
 
 const ExamManagement = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [exams, setExams] = useState([]);
@@ -459,7 +461,7 @@ const ExamManagement = () => {
     return (
       <div className="text-center p-5">
         <Spinner animation="border" role="status">
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">{translateLabel("Loading...")}</span>
         </Spinner>
       </div>
     );
@@ -469,8 +471,8 @@ const ExamManagement = () => {
     <Container>
       <Row className="mb-4">
         <Col>
-          <h2>Exam Management</h2>
-          <p className="text-muted">Create and manage exams, assign students and teachers</p>
+          <h2>{translateLabel("Exam Management")}</h2>
+          <p className="text-muted">{translateLabel("Create and manage exams, assign students and teachers")}</p>
         </Col>
         {canManageExams && (
           <Col xs="auto">
@@ -494,7 +496,7 @@ const ExamManagement = () => {
               });
               setShowCreateExam(true);
             }}>
-              <i className="bi bi-plus-circle"></i> Create Exam
+              <i className="bi bi-plus-circle"></i>{" " + translateLabel("Create Exam")}
             </Button>
           </Col>
         )}
@@ -502,13 +504,13 @@ const ExamManagement = () => {
 
       {error && (
         <Alert variant="danger" onClose={() => setError('')} dismissible>
-          {error}
+          {translateLabel(error)}
         </Alert>
       )}
 
       {success && (
         <Alert variant="success" onClose={() => setSuccess('')} dismissible>
-          {success}
+          {translateLabel(success)}
         </Alert>
       )}
 
@@ -526,7 +528,7 @@ const ExamManagement = () => {
               }
             }}
             size="sm"
-            label="Academic Year Filter"
+            label={translateLabel("Academic Year Filter")}
           />
         </Col>
       </Row>
@@ -535,12 +537,12 @@ const ExamManagement = () => {
         <Col md={4}>
           <Card>
             <Card.Header>
-              <h5>Exams {!showAllYears && selectedAcademicYear && `(${selectedAcademicYear})`}</h5>
+              <h5>{translateLabel("Exams") + " "}{!showAllYears && selectedAcademicYear && `(${selectedAcademicYear})`}</h5>
             </Card.Header>
             <Card.Body style={{ maxHeight: '600px', overflowY: 'auto' }}>
               {exams.length === 0 ? (
                 <div className="text-center py-4">
-                  <p className="text-muted">No exams found. Create your first exam to get started.</p>
+                  <p className="text-muted">{translateLabel("No exams found. Create your first exam to get started.")}</p>
                 </div>
               ) : (
                 <ListGroup>
@@ -588,26 +590,26 @@ const ExamManagement = () => {
                       setShowCreateGroup(true);
                     }}
                   >
-                    <i className="bi bi-plus-circle"></i> Add Group
+                    <i className="bi bi-plus-circle"></i>{" " + translateLabel("Add Group")}
                   </Button>
                 )}
               </Card.Header>
               <Card.Body>
                 <Tabs defaultActiveKey="groups" className="mb-3">
-                  <Tab eventKey="groups" title="Groups">
+                  <Tab eventKey="groups" title={translateLabel("Groups")}>
                     {examGroups.length === 0 ? (
                       <div className="text-center py-4">
-                        <p className="text-muted">No groups found. Create a group to add students.</p>
+                        <p className="text-muted">{translateLabel("No groups found. Create a group to add students.")}</p>
                       </div>
                     ) : (
                       <Table striped hover responsive>
                         <thead>
                           <tr>
-                            <th>Group Name</th>
-                            <th>Selection Type</th>
-                            <th>Students</th>
-                            <th>Teachers</th>
-                            <th>Actions</th>
+                            <th>{translateLabel("Group Name")}</th>
+                            <th>{translateLabel("Selection Type")}</th>
+                            <th>{translateLabel("Students")}</th>
+                            <th>{translateLabel("Teachers")}</th>
+                            <th>{translateLabel("Actions")}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -627,7 +629,7 @@ const ExamManagement = () => {
                                       setShowAssignTeachers(true);
                                     }}
                                   >
-                                    Assign Teachers
+                                    {translateLabel("Assign Teachers")}
                                   </Button>
                                 </div>
                               </td>
@@ -637,24 +639,24 @@ const ExamManagement = () => {
                       </Table>
                     )}
                   </Tab>
-                  <Tab eventKey="details" title="Details">
+                  <Tab eventKey="details" title={translateLabel("Details")}>
                     <Row>
                       <Col md={6}>
-                        <p><strong>Exam Type:</strong> {selectedExam.examType}</p>
-                        <p><strong>Subject:</strong> {selectedExam.subject}</p>
-                        <p><strong>Academic Year:</strong> {selectedExam.academicInfo?.academicYear}</p>
-                        <p><strong>Status:</strong> {getStatusBadge(selectedExam.status)}</p>
+                        <p><strong>{translateLabel("Exam Type:")}</strong> {selectedExam.examType}</p>
+                        <p><strong>{translateLabel("Subject:")}</strong> {selectedExam.subject}</p>
+                        <p><strong>{translateLabel("Academic Year:")}</strong> {selectedExam.academicInfo?.academicYear}</p>
+                        <p><strong>{translateLabel("Status:")}</strong> {getStatusBadge(selectedExam.status)}</p>
                       </Col>
                       <Col md={6}>
-                        <p><strong>Start Date:</strong> {new Date(selectedExam.schedule?.startDate).toLocaleDateString()}</p>
-                        <p><strong>End Date:</strong> {new Date(selectedExam.schedule?.endDate).toLocaleDateString()}</p>
-                        <p><strong>Total Marks:</strong> {selectedExam.marksConfig?.totalMarks}</p>
-                        <p><strong>Passing Marks:</strong> {selectedExam.marksConfig?.passingMarks}</p>
+                        <p><strong>{translateLabel("Start Date:")}</strong> {new Date(selectedExam.schedule?.startDate).toLocaleDateString()}</p>
+                        <p><strong>{translateLabel("End Date:")}</strong> {new Date(selectedExam.schedule?.endDate).toLocaleDateString()}</p>
+                        <p><strong>{translateLabel("Total Marks:")}</strong> {selectedExam.marksConfig?.totalMarks}</p>
+                        <p><strong>{translateLabel("Passing Marks:")}</strong> {selectedExam.marksConfig?.passingMarks}</p>
                       </Col>
                     </Row>
                     {selectedExam.description && (
                       <div className="mt-3">
-                        <strong>Description:</strong>
+                        <strong>{translateLabel("Description:")}</strong>
                         <p>{selectedExam.description}</p>
                       </div>
                     )}
@@ -666,7 +668,7 @@ const ExamManagement = () => {
             <Card>
               <Card.Body>
                 <div className="text-center py-5">
-                  <p className="text-muted">Select an exam from the list to view details and manage groups</p>
+                  <p className="text-muted">{translateLabel("Select an exam from the list to view details and manage groups")}</p>
                 </div>
               </Card.Body>
             </Card>
@@ -676,43 +678,43 @@ const ExamManagement = () => {
 
       {/* Create Exam Modal */}
       <Modal show={showCreateExam} onHide={() => setShowCreateExam(false)} size="lg" scrollable>
-        <Modal.Header closeButton>
-          <Modal.Title>Create New Exam</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Create New Exam")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleCreateExam}>
           <Modal.Body style={{ maxHeight: '70vh', overflowY: 'auto' }}>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Exam Name *</Form.Label>
+                  <Form.Label>{translateLabel("Exam Name *")}</Form.Label>
                   <Form.Control
                     type="text"
                     value={examForm.examName}
                     onChange={(e) => setExamForm({...examForm, examName: e.target.value})}
-                    placeholder="e.g., Midterm Examination"
+                    placeholder={translateLabel("e.g., Midterm Examination")}
                     required
                   />
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Exam Type *</Form.Label>
+                  <Form.Label>{translateLabel("Exam Type *")}</Form.Label>
                   <Form.Select
                     value={examForm.examType}
                     onChange={(e) => setExamForm({...examForm, examType: e.target.value})}
                     required
                   >
-                    <option value="midterm">Midterm</option>
-                    <option value="final">Final</option>
-                    <option value="quarterly">Quarterly</option>
-                    <option value="monthly">Monthly</option>
-                    <option value="weekly">Weekly</option>
-                    <option value="unit-test">Unit Test</option>
-                    <option value="practical">Practical</option>
-                    <option value="oral">Oral</option>
-                    <option value="project">Project</option>
-                    <option value="assignment">Assignment</option>
-                    <option value="quiz">Quiz</option>
+                    <option value="midterm">{translateLabel("Midterm")}</option>
+                    <option value="final">{translateLabel("Final")}</option>
+                    <option value="quarterly">{translateLabel("Quarterly")}</option>
+                    <option value="monthly">{translateLabel("Monthly")}</option>
+                    <option value="weekly">{translateLabel("Weekly")}</option>
+                    <option value="unit-test">{translateLabel("Unit Test")}</option>
+                    <option value="practical">{translateLabel("Practical")}</option>
+                    <option value="oral">{translateLabel("Oral")}</option>
+                    <option value="project">{translateLabel("Project")}</option>
+                    <option value="assignment">{translateLabel("Assignment")}</option>
+                    <option value="quiz">{translateLabel("Quiz")}</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
@@ -720,28 +722,28 @@ const ExamManagement = () => {
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Subject *</Form.Label>
+                  <Form.Label>{translateLabel("Subject *")}</Form.Label>
                   <Form.Control
                     type="text"
                     value={examForm.subject}
                     onChange={(e) => setExamForm({...examForm, subject: e.target.value})}
-                    placeholder="e.g., Mathematics"
+                    placeholder={translateLabel("e.g., Mathematics")}
                     required
                   />
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Academic Year *</Form.Label>
+                  <Form.Label>{translateLabel("Academic Year *")}</Form.Label>
                   <Form.Select
                     value={examForm.academicYear}
                     onChange={(e) => setExamForm({...examForm, academicYear: e.target.value})}
                     required
                   >
-                    <option value="">Select Academic Year</option>
+                    <option value="">{translateLabel("Select Academic Year")}</option>
                     {academicYears.map(year => (
                       <option key={year.value} value={year.value}>
-                        {year.label}
+                        {translateLabel(year.label)}
                       </option>
                     ))}
                   </Form.Select>
@@ -751,7 +753,7 @@ const ExamManagement = () => {
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Start Date *</Form.Label>
+                  <Form.Label>{translateLabel("Start Date *")}</Form.Label>
                   <Form.Control
                     type="date"
                     value={examForm.startDate}
@@ -762,7 +764,7 @@ const ExamManagement = () => {
               </Col>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>End Date *</Form.Label>
+                  <Form.Label>{translateLabel("End Date *")}</Form.Label>
                   <Form.Control
                     type="date"
                     value={examForm.endDate}
@@ -773,7 +775,7 @@ const ExamManagement = () => {
               </Col>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Duration (minutes)</Form.Label>
+                  <Form.Label>{translateLabel("Duration (minutes)")}</Form.Label>
                   <Form.Control
                     type="number"
                     value={examForm.duration}
@@ -786,7 +788,7 @@ const ExamManagement = () => {
             <Row>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Start Time</Form.Label>
+                  <Form.Label>{translateLabel("Start Time")}</Form.Label>
                   <Form.Control
                     type="time"
                     value={examForm.startTime}
@@ -796,7 +798,7 @@ const ExamManagement = () => {
               </Col>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>End Time</Form.Label>
+                  <Form.Label>{translateLabel("End Time")}</Form.Label>
                   <Form.Control
                     type="time"
                     value={examForm.endTime}
@@ -806,13 +808,13 @@ const ExamManagement = () => {
               </Col>
               <Col md={4}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Standard</Form.Label>
+                  <Form.Label>{translateLabel("Standard")}</Form.Label>
                   <Form.Select
                     name="standard"
                     value={examForm.standard}
                     onChange={(e) => setExamForm({...examForm, standard: e.target.value})}
                   >
-                    <option value="">Select Standard (Optional)</option>
+                    <option value="">{translateLabel("Select Standard (Optional)")}</option>
                     {STANDARD_OPTIONS.map(standard => (
                       <option key={standard} value={standard}>
                         {standard}
@@ -820,7 +822,7 @@ const ExamManagement = () => {
                     ))}
                   </Form.Select>
                   <Form.Text className="text-muted">
-                    Select the standard/class level for this exam (for classification only)
+                    {translateLabel("Select the standard/class level for this exam (for classification only)")}
                   </Form.Text>
                 </Form.Group>
               </Col>
@@ -828,7 +830,7 @@ const ExamManagement = () => {
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Total Marks *</Form.Label>
+                  <Form.Label>{translateLabel("Total Marks *")}</Form.Label>
                   <Form.Control
                     type="number"
                     value={examForm.totalMarks}
@@ -839,14 +841,14 @@ const ExamManagement = () => {
                   />
                   {examForm.useDivisions && (
                     <Form.Text className="text-muted">
-                      Total marks will be calculated from divisions (10 × 10 = 100)
+                      {translateLabel("Total marks will be calculated from divisions (10 × 10 = 100)")}
                     </Form.Text>
                   )}
                 </Form.Group>
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Passing Marks *</Form.Label>
+                  <Form.Label>{translateLabel("Passing Marks *")}</Form.Label>
                   <Form.Control
                     type="number"
                     value={examForm.passingMarks}
@@ -866,7 +868,7 @@ const ExamManagement = () => {
                   <Form.Check
                     type="checkbox"
                     id="useDivisionsCheckbox"
-                    label={<strong>Use Division-based Marking (10 divisions × 10 marks = 100 total)</strong>}
+                    label={<strong>{translateLabel("Use Division-based Marking (10 divisions × 10 marks = 100 total)")}</strong>}
                     checked={examForm.useDivisions}
                     onChange={(e) => {
                       const useDivisions = e.target.checked;
@@ -886,7 +888,7 @@ const ExamManagement = () => {
                     style={{ fontSize: '1.1rem' }}
                   />
                   <Form.Text className="text-muted d-block mt-2">
-                    <i className="bi bi-info-circle"></i> Enable this to divide marks into 10 sections (e.g., Section A, Section B, etc.)
+                    <i className="bi bi-info-circle"></i>{" " + translateLabel("Enable this to divide marks into 10 sections (e.g., Section A, Section B, etc.)")}
                   </Form.Text>
                 </Form.Group>
               </Card.Body>
@@ -895,7 +897,7 @@ const ExamManagement = () => {
             {examForm.useDivisions && (
               <Card className="mb-3" style={{ backgroundColor: '#f8f9fa' }}>
                 <Card.Header>
-                  <strong>Division Configuration (10 divisions × 10 marks each = 100 total)</strong>
+                  <strong>{translateLabel("Division Configuration (10 divisions × 10 marks each = 100 total)")}</strong>
                 </Card.Header>
                 <Card.Body>
                   <Row>
@@ -903,11 +905,11 @@ const ExamManagement = () => {
                       <Col md={6} key={index} className="mb-2">
                         <InputGroup size="sm">
                           <InputGroup.Text style={{ minWidth: '80px' }}>
-                            Division {index + 1}
+                            {translateLabel("Division") + " "}{index + 1}
                           </InputGroup.Text>
                           <Form.Control
                             type="text"
-                            placeholder={`Division ${index + 1} name (e.g., Section A)`}
+                            placeholder={translateLabel("Division {0} name (e.g., Section A)", { 0: index + 1 })}
                             value={division.name}
                             onChange={(e) => {
                               const newDivisions = [...examForm.divisions];
@@ -920,7 +922,7 @@ const ExamManagement = () => {
                             required={examForm.useDivisions}
                           />
                           <InputGroup.Text style={{ minWidth: '60px' }}>
-                            10 marks
+                            {translateLabel("10 marks")}
                           </InputGroup.Text>
                         </InputGroup>
                       </Col>
@@ -928,8 +930,7 @@ const ExamManagement = () => {
                   </Row>
                   <Alert variant="info" className="mt-2 mb-0">
                     <small>
-                      <strong>Total:</strong> {examForm.divisions.reduce((sum, div) => sum + (div.maxMarks || 10), 0)} marks 
-                      ({examForm.divisions.length} divisions × 10 marks each)
+                      <strong>{translateLabel("Total:")}</strong> {examForm.divisions.reduce((sum, div) => sum + (div.maxMarks || 10), 0)}{" " + translateLabel("marks (")}{examForm.divisions.length}{" " + translateLabel("divisions × 10 marks each)")}
                     </small>
                   </Alert>
                 </Card.Body>
@@ -937,22 +938,22 @@ const ExamManagement = () => {
             )}
 
             <Form.Group className="mb-3">
-              <Form.Label>Description</Form.Label>
+              <Form.Label>{translateLabel("Description")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
                 value={examForm.description}
                 onChange={(e) => setExamForm({...examForm, description: e.target.value})}
-                placeholder="Optional description of the exam"
+                placeholder={translateLabel("Optional description of the exam")}
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowCreateExam(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Exam'}
+              {loading ? translateLabel("Creating...") : translateLabel("Create Exam")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -960,33 +961,33 @@ const ExamManagement = () => {
 
       {/* Create Group Modal */}
       <Modal show={showCreateGroup} onHide={() => setShowCreateGroup(false)} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>Create Exam Group</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Create Exam Group")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleCreateGroup}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Group Name *</Form.Label>
+              <Form.Label>{translateLabel("Group Name *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={groupForm.groupName}
                 onChange={(e) => setGroupForm({...groupForm, groupName: e.target.value})}
-                placeholder="e.g., Group A - Department A"
+                placeholder={translateLabel("e.g., Group A - Department A")}
                 required
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Description</Form.Label>
+              <Form.Label>{translateLabel("Description")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={2}
                 value={groupForm.description}
                 onChange={(e) => setGroupForm({...groupForm, description: e.target.value})}
-                placeholder="Optional description"
+                placeholder={translateLabel("Optional description")}
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Student Selection Type *</Form.Label>
+              <Form.Label>{translateLabel("Student Selection Type *")}</Form.Label>
               <Form.Select
                 value={groupForm.selectionType}
                 onChange={(e) => setGroupForm({
@@ -1000,18 +1001,18 @@ const ExamManagement = () => {
                 })}
                 required
               >
-                <option value="by-department">By Department</option>
-                <option value="by-subdepartment">By Sub-Department</option>
-                <option value="by-batch">By Batch</option>
-                <option value="by-standard">By Standard</option>
-                <option value="mixed">Mixed (Multiple Filters)</option>
-                <option value="manual">Manual Selection</option>
+                <option value="by-department">{translateLabel("By Department")}</option>
+                <option value="by-subdepartment">{translateLabel("By Sub-Department")}</option>
+                <option value="by-batch">{translateLabel("By Batch")}</option>
+                <option value="by-standard">{translateLabel("By Standard")}</option>
+                <option value="mixed">{translateLabel("Mixed (Multiple Filters)")}</option>
+                <option value="manual">{translateLabel("Manual Selection")}</option>
               </Form.Select>
             </Form.Group>
 
             {groupForm.selectionType === 'by-department' && (
               <Form.Group className="mb-3">
-                <Form.Label>Select Department(s) *</Form.Label>
+                <Form.Label>{translateLabel("Select Department(s) *")}</Form.Label>
                 <Form.Select
                   multiple
                   value={groupForm.selectedDepartments}
@@ -1027,13 +1028,13 @@ const ExamManagement = () => {
                     </option>
                   ))}
                 </Form.Select>
-                <Form.Text className="text-muted">Hold Ctrl/Cmd to select multiple departments</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("Hold Ctrl/Cmd to select multiple departments")}</Form.Text>
               </Form.Group>
             )}
 
             {groupForm.selectionType === 'by-subdepartment' && (
               <Form.Group className="mb-3">
-                <Form.Label>Select Sub-Department(s) *</Form.Label>
+                <Form.Label>{translateLabel("Select Sub-Department(s) *")}</Form.Label>
                 <Form.Select
                   multiple
                   value={groupForm.selectedSubDepartments}
@@ -1049,13 +1050,13 @@ const ExamManagement = () => {
                     </option>
                   ))}
                 </Form.Select>
-                <Form.Text className="text-muted">Hold Ctrl/Cmd to select multiple sub-departments</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("Hold Ctrl/Cmd to select multiple sub-departments")}</Form.Text>
               </Form.Group>
             )}
 
             {groupForm.selectionType === 'by-batch' && (
               <Form.Group className="mb-3">
-                <Form.Label>Select Batch(es) *</Form.Label>
+                <Form.Label>{translateLabel("Select Batch(es) *")}</Form.Label>
                 <Form.Select
                   multiple
                   value={groupForm.selectedBatches}
@@ -1071,13 +1072,13 @@ const ExamManagement = () => {
                     </option>
                   ))}
                 </Form.Select>
-                <Form.Text className="text-muted">Hold Ctrl/Cmd to select multiple batches</Form.Text>
+                <Form.Text className="text-muted">{translateLabel("Hold Ctrl/Cmd to select multiple batches")}</Form.Text>
               </Form.Group>
             )}
 
             {groupForm.selectionType === 'by-standard' && (
               <Form.Group className="mb-3">
-                <Form.Label>Select Standard(s) *</Form.Label>
+                <Form.Label>{translateLabel("Select Standard(s) *")}</Form.Label>
                 <Form.Select
                   multiple
                   value={groupForm.selectedStandards}
@@ -1094,7 +1095,7 @@ const ExamManagement = () => {
                   ))}
                 </Form.Select>
                 <Form.Text className="text-muted">
-                  Hold Ctrl/Cmd to select multiple standards. Students with matching current standard will be included.
+                  {translateLabel("Hold Ctrl/Cmd to select multiple standards. Students with matching current standard will be included.")}
                 </Form.Text>
               </Form.Group>
             )}
@@ -1102,7 +1103,7 @@ const ExamManagement = () => {
             {groupForm.selectionType === 'mixed' && (
               <>
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Department(s)</Form.Label>
+                  <Form.Label>{translateLabel("Select Department(s)")}</Form.Label>
                   <Form.Select
                     multiple
                     value={groupForm.selectedDepartments}
@@ -1119,7 +1120,7 @@ const ExamManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Sub-Department(s)</Form.Label>
+                  <Form.Label>{translateLabel("Select Sub-Department(s)")}</Form.Label>
                   <Form.Select
                     multiple
                     value={groupForm.selectedSubDepartments}
@@ -1136,7 +1137,7 @@ const ExamManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Batch(es)</Form.Label>
+                  <Form.Label>{translateLabel("Select Batch(es)")}</Form.Label>
                   <Form.Select
                     multiple
                     value={groupForm.selectedBatches}
@@ -1153,7 +1154,7 @@ const ExamManagement = () => {
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Standard(s)</Form.Label>
+                  <Form.Label>{translateLabel("Select Standard(s)")}</Form.Label>
                   <Form.Select
                     multiple
                     value={groupForm.selectedStandards}
@@ -1168,50 +1169,50 @@ const ExamManagement = () => {
                       </option>
                     ))}
                   </Form.Select>
-                  <Form.Text className="text-muted">Hold Ctrl/Cmd to select multiple standards</Form.Text>
+                  <Form.Text className="text-muted">{translateLabel("Hold Ctrl/Cmd to select multiple standards")}</Form.Text>
                 </Form.Group>
                 <Alert variant="info">
-                  At least one filter (department, sub-department, batch, or standard) must be selected for mixed selection.
+                  {translateLabel("At least one filter (department, sub-department, batch, or standard) must be selected for mixed selection.")}
                 </Alert>
               </>
             )}
 
             {groupForm.selectionType === 'manual' && (
               <Form.Group className="mb-3">
-                <Form.Label>Select Students</Form.Label>
+                <Form.Label>{translateLabel("Select Students")}</Form.Label>
                 <Button
                   variant="outline-primary"
                   onClick={() => {
                     setShowSelectStudents(true);
                   }}
                 >
-                  Select Students
+                  {translateLabel("Select Students")}
                 </Button>
                 {groupForm.selectedStudents.length > 0 && (
                   <div className="mt-2">
-                    <Badge bg="success">{groupForm.selectedStudents.length} students selected</Badge>
+                    <Badge bg="success">{groupForm.selectedStudents.length}{" " + translateLabel("students selected")}</Badge>
                   </div>
                 )}
               </Form.Group>
             )}
 
             <Form.Group className="mb-3">
-              <Form.Label>Academic Year (Optional)</Form.Label>
+              <Form.Label>{translateLabel("Academic Year (Optional)")}</Form.Label>
               <Form.Control
                 type="text"
                 value={groupForm.academicYear}
                 onChange={(e) => setGroupForm({...groupForm, academicYear: e.target.value})}
-                placeholder="e.g., 2024-2025"
+                placeholder={translateLabel("e.g., 2024-2025")}
               />
-              <Form.Text className="text-muted">Leave empty to use exam's academic year</Form.Text>
+              <Form.Text className="text-muted">{translateLabel("Leave empty to use exam's academic year")}</Form.Text>
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowCreateGroup(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Group'}
+              {loading ? translateLabel("Creating...") : translateLabel("Create Group")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -1219,12 +1220,12 @@ const ExamManagement = () => {
 
       {/* Select Students Modal */}
       <Modal show={showSelectStudents} onHide={() => setShowSelectStudents(false)} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>Select Students</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Select Students")}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form.Group className="mb-3">
-            <Form.Label>Filter by Department</Form.Label>
+            <Form.Label>{translateLabel("Filter by Department")}</Form.Label>
             <Form.Select
               onChange={(e) => {
                 if (e.target.value) {
@@ -1232,7 +1233,7 @@ const ExamManagement = () => {
                 }
               }}
             >
-              <option value="">All Departments</option>
+              <option value="">{translateLabel("All Departments")}</option>
               {departments.map(dept => (
                 <option key={dept._id || dept.id} value={dept._id || dept.id}>
                   {dept.name}
@@ -1262,9 +1263,9 @@ const ExamManagement = () => {
                       }}
                     />
                   </th>
-                  <th>Admission No</th>
-                  <th>Name</th>
-                  <th>Department</th>
+                  <th>{translateLabel("Admission No")}</th>
+                  <th>{translateLabel("Name")}</th>
+                  <th>{translateLabel("Department")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1298,28 +1299,28 @@ const ExamManagement = () => {
             </Table>
           ) : (
             <div className="text-center py-4">
-              <p className="text-muted">No students found. Please select filters to load students.</p>
+              <p className="text-muted">{translateLabel("No students found. Please select filters to load students.")}</p>
             </div>
           )}
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowSelectStudents(false)}>
-            Close
+            {translateLabel("Close")}
           </Button>
           <Button variant="primary" onClick={() => setShowSelectStudents(false)}>
-            Done ({groupForm.selectedStudents.length} selected)
+            {translateLabel("Done (")}{groupForm.selectedStudents.length}{" " + translateLabel("selected)")}
           </Button>
         </Modal.Footer>
       </Modal>
 
       {/* Assign Teachers Modal */}
       <Modal show={showAssignTeachers} onHide={() => setShowAssignTeachers(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Assign Teachers to {selectedGroup?.groupName}</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Assign Teachers to") + " "}{selectedGroup?.groupName}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Form.Group className="mb-3">
-            <Form.Label>Select Teachers *</Form.Label>
+            <Form.Label>{translateLabel("Select Teachers *")}</Form.Label>
             <Form.Select
               multiple
               value={selectedTeachers}
@@ -1335,15 +1336,15 @@ const ExamManagement = () => {
                 </option>
               ))}
             </Form.Select>
-            <Form.Text className="text-muted">Hold Ctrl/Cmd to select multiple teachers</Form.Text>
+            <Form.Text className="text-muted">{translateLabel("Hold Ctrl/Cmd to select multiple teachers")}</Form.Text>
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowAssignTeachers(false)}>
-            Cancel
+            {translateLabel("Cancel")}
           </Button>
           <Button variant="primary" onClick={handleAssignTeachers} disabled={loading || selectedTeachers.length === 0}>
-            {loading ? 'Assigning...' : 'Assign Teachers'}
+            {loading ? translateLabel("Assigning...") : translateLabel("Assign Teachers")}
           </Button>
         </Modal.Footer>
       </Modal>

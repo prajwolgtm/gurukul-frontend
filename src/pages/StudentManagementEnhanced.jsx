@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import React, { useState, useEffect } from 'react';
 import { 
   Container, Row, Col, Card, Button, Form, Table, Modal, 
@@ -12,6 +13,7 @@ import { useDropzone } from 'react-dropzone';
 import { downloadStudentTemplate, validateExcelStructure } from '../utils/excelTemplate';
 
 const StudentManagementEnhanced = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [students, setStudents] = useState([]);
@@ -163,7 +165,7 @@ const StudentManagementEnhanced = () => {
   };
 
   const handleDeleteStudent = async (studentId) => {
-    if (window.confirm('Are you sure you want to deactivate this student?')) {
+    if (window.confirm(translateLabel('Are you sure you want to deactivate this student?'))) {
       try {
         const response = await deleteStudent(studentId);
         if (response.success) {
@@ -293,7 +295,7 @@ const StudentManagementEnhanced = () => {
     return (
       <div className="text-center p-5">
         <Spinner animation="border" role="status">
-          <span className="visually-hidden">Loading...</span>
+          <span className="visually-hidden">{translateLabel("Loading...")}</span>
         </Spinner>
       </div>
     );
@@ -303,13 +305,13 @@ const StudentManagementEnhanced = () => {
     <Container fluid>
       <Row className="mb-4">
         <Col>
-          <h2>Student Management</h2>
-          <p className="text-muted">Add individual students or bulk upload from Excel</p>
+          <h2>{translateLabel("Student Management")}</h2>
+          <p className="text-muted">{translateLabel("Add individual students or bulk upload from Excel")}</p>
         </Col>
         {canManageStudents && (
           <Col xs="auto">
             <Button variant="primary" onClick={() => setShowAddModal(true)}>
-              <i className="bi bi-plus-circle"></i> Add New Student
+              <i className="bi bi-plus-circle"></i>{" " + translateLabel("Add New Student")}
             </Button>
           </Col>
         )}
@@ -317,13 +319,13 @@ const StudentManagementEnhanced = () => {
 
       {error && (
         <Alert variant="danger" onClose={() => setError('')} dismissible>
-          {error}
+          {translateLabel(error)}
         </Alert>
       )}
 
       {success && (
         <Alert variant="success" onClose={() => setSuccess('')} dismissible>
-          {success}
+          {translateLabel(success)}
         </Alert>
       )}
 
@@ -331,7 +333,7 @@ const StudentManagementEnhanced = () => {
         <Card.Body>
           <Form.Control
             type="text"
-            placeholder="Search by name, admission number, or father's name..."
+            placeholder={translateLabel("Search by name, admission number, or father's name...")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
@@ -342,15 +344,15 @@ const StudentManagementEnhanced = () => {
         <Card.Header>
           <Nav variant="tabs" activeKey={activeTab} onSelect={(k) => setActiveTab(k || 'list')}>
             <Nav.Item>
-              <Nav.Link eventKey="list">All Students ({filteredStudents.length})</Nav.Link>
+              <Nav.Link eventKey="list">{translateLabel("All Students (")}{filteredStudents.length})</Nav.Link>
             </Nav.Item>
             {canManageStudents && (
               <>
                 <Nav.Item>
-                  <Nav.Link eventKey="individual">Add Individual</Nav.Link>
+                  <Nav.Link eventKey="individual">{translateLabel("Add Individual")}</Nav.Link>
                 </Nav.Item>
                 <Nav.Item>
-                  <Nav.Link eventKey="bulk">Bulk Upload (Excel)</Nav.Link>
+                  <Nav.Link eventKey="bulk">{translateLabel("Bulk Upload (Excel)")}</Nav.Link>
                 </Nav.Item>
               </>
             )}
@@ -361,22 +363,22 @@ const StudentManagementEnhanced = () => {
             <Table striped hover responsive>
               <thead>
                 <tr>
-                  <th>Photo</th>
-                  <th>Admission No</th>
-                  <th>Full Name</th>
-                  <th>Age</th>
-                  <th>Blood Group</th>
-                  <th>Shaakha</th>
-                  <th>Father Name</th>
-                  <th>Current Standard</th>
-                  <th>Actions</th>
+                  <th>{translateLabel("Photo")}</th>
+                  <th>{translateLabel("Admission No")}</th>
+                  <th>{translateLabel("Full Name")}</th>
+                  <th>{translateLabel("Age")}</th>
+                  <th>{translateLabel("Blood Group")}</th>
+                  <th>{translateLabel("Shaakha")}</th>
+                  <th>{translateLabel("Father Name")}</th>
+                  <th>{translateLabel("Current Standard")}</th>
+                  <th>{translateLabel("Actions")}</th>
                 </tr>
               </thead>
               <tbody>
                 {filteredStudents.length === 0 ? (
                   <tr>
                     <td colSpan="9" className="text-center py-4">
-                      <p className="text-muted">No students found</p>
+                      <p className="text-muted">{translateLabel("No students found")}</p>
                     </td>
                   </tr>
                 ) : (
@@ -391,7 +393,7 @@ const StudentManagementEnhanced = () => {
                           />
                         ) : (
                           <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: '#ddd', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <span style={{ fontSize: '12px' }}>No Photo</span>
+                            <span style={{ fontSize: '12px' }}>{translateLabel("No Photo")}</span>
                           </div>
                         )}
                       </td>
@@ -400,10 +402,10 @@ const StudentManagementEnhanced = () => {
                         <div>
                           <strong>{student.fullName}</strong>
                           <br />
-                          <small className="text-muted">DOB: {student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString() : 'N/A'}</small>
+                          <small className="text-muted">DOB: {student.dateOfBirth ? new Date(student.dateOfBirth).toLocaleDateString() : translateLabel("N/A")}</small>
                         </div>
                       </td>
-                      <td>{student.age ? `${student.age} years` : 'N/A'}</td>
+                      <td>{student.age ? translateLabel("{0} years", { 0: student.age }) : translateLabel("N/A")}</td>
                       <td><Badge bg="info">{student.bloodGroup}</Badge></td>
                       <td><Badge bg="success">{student.shaakha}</Badge></td>
                       <td>{student.fatherName}</td>
@@ -412,10 +414,10 @@ const StudentManagementEnhanced = () => {
                         {canManageStudents && (
                           <div className="btn-group btn-group-sm">
                             <Button variant="outline-primary" size="sm" onClick={() => handleEditStudent(student)}>
-                              Edit
+                              {translateLabel("Edit")}
                             </Button>
                             <Button variant="outline-danger" size="sm" onClick={() => handleDeleteStudent(student._id)}>
-                              Deactivate
+                              {translateLabel("Deactivate")}
                             </Button>
                           </div>
                         )}
@@ -430,12 +432,12 @@ const StudentManagementEnhanced = () => {
           {activeTab === 'individual' && canManageStudents && (
             <div>
               <Alert variant="info">
-                <strong>Add Individual Student</strong>
-                <p className="mb-0 mt-2">Click the "Add New Student" button above to add a single student with all details including profile photo.</p>
+                <strong>{translateLabel("Add Individual Student")}</strong>
+                <p className="mb-0 mt-2">{translateLabel("Click the \"Add New Student\" button above to add a single student with all details including profile photo.")}</p>
               </Alert>
               <div className="text-center py-5">
                 <Button variant="primary" size="lg" onClick={() => setShowAddModal(true)}>
-                  <i className="bi bi-plus-circle"></i> Add New Student
+                  <i className="bi bi-plus-circle"></i>{" " + translateLabel("Add New Student")}
                 </Button>
               </div>
             </div>
@@ -444,7 +446,7 @@ const StudentManagementEnhanced = () => {
           {activeTab === 'bulk' && canManageStudents && (
             <div>
               <Alert variant="info">
-                <strong>Excel Upload Instructions:</strong>
+                <strong>{translateLabel("Excel Upload Instructions:")}</strong>
                 <ul className="mb-0 mt-2">
                   <li>
                     <Button 
@@ -453,15 +455,15 @@ const StudentManagementEnhanced = () => {
                       onClick={downloadStudentTemplate}
                       style={{ verticalAlign: 'baseline' }}
                     >
-                      📥 Download Excel Template
+                      {translateLabel("📥 Download Excel Template")}
                     </Button>
                   </li>
-                  <li><strong>Required columns:</strong> Admission no, Full Name, D O B, Blood Group, Shaakha, Gothra, Telephone / Mobile No, Father Name, Occupation, Admitted to Standard, Date of Admission</li>
-                  <li><strong>Note:</strong> Shaakha column maps to Department name. If department doesn't exist, it will be set to null.</li>
-                  <li><strong>Date formats:</strong> YYYY-MM-DD or DD/MM/YYYY</li>
-                  <li><strong>Blood Group:</strong> A+, A-, B+, B-, AB+, AB-, O+, O-</li>
-                  <li><strong>Optional fields:</strong> Age, Stay Duration (calculated automatically), Mother Name, Nationality, Religion, Caste, Mother Tongue, Permanent Address, Last School Attended, Last Standard Studied, T C details, Current Standard, Remarks</li>
-                  <li><strong>Max file size:</strong> 10MB</li>
+                  <li><strong>{translateLabel("Required columns:")}</strong>{" " + translateLabel("Admission no, Full Name, D O B, Blood Group, Shaakha, Gothra, Telephone / Mobile No, Father Name, Occupation, Admitted to Standard, Date of Admission")}</li>
+                  <li><strong>{translateLabel("Note:")}</strong>{" " + translateLabel("Shaakha column maps to Department name. If department doesn't exist, it will be set to null.")}</li>
+                  <li><strong>{translateLabel("Date formats:")}</strong>{" " + translateLabel("YYYY-MM-DD or DD/MM/YYYY")}</li>
+                  <li><strong>{translateLabel("Blood Group:")}</strong>{" " + translateLabel("A+, A-, B+, B-, AB+, AB-, O+, O-")}</li>
+                  <li><strong>{translateLabel("Optional fields:")}</strong>{" " + translateLabel("Age, Stay Duration (calculated automatically), Mother Name, Nationality, Religion, Caste, Mother Tongue, Permanent Address, Last School Attended, Last Standard Studied, T C details, Current Standard, Remarks")}</li>
+                  <li><strong>{translateLabel("Max file size:")}</strong> 10MB</li>
                 </ul>
               </Alert>
 
@@ -479,13 +481,13 @@ const StudentManagementEnhanced = () => {
                   <div>
                     <p className="text-success">✓ {excelFile.name}</p>
                     <Button variant="outline-danger" size="sm" onClick={(e) => { e.stopPropagation(); setExcelFile(null); }}>
-                      Remove File
+                      {translateLabel("Remove File")}
                     </Button>
                   </div>
                 ) : (
                   <div>
-                    <p>{isDragActive ? 'Drop the Excel file here' : 'Drag & drop an Excel file here, or click to select'}</p>
-                    <p className="text-muted">Supports .xlsx and .xls files</p>
+                    <p>{isDragActive ? translateLabel("Drop the Excel file here") : translateLabel("Drag & drop an Excel file here, or click to select")}</p>
+                    <p className="text-muted">{translateLabel("Supports .xlsx and .xls files")}</p>
                   </div>
                 )}
               </div>
@@ -506,7 +508,7 @@ const StudentManagementEnhanced = () => {
                     disabled={loading}
                     size="lg"
                   >
-                    {loading ? 'Uploading...' : 'Upload Excel File'}
+                    {loading ? translateLabel("Uploading...") : translateLabel("Upload Excel File")}
                   </Button>
                 </div>
               )}
@@ -514,39 +516,39 @@ const StudentManagementEnhanced = () => {
               {uploadResults && (
                 <Card className="mt-4">
                   <Card.Header>
-                    <strong>Upload Results</strong>
+                    <strong>{translateLabel("Upload Results")}</strong>
                   </Card.Header>
                   <Card.Body>
                     <Row>
                       <Col md={6}>
                         <Alert variant="success">
-                          <strong>Successful:</strong> {uploadResults.successful?.length || 0} students
+                          <strong>{translateLabel("Successful:")}</strong> {uploadResults.successful?.length || 0}{" " + translateLabel("students")}
                         </Alert>
                       </Col>
                       <Col md={6}>
                         <Alert variant="danger">
-                          <strong>Failed:</strong> {uploadResults.failed?.length || 0} students
+                          <strong>{translateLabel("Failed:")}</strong> {uploadResults.failed?.length || 0}{" " + translateLabel("students")}
                         </Alert>
                       </Col>
                     </Row>
                     {uploadResults.failed && uploadResults.failed.length > 0 && (
                       <div>
-                        <h6>Failed Records:</h6>
+                        <h6>{translateLabel("Failed Records:")}</h6>
                         <Table striped size="sm">
                           <thead>
                             <tr>
-                              <th>Row</th>
-                              <th>Admission No</th>
-                              <th>Name</th>
-                              <th>Errors</th>
+                              <th>{translateLabel("Row")}</th>
+                              <th>{translateLabel("Admission No")}</th>
+                              <th>{translateLabel("Name")}</th>
+                              <th>{translateLabel("Errors")}</th>
                             </tr>
                           </thead>
                           <tbody>
                             {uploadResults.failed.slice(0, 10).map((fail, idx) => (
                               <tr key={idx}>
-                                <td>{fail.rowNumber || 'N/A'}</td>
-                                <td>{fail.admissionNo || 'N/A'}</td>
-                                <td>{fail.fullName || 'N/A'}</td>
+                                <td>{fail.rowNumber || translateLabel("N/A")}</td>
+                                <td>{fail.admissionNo || translateLabel("N/A")}</td>
+                                <td>{fail.fullName || translateLabel("N/A")}</td>
                                 <td>
                                   <ul className="mb-0" style={{ fontSize: '0.85rem' }}>
                                     {(fail.errors || []).map((err, i) => (
@@ -559,7 +561,7 @@ const StudentManagementEnhanced = () => {
                           </tbody>
                         </Table>
                         {uploadResults.failed.length > 10 && (
-                          <p className="text-muted">... and {uploadResults.failed.length - 10} more</p>
+                          <p className="text-muted">{translateLabel("... and") + " "}{uploadResults.failed.length - 10}{" " + translateLabel("more")}</p>
                         )}
                       </div>
                     )}
@@ -573,22 +575,22 @@ const StudentManagementEnhanced = () => {
 
       {/* Add Student Modal */}
       <Modal show={showAddModal} onHide={() => { setShowAddModal(false); resetForm(); }} size="xl" scrollable>
-        <Modal.Header closeButton>
-          <Modal.Title>Add New Student</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Add New Student")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleAddStudent}>
           <Modal.Body>
             <ImageUpload
               value={studentForm.profileImage}
               onChange={(url) => setStudentForm({...studentForm, profileImage: url})}
-              label="Profile Photo (Optional)"
+              label={translateLabel("Profile Photo (Optional)")}
             />
             
             <Row>
               <Col md={6}>
-                <h6 className="border-bottom pb-2 mb-3">Basic Information</h6>
+                <h6 className="border-bottom pb-2 mb-3">{translateLabel("Basic Information")}</h6>
                 <Form.Group className="mb-3">
-                  <Form.Label>Admission Number *</Form.Label>
+                  <Form.Label>{translateLabel("Admission Number *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.admissionNo} 
@@ -597,7 +599,7 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Full Name *</Form.Label>
+                  <Form.Label>{translateLabel("Full Name *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.fullName} 
@@ -608,7 +610,7 @@ const StudentManagementEnhanced = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Date of Birth *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Birth *")}</Form.Label>
                       <Form.Control 
                         type="date" 
                         value={studentForm.dateOfBirth} 
@@ -619,13 +621,13 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Blood Group *</Form.Label>
+                      <Form.Label>{translateLabel("Blood Group *")}</Form.Label>
                       <Form.Select 
                         value={studentForm.bloodGroup} 
                         onChange={(e) => setStudentForm({...studentForm, bloodGroup: e.target.value})} 
                         required
                       >
-                        <option value="">Select Blood Group</option>
+                        <option value="">{translateLabel("Select Blood Group")}</option>
                         {bloodGroupOptions.map(bg => (
                           <option key={bg} value={bg}>{bg}</option>
                         ))}
@@ -634,20 +636,20 @@ const StudentManagementEnhanced = () => {
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Shaakha *</Form.Label>
+                  <Form.Label>{translateLabel("Shaakha *")}</Form.Label>
                   <Form.Select 
                     value={studentForm.shaakha} 
                     onChange={(e) => setStudentForm({...studentForm, shaakha: e.target.value})} 
                     required
                   >
-                    <option value="">Select Shaakha</option>
+                    <option value="">{translateLabel("Select Shaakha")}</option>
                     {shaakhaOptions.map(shaakha => (
                       <option key={shaakha} value={shaakha}>{shaakha}</option>
                     ))}
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Gothra *</Form.Label>
+                  <Form.Label>{translateLabel("Gothra *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.gothra} 
@@ -657,9 +659,9 @@ const StudentManagementEnhanced = () => {
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <h6 className="border-bottom pb-2 mb-3">Contact & Family</h6>
+                <h6 className="border-bottom pb-2 mb-3">{translateLabel("Contact & Family")}</h6>
                 <Form.Group className="mb-3">
-                  <Form.Label>Telephone/Mobile *</Form.Label>
+                  <Form.Label>{translateLabel("Telephone/Mobile *")}</Form.Label>
                   <Form.Control 
                     type="tel" 
                     value={studentForm.telephone} 
@@ -670,7 +672,7 @@ const StudentManagementEnhanced = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Father Name *</Form.Label>
+                      <Form.Label>{translateLabel("Father Name *")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.fatherName} 
@@ -681,7 +683,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Mother Name</Form.Label>
+                      <Form.Label>{translateLabel("Mother Name")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.motherName} 
@@ -691,7 +693,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Occupation *</Form.Label>
+                  <Form.Label>{translateLabel("Occupation *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.occupation} 
@@ -700,7 +702,7 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Guardian Email</Form.Label>
+                  <Form.Label>{translateLabel("Guardian Email")}</Form.Label>
                   <Form.Control 
                     type="email" 
                     value={studentForm.guardianEmail} 
@@ -708,7 +710,7 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Present Address *</Form.Label>
+                  <Form.Label>{translateLabel("Present Address *")}</Form.Label>
                   <Form.Control 
                     as="textarea" 
                     rows={3} 
@@ -718,13 +720,13 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Permanent Address</Form.Label>
+                  <Form.Label>{translateLabel("Permanent Address")}</Form.Label>
                   <Form.Control 
                     as="textarea" 
                     rows={2} 
                     value={studentForm.permanentAddress} 
                     onChange={(e) => setStudentForm({...studentForm, permanentAddress: e.target.value})} 
-                    placeholder="Leave empty to use present address"
+                    placeholder={translateLabel("Leave empty to use present address")}
                   />
                 </Form.Group>
               </Col>
@@ -732,17 +734,17 @@ const StudentManagementEnhanced = () => {
             
             <Row className="mt-3">
               <Col md={12}>
-                <h6 className="border-bottom pb-2 mb-3">Academic Information</h6>
+                <h6 className="border-bottom pb-2 mb-3">{translateLabel("Academic Information")}</h6>
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Department *</Form.Label>
+                      <Form.Label>{translateLabel("Department *")}</Form.Label>
                       <Form.Select 
                         value={studentForm.departmentId} 
                         onChange={(e) => setStudentForm({...studentForm, departmentId: e.target.value})} 
                         required
                       >
-                        <option value="">Select Department</option>
+                        <option value="">{translateLabel("Select Department")}</option>
                         {departments.map(dept => (
                           <option key={dept._id || dept.id} value={dept._id || dept.id}>
                             {dept.name} ({dept.code})
@@ -753,7 +755,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Admitted to Standard *</Form.Label>
+                      <Form.Label>{translateLabel("Admitted to Standard *")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.admittedToStandard} 
@@ -766,7 +768,7 @@ const StudentManagementEnhanced = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Date of Admission *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Admission *")}</Form.Label>
                       <Form.Control 
                         type="date" 
                         value={studentForm.dateOfAdmission} 
@@ -777,18 +779,18 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Current Standard</Form.Label>
+                      <Form.Label>{translateLabel("Current Standard")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.currentStandard} 
                         onChange={(e) => setStudentForm({...studentForm, currentStandard: e.target.value})} 
-                        placeholder="Leave empty to use admitted standard"
+                        placeholder={translateLabel("Leave empty to use admitted standard")}
                       />
                     </Form.Group>
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Remarks</Form.Label>
+                  <Form.Label>{translateLabel("Remarks")}</Form.Label>
                   <Form.Control 
                     as="textarea" 
                     rows={2} 
@@ -801,10 +803,10 @@ const StudentManagementEnhanced = () => {
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => { setShowAddModal(false); resetForm(); }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Creating...' : 'Create Student'}
+              {loading ? translateLabel("Creating...") : translateLabel("Create Student")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -812,23 +814,23 @@ const StudentManagementEnhanced = () => {
 
       {/* Edit Student Modal - Similar to Add Modal but with pre-filled data */}
       <Modal show={showEditModal} onHide={() => { setShowEditModal(false); resetForm(); }} size="xl" scrollable>
-        <Modal.Header closeButton>
-          <Modal.Title>Edit Student: {selectedStudent?.fullName}</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Edit Student:") + " "}{selectedStudent?.fullName}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleUpdateStudent}>
           <Modal.Body>
             <ImageUpload
               value={studentForm.profileImage}
               onChange={(url) => setStudentForm({...studentForm, profileImage: url})}
-              label="Profile Photo"
+              label={translateLabel("Profile Photo")}
             />
             
             {/* Same form fields as Add Modal - can be extracted to a separate component */}
             <Row>
               <Col md={6}>
-                <h6 className="border-bottom pb-2 mb-3">Basic Information</h6>
+                <h6 className="border-bottom pb-2 mb-3">{translateLabel("Basic Information")}</h6>
                 <Form.Group className="mb-3">
-                  <Form.Label>Admission Number *</Form.Label>
+                  <Form.Label>{translateLabel("Admission Number *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.admissionNo} 
@@ -836,10 +838,10 @@ const StudentManagementEnhanced = () => {
                     required 
                     disabled
                   />
-                  <Form.Text className="text-muted">Admission number cannot be changed</Form.Text>
+                  <Form.Text className="text-muted">{translateLabel("Admission number cannot be changed")}</Form.Text>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Full Name *</Form.Label>
+                  <Form.Label>{translateLabel("Full Name *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.fullName} 
@@ -850,7 +852,7 @@ const StudentManagementEnhanced = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Date of Birth *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Birth *")}</Form.Label>
                       <Form.Control 
                         type="date" 
                         value={studentForm.dateOfBirth} 
@@ -861,13 +863,13 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Blood Group *</Form.Label>
+                      <Form.Label>{translateLabel("Blood Group *")}</Form.Label>
                       <Form.Select 
                         value={studentForm.bloodGroup} 
                         onChange={(e) => setStudentForm({...studentForm, bloodGroup: e.target.value})} 
                         required
                       >
-                        <option value="">Select Blood Group</option>
+                        <option value="">{translateLabel("Select Blood Group")}</option>
                         {bloodGroupOptions.map(bg => (
                           <option key={bg} value={bg}>{bg}</option>
                         ))}
@@ -876,20 +878,20 @@ const StudentManagementEnhanced = () => {
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Shaakha *</Form.Label>
+                  <Form.Label>{translateLabel("Shaakha *")}</Form.Label>
                   <Form.Select 
                     value={studentForm.shaakha} 
                     onChange={(e) => setStudentForm({...studentForm, shaakha: e.target.value})} 
                     required
                   >
-                    <option value="">Select Shaakha</option>
+                    <option value="">{translateLabel("Select Shaakha")}</option>
                     {shaakhaOptions.map(shaakha => (
                       <option key={shaakha} value={shaakha}>{shaakha}</option>
                     ))}
                   </Form.Select>
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Gothra *</Form.Label>
+                  <Form.Label>{translateLabel("Gothra *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.gothra} 
@@ -899,9 +901,9 @@ const StudentManagementEnhanced = () => {
                 </Form.Group>
               </Col>
               <Col md={6}>
-                <h6 className="border-bottom pb-2 mb-3">Contact & Family</h6>
+                <h6 className="border-bottom pb-2 mb-3">{translateLabel("Contact & Family")}</h6>
                 <Form.Group className="mb-3">
-                  <Form.Label>Telephone/Mobile *</Form.Label>
+                  <Form.Label>{translateLabel("Telephone/Mobile *")}</Form.Label>
                   <Form.Control 
                     type="tel" 
                     value={studentForm.telephone} 
@@ -912,7 +914,7 @@ const StudentManagementEnhanced = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Father Name *</Form.Label>
+                      <Form.Label>{translateLabel("Father Name *")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.fatherName} 
@@ -923,7 +925,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Mother Name</Form.Label>
+                      <Form.Label>{translateLabel("Mother Name")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.motherName} 
@@ -933,7 +935,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Occupation *</Form.Label>
+                  <Form.Label>{translateLabel("Occupation *")}</Form.Label>
                   <Form.Control 
                     type="text" 
                     value={studentForm.occupation} 
@@ -942,7 +944,7 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Guardian Email</Form.Label>
+                  <Form.Label>{translateLabel("Guardian Email")}</Form.Label>
                   <Form.Control 
                     type="email" 
                     value={studentForm.guardianEmail} 
@@ -950,7 +952,7 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Present Address *</Form.Label>
+                  <Form.Label>{translateLabel("Present Address *")}</Form.Label>
                   <Form.Control 
                     as="textarea" 
                     rows={3} 
@@ -960,7 +962,7 @@ const StudentManagementEnhanced = () => {
                   />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Permanent Address</Form.Label>
+                  <Form.Label>{translateLabel("Permanent Address")}</Form.Label>
                   <Form.Control 
                     as="textarea" 
                     rows={2} 
@@ -973,17 +975,17 @@ const StudentManagementEnhanced = () => {
             
             <Row className="mt-3">
               <Col md={12}>
-                <h6 className="border-bottom pb-2 mb-3">Academic Information</h6>
+                <h6 className="border-bottom pb-2 mb-3">{translateLabel("Academic Information")}</h6>
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Department *</Form.Label>
+                      <Form.Label>{translateLabel("Department *")}</Form.Label>
                       <Form.Select 
                         value={studentForm.departmentId} 
                         onChange={(e) => setStudentForm({...studentForm, departmentId: e.target.value})} 
                         required
                       >
-                        <option value="">Select Department</option>
+                        <option value="">{translateLabel("Select Department")}</option>
                         {departments.map(dept => (
                           <option key={dept._id || dept.id} value={dept._id || dept.id}>
                             {dept.name} ({dept.code})
@@ -994,7 +996,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Admitted to Standard *</Form.Label>
+                      <Form.Label>{translateLabel("Admitted to Standard *")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.admittedToStandard} 
@@ -1007,7 +1009,7 @@ const StudentManagementEnhanced = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Date of Admission *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Admission *")}</Form.Label>
                       <Form.Control 
                         type="date" 
                         value={studentForm.dateOfAdmission} 
@@ -1018,7 +1020,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Current Standard</Form.Label>
+                      <Form.Label>{translateLabel("Current Standard")}</Form.Label>
                       <Form.Control 
                         type="text" 
                         value={studentForm.currentStandard} 
@@ -1028,7 +1030,7 @@ const StudentManagementEnhanced = () => {
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Remarks</Form.Label>
+                  <Form.Label>{translateLabel("Remarks")}</Form.Label>
                   <Form.Control 
                     as="textarea" 
                     rows={2} 
@@ -1041,10 +1043,10 @@ const StudentManagementEnhanced = () => {
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => { setShowEditModal(false); resetForm(); }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? 'Updating...' : 'Update Student'}
+              {loading ? translateLabel("Updating...") : translateLabel("Update Student")}
             </Button>
           </Modal.Footer>
         </Form>

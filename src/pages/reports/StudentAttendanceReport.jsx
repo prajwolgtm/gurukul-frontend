@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -10,6 +11,7 @@ const STATUSES = ['Present', 'Absent', 'Sick', 'Leave'];
 const formatDate = (value) => value ? new Date(value).toISOString().slice(0, 10) : '';
 
 const StudentAttendanceReport = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { studentId } = useParams();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -66,74 +68,74 @@ const StudentAttendanceReport = () => {
     );
   }
 
-  if (error) return <Alert variant="danger" className="mt-3">{error}</Alert>;
+  if (error) return <Alert variant="danger" className="mt-3">{translateLabel(error)}</Alert>;
   if (!report) return null;
 
   const student = report.student || {};
 
   return (
     <div className="academic-page">
-      <AcademicHeader title="Student attendance">
-        <Button as={Link} to={`/reports/student/${studentId}`} variant="outline-secondary">Exam report</Button>
-        <Button as={Link} to={`/students/${studentId}/profile`} variant="outline-primary">Back to profile</Button>
+      <AcademicHeader title={translateLabel("Student attendance")}>
+        <Button as={Link} to={`/reports/student/${studentId}`} variant="outline-secondary">{translateLabel("Exam report")}</Button>
+        <Button as={Link} to={`/students/${studentId}/profile`} variant="outline-primary">{translateLabel("Back to profile")}</Button>
       </AcademicHeader>
       <div className="academic-note">
           <div className="text-muted small">
             <strong>{student.name}</strong>{' '}
-            {student.admissionNo && <Badge bg="secondary">Adm: {student.admissionNo}</Badge>}{' '}
-            {student.rollNo && <Badge bg="info">Roll: {student.rollNo}</Badge>}
+            {student.admissionNo && <Badge bg="secondary">{translateLabel("Adm:") + " "}{student.admissionNo}</Badge>}{' '}
+            {student.rollNo && <Badge bg="info">{translateLabel("Roll:") + " "}{student.rollNo}</Badge>}
           </div>
           <div className="text-muted small">
-            Dept: {student.department?.name || '-'} • Batches: {student.batches?.map(b => b.name).join(', ') || '-'}
+            {translateLabel("Dept:") + " "}{student.department?.name || '-'}{" " + translateLabel("• Batches:") + " "}{student.batches?.map(b => b.name).join(', ') || '-'}
           </div>
       </div>
 
       <Card className="mb-3">
-        <Card.Header>Filters</Card.Header>
+        <Card.Header>{translateLabel("Filters")}</Card.Header>
         <Card.Body>
           <Form onSubmit={(e) => { e.preventDefault(); load(); }}>
             <Row className="g-3 align-items-end">
               <Col md={3}>
-                <Form.Label>Academic year</Form.Label>
+                <Form.Label>{translateLabel("Academic year")}</Form.Label>
                 <AcademicYearFilter
                   value={filters.academicYear}
                   onChange={(year) => setFilters({...filters, academicYear: year})}
                   size="sm"
-                  label="Academic Year"
+                  label={translateLabel("Academic Year")}
                 />
               </Col>
               <Col md={3}>
-                <Form.Label>From</Form.Label>
+                <Form.Label>{translateLabel("From")}</Form.Label>
                 <Form.Control type="date" name="from" value={filters.from} onChange={handleChange} />
               </Col>
               <Col md={3}>
-                <Form.Label>To</Form.Label>
+                <Form.Label>{translateLabel("To")}</Form.Label>
                 <Form.Control type="date" name="to" value={filters.to} onChange={handleChange} />
               </Col>
               <Col md={3} className="text-md-end">
                 <Button type="submit" disabled={loading}>
-                  {loading ? 'Loading…' : 'Apply'}
+                  {loading ? translateLabel("Loading…") : translateLabel("Apply")}
                 </Button>
               </Col>
             </Row>
             <div className="text-muted small mt-2">
-              Default range: current academic year (Apr 1 - Today).
+              {translateLabel("Default range: current academic year (Apr 1 - Today).")}
             </div>
           </Form>
         </Card.Body>
       </Card>
 
       <Card>
-        <Card.Header>Monthly attendance by session</Card.Header>
+        <Card.Header>{translateLabel("Monthly attendance by session")}</Card.Header>
         <Card.Body className="table-responsive">
           <Table responsive bordered hover size="sm">
             <thead>
               <tr>
-                <th style={{ minWidth: 160 }}>Session</th>
-                <th style={{ minWidth: 80 }}>Status</th>
-                <th>Total</th>
+                <th style={{ minWidth: 160 }}>{translateLabel("Session")}</th>
+                <th style={{ minWidth: 80 }}>{translateLabel("Status")}</th>
+                <th>{translateLabel("Total")}</th>
                 {months.map(m => (
-                  <th key={m.key}>{m.label}</th>
+                  <th key={m.key}>{translateLabel(m.label)}</th>
                 ))}
               </tr>
             </thead>
@@ -158,7 +160,7 @@ const StudentAttendanceReport = () => {
               })}
 
               <tr className="table-secondary">
-                <td colSpan={2} className="fw-semibold">Overall Monthly Totals</td>
+                <td colSpan={2} className="fw-semibold">{translateLabel("Overall Monthly Totals")}</td>
                 <td />
                 {months.map(m => {
                   const monthTotals = report.overallMonthly?.[m.key] || {};

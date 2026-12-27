@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Eye, FileUp, Upload, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
 import './people.css';
 import TouchMultiSelect from '../components/TouchMultiSelect';
@@ -32,6 +33,7 @@ const STANDARD_OPTIONS = [
 ];
 
 const StudentManagement = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
@@ -508,7 +510,7 @@ const StudentManagement = () => {
   };
 
   const handleDelete = async (studentId) => {
-    if (!window.confirm('Are you sure you want to delete this student?')) {
+    if (!window.confirm(translateLabel('Are you sure you want to delete this student?'))) {
       return;
     }
 
@@ -572,7 +574,7 @@ const StudentManagement = () => {
     return (
       <th scope="col" aria-sort={active ? (ascending ? 'ascending' : 'descending') : undefined}>
         <button type="button" onClick={() => handleSort(key)}>
-          {label}<Icon size={13} aria-hidden="true" />
+          {translateLabel(label)}<Icon size={13} aria-hidden="true" />
         </button>
       </th>
     );
@@ -593,8 +595,8 @@ const StudentManagement = () => {
         <Col>
           <div className="people-page-heading">
             <div>
-              <h1>Students</h1>
-              <p aria-live="polite">{loading ? 'Updating directory…' : `${(pagination.totalStudents || 0).toLocaleString('en-IN')}${filters.status === 'active' ? ' active' : ''} student${pagination.totalStudents === 1 ? '' : 's'}${activeFilterCount || filters.search ? ' matching your filters' : ''}`}</p>
+              <h1>{translateLabel("Students")}</h1>
+              <p aria-live="polite">{loading ? translateLabel("Updating directory…") : translateLabel("{0}{1} student{2}{3}", { 0: (pagination.totalStudents || 0).toLocaleString('en-IN'), 1: filters.status === 'active' ? ' active' : '', 2: pagination.totalStudents === 1 ? '' : 's', 3: activeFilterCount || filters.search ? ' matching your filters' : '' })}</p>
             </div>
             {canCreate && (
               <div className="directory-page-actions">
@@ -603,20 +605,20 @@ const StudentManagement = () => {
                   onClick={() => { setShowBulkUploadModal(true); }}
                   disabled={loading}
                 >
-                  <Upload size={16} aria-hidden="true" /> Bulk upload
+                  <Upload size={16} aria-hidden="true" />{" " + translateLabel("Bulk upload")}
                 </Button>
-                <Button variant="outline-secondary" title="Download all student profiles as PDF" onClick={async event => {
+                <Button variant="outline-secondary" title={translateLabel("Download all student profiles as PDF")} onClick={async event => {
                   const button = event.currentTarget;
                   button.disabled = true;
                   try { await downloadProfilePdf(); } catch { setMessage({ type: 'danger', text: 'Unable to export student profiles' }); }
                   finally { button.disabled = false; }
-                }}><Download size={16} aria-hidden="true" /> Export PDF</Button>
+                }}><Download size={16} aria-hidden="true" />{" " + translateLabel("Export PDF")}</Button>
                 <Button 
                   variant="primary" 
                   onClick={() => { resetForm(); setShowModal(true); }}
                   disabled={loading}
                 >
-                  <Plus size={18} aria-hidden="true" /> Add student
+                  <Plus size={18} aria-hidden="true" />{" " + translateLabel("Add student")}
                 </Button>
               </div>
             )}
@@ -640,50 +642,50 @@ const StudentManagement = () => {
                 <Search size={17} aria-hidden="true" />
                 <Form.Control
                   type="search"
-                  placeholder="Name or admission no."
-                  aria-label="Search students"
+                  placeholder={translateLabel("Name or admission no.")}
+                  aria-label={translateLabel("Search students")}
                   name="search"
                   value={filters.search}
                   onChange={handleFilterChange}
                 />
               </div>
               <div className="directory-status">
-                <Form.Label htmlFor="student-status" className="visually-hidden">Status</Form.Label>
+                <Form.Label htmlFor="student-status" className="visually-hidden">{translateLabel("Status")}</Form.Label>
                 <Form.Select id="student-status"
                     name="status"
-                    aria-label="Filter by status"
+                    aria-label={translateLabel("Filter by status")}
                     value={filters.status}
                     onChange={handleFilterChange}
                   >
-                    <option value="active">Active</option>
-                    <option value="graduated">Graduated</option>
-                    <option value="transferred">Transferred</option>
-                    <option value="leftout">Left Out</option>
-                    <option value="Completed Moola">Completed Moola</option>
-                    <option value="Post Graduated">Post Graduated</option>
-                    <option value="">{showLeftout ? 'All statuses' : 'All except left out'}</option>
+                    <option value="active">{translateLabel("Active")}</option>
+                    <option value="graduated">{translateLabel("Graduated")}</option>
+                    <option value="transferred">{translateLabel("Transferred")}</option>
+                    <option value="leftout">{translateLabel("Left Out")}</option>
+                    <option value="Completed Moola">{translateLabel("Completed Moola")}</option>
+                    <option value="Post Graduated">{translateLabel("Post Graduated")}</option>
+                    <option value="">{showLeftout ? translateLabel("All statuses") : translateLabel("All except left out")}</option>
                   </Form.Select>
               </div>
               <Button variant="outline-secondary" className="directory-filter-button" aria-expanded={filtersOpen}
                 aria-controls="student-filters" onClick={() => setFiltersOpen(value => !value)}>
                 <SlidersHorizontal size={16} aria-hidden="true" />
-                Filters{activeFilterCount > 0 && <span>{activeFilterCount}</span>}
+                {translateLabel("Filters")}{activeFilterCount > 0 && <span>{activeFilterCount}</span>}
               </Button>
               <Button variant="outline-secondary" className="directory-refresh" onClick={loadStudents}
-                disabled={loading} aria-label="Refresh students" title="Refresh students">
+                disabled={loading} aria-label={translateLabel("Refresh students")} title={translateLabel("Refresh students")}>
                 <RefreshCw size={16} aria-hidden="true" />
               </Button>
             </div>
             <div id="student-filters" className="directory-filter-panel" hidden={!filtersOpen}>
                 <div>
-                  <Form.Label htmlFor="student-department">Department</Form.Label>
+                  <Form.Label htmlFor="student-department">{translateLabel("Department")}</Form.Label>
                   <Form.Select id="student-department"
                       name="department"
-                      aria-label="Filter by department"
+                      aria-label={translateLabel("Filter by department")}
                       value={filters.department}
                       onChange={handleFilterChange}
                     >
-                      <option value="">All departments</option>
+                      <option value="">{translateLabel("All departments")}</option>
                       {departments.map(dept => (
                         <option key={dept._id} value={dept._id}>
                           {dept.name}
@@ -692,15 +694,15 @@ const StudentManagement = () => {
                     </Form.Select>
                 </div>
                 <div>
-                  <Form.Label htmlFor="student-subDepartment">Branch / Shaakha</Form.Label>
+                  <Form.Label htmlFor="student-subDepartment">{translateLabel("Branch / Shaakha")}</Form.Label>
                   <Form.Select id="student-subDepartment"
                       name="subDepartment"
-                      aria-label="Filter by branch"
+                      aria-label={translateLabel("Filter by branch")}
                       value={filters.subDepartment}
                       onChange={handleFilterChange}
                       disabled={!filters.department}
                     >
-                      <option value="">All branches</option>
+                      <option value="">{translateLabel("All branches")}</option>
                       {subDepartments.map(subDept => (
                         <option key={subDept._id} value={subDept._id}>
                           {subDept.name}
@@ -709,15 +711,15 @@ const StudentManagement = () => {
                     </Form.Select>
                 </div>
                 <div>
-                  <Form.Label htmlFor="student-batch">Batch</Form.Label>
+                  <Form.Label htmlFor="student-batch">{translateLabel("Batch")}</Form.Label>
                   <Form.Select id="student-batch"
                       name="batch"
-                      aria-label="Filter by batch"
+                      aria-label={translateLabel("Filter by batch")}
                       value={filters.batch}
                       onChange={handleFilterChange}
                       disabled={!filters.department}
                     >
-                      <option value="">All batches</option>
+                      <option value="">{translateLabel("All batches")}</option>
                       {batches.map(batch => (
                         <option key={batch._id} value={batch._id}>
                           {batch.name}
@@ -728,7 +730,7 @@ const StudentManagement = () => {
                 <Form.Check
                   id="student-include-leftout"
                   type="checkbox"
-                  label="Include left-out students"
+                  label={translateLabel("Include left-out students")}
                   checked={showLeftout}
                   onChange={(e) => {
                     setShowLeftout(e.target.checked);
@@ -740,47 +742,47 @@ const StudentManagement = () => {
                   }}
                   className="student-leftout-toggle"
                 />
-                <Button variant="link" onClick={clearFilters}>Reset filters</Button>
+                <Button variant="link" onClick={clearFilters}>{translateLabel("Reset filters")}</Button>
             </div>
             <Card.Body className="p-0">
               {loading ? (
                 <div className="text-center py-4">
                   <Spinner animation="border" role="status">
-                    <span className="visually-hidden">Loading...</span>
+                    <span className="visually-hidden">{translateLabel("Loading...")}</span>
                   </Spinner>
                 </div>
               ) : students.length === 0 ? (
                 <div className="directory-empty" role="status">
                   <Users size={25} aria-hidden="true" />
-                  <strong>No students found</strong>
-                  <span>Try a different name or change your filters.</span>
-                  <Button variant="outline-secondary" size="sm" onClick={clearFilters}>Reset filters</Button>
+                  <strong>{translateLabel("No students found")}</strong>
+                  <span>{translateLabel("Try a different name or change your filters.")}</span>
+                  <Button variant="outline-secondary" size="sm" onClick={clearFilters}>{translateLabel("Reset filters")}</Button>
                 </div>
               ) : (
                 <div className="directory-table-wrap">
                   <div className="mobile-record-sort">
-                    <Form.Label htmlFor="mobile-student-sort" className="mb-0">Sort by</Form.Label>
+                    <Form.Label htmlFor="mobile-student-sort" className="mb-0">{translateLabel("Sort by")}</Form.Label>
                     <Form.Select id="mobile-student-sort" value={sortConfig.key}
                       onChange={event => handleSort(event.target.value)}>
-                      <option value="admissionNo">Admission No</option><option value="fullName">Student Name</option>
-                      <option value="fatherName">Father's Name</option><option value="department">Department</option>
-                      <option value="status">Status</option>
+                      <option value="admissionNo">{translateLabel("Admission No")}</option><option value="fullName">{translateLabel("Student Name")}</option>
+                      <option value="fatherName">{translateLabel("Father's Name")}</option><option value="department">{translateLabel("Department")}</option>
+                      <option value="status">{translateLabel("Status")}</option>
                     </Form.Select>
                     <Button variant="outline-secondary" size="sm" onClick={() => handleSort(sortConfig.key)}
-                      aria-label={sortConfig.direction === 'asc' ? 'Ascending order; change to descending' : 'Descending order; change to ascending'}>
+                      aria-label={sortConfig.direction === 'asc' ? translateLabel("Ascending order; change to descending") : translateLabel("Descending order; change to ascending")}>
                       {sortConfig.direction === 'asc' ? <ArrowUp size={16} /> : <ArrowDown size={16} />}
                     </Button>
                   </div>
-                  <Table hover className="mb-0 directory-table directory-students mobile-record-table" aria-label="Students">
+                  <Table hover className="mb-0 directory-table directory-students mobile-record-table" aria-label={translateLabel("Students")}>
                     <thead>
                       <tr>
                         {sortColumn('fullName', 'Student')}
                         {sortColumn('admissionNo', 'Admission no.')}
                         {sortColumn('fatherName', 'Father’s name')}
                         {sortColumn('department', 'Department')}
-                        <th scope="col">Standard</th>
+                        <th scope="col">{translateLabel("Standard")}</th>
                         {sortColumn('status', 'Status')}
-                        <th scope="col" className="text-end">Actions</th>
+                        <th scope="col" className="text-end">{translateLabel("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -800,36 +802,36 @@ const StudentManagement = () => {
                           <td data-label="Department">
                             {student.department?.name || '—'}
                             {student.subDepartments?.length > 0 && (
-                              <small><span className="visually-hidden">Branches: </span>{student.subDepartments.map(sd => sd.name).join(', ')}</small>
+                              <small><span className="visually-hidden">{translateLabel("Branches:") + " "}</span>{student.subDepartments.map(sd => sd.name).join(', ')}</small>
                             )}
                           </td>
                           <td data-label="Standard">
                             {student.currentStandard || '—'}
                             {student.batches?.length > 0 && (
-                              <small><span className="visually-hidden">Batches: </span>{student.batches.map(batch => batch.name).join(', ')}</small>
+                              <small><span className="visually-hidden">{translateLabel("Batches:") + " "}</span>{student.batches.map(batch => batch.name).join(', ')}</small>
                             )}
                           </td>
                           <td data-label="Status">
                             <span className={`directory-state state-${String(student.status || 'unknown').toLowerCase().replace(/\s+/g, '-')}`}>
-                              {student.status === 'leftout' ? 'Left out' : student.status || 'Unknown'}
+                              {student.status === 'leftout' ? translateLabel("Left out") : student.status || translateLabel("Unknown")}
                             </span>
                           </td>
                           <td data-label="Actions">
                             <div className="directory-actions">
-                              <button type="button" title="View profile" aria-label={`View profile for ${student.fullName}`}
+                              <button type="button" title={translateLabel("View profile")} aria-label={translateLabel("View profile for {0}", { 0: student.fullName })}
                                 onClick={() => handleViewProfile(student)}>
-                                <Eye size={17} /><span>View</span>
+                                <Eye size={17} /><span>{translateLabel("View")}</span>
                               </button>
                               {canManage && (
-                                <button type="button" title="Edit student" aria-label={`Edit ${student.fullName}`}
+                                <button type="button" title={translateLabel("Edit student")} aria-label={translateLabel("Edit {0}", { 0: student.fullName })}
                                   onClick={() => handleEdit(student)}>
-                                  <Pencil size={16} /><span>Edit</span>
+                                  <Pencil size={16} /><span>{translateLabel("Edit")}</span>
                                 </button>
                               )}
                               {canManage && canDelete && (
-                                <button type="button" title="Delete student" className="directory-danger"
-                                  aria-label={`Delete ${student.fullName}`} onClick={() => handleDelete(student._id)}>
-                                  <Trash2 size={16} /><span>Delete</span>
+                                <button type="button" title={translateLabel("Delete student")} className="directory-danger"
+                                  aria-label={translateLabel("Delete {0}", { 0: student.fullName })} onClick={() => handleDelete(student._id)}>
+                                  <Trash2 size={16} /><span>{translateLabel("Delete")}</span>
                                 </button>
                               )}
                             </div>
@@ -846,16 +848,16 @@ const StudentManagement = () => {
                 <span role="status">
                   {pagination.totalStudents ? (pagination.currentPage - 1) * filters.limit + 1 : 0}
                   {' - '}{Math.min((pagination.currentPage || 1) * filters.limit, pagination.totalStudents || 0)}
-                  {' of '}{pagination.totalStudents || 0} students
+                  {translateLabel(" of ")}{pagination.totalStudents || 0}{" " + translateLabel("students")}
                 </span>
                 <Form.Group controlId="student-page-size" className="student-page-size">
-                  <Form.Label>Rows per page</Form.Label>
+                  <Form.Label>{translateLabel("Rows per page")}</Form.Label>
                   <Form.Select size="sm" value={filters.limit} onChange={e => setFilters(prev => ({ ...prev, limit: Number(e.target.value), page: 1 }))}>
                     {[10, 20, 50, 100].map(size => <option key={size} value={size}>{size}</option>)}
                   </Form.Select>
                 </Form.Group>
               {pagination.totalPages > 1 && (
-                <nav aria-label="Student list pages">
+                <nav aria-label={translateLabel("Student list pages")}>
                   <Pagination size="sm" className="mb-0">
                     <Pagination.First 
                       onClick={() => handlePageChange(1)}
@@ -910,20 +912,20 @@ const StudentManagement = () => {
 
       {/* Add/Edit Student Modal */}
       <Modal className="people-modal" show={showModal} onHide={() => setShowModal(false)} size="xl" scrollable>
-        <Modal.Header closeButton>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>
-            {editingStudent ? 'Edit Student' : 'Add New Student'}
+            {editingStudent ? translateLabel("Edit Student") : translateLabel("Add New Student")}
           </Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleSubmit}>
           <Modal.Body>
             <Tabs defaultActiveKey="basic" className="mb-3">
               {/* Basic Information Tab */}
-              <Tab eventKey="basic" title="Basic Info">
+              <Tab eventKey="basic" title={translateLabel("Basic Info")}>
                 <Row>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-admissionNo" className="mb-3">
-                      <Form.Label>Admission Number *</Form.Label>
+                      <Form.Label>{translateLabel("Admission Number *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="admissionNo"
@@ -935,7 +937,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-fullName" className="mb-3">
-                      <Form.Label>Full Name *</Form.Label>
+                      <Form.Label>{translateLabel("Full Name *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="fullName"
@@ -947,7 +949,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group controlId="edit-student-dateOfBirth" className="mb-3">
-                      <Form.Label>Date of Birth *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Birth *")}</Form.Label>
                       <Form.Control
                         type="date"
                         name="dateOfBirth"
@@ -959,43 +961,43 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group controlId="edit-student-gender" className="mb-3">
-                      <Form.Label>Gender *</Form.Label>
+                      <Form.Label>{translateLabel("Gender *")}</Form.Label>
                       <Form.Select
                         name="gender"
                         value={formData.gender}
                         onChange={handleFormChange}
                         required
                       >
-                        <option value="">Select Gender</option>
-                        <option value="Male">Male</option>
-                        <option value="Female">Female</option>
-                        <option value="Other">Other</option>
+                        <option value="">{translateLabel("Select Gender")}</option>
+                        <option value="Male">{translateLabel("Male")}</option>
+                        <option value="Female">{translateLabel("Female")}</option>
+                        <option value="Other">{translateLabel("Other")}</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   <Col md={4}>
                     <Form.Group controlId="edit-student-bloodGroup" className="mb-3">
-                      <Form.Label>Blood Group</Form.Label>
+                      <Form.Label>{translateLabel("Blood Group")}</Form.Label>
                       <Form.Select
                         name="bloodGroup"
                         value={formData.bloodGroup}
                         onChange={handleFormChange}
                       >
-                        <option value="">Select Blood Group</option>
-                        <option value="A+">A+</option>
+                        <option value="">{translateLabel("Select Blood Group")}</option>
+                        <option value="A+">{translateLabel("A+")}</option>
                         <option value="A-">A-</option>
-                        <option value="B+">B+</option>
+                        <option value="B+">{translateLabel("B+")}</option>
                         <option value="B-">B-</option>
-                        <option value="AB+">AB+</option>
+                        <option value="AB+">{translateLabel("AB+")}</option>
                         <option value="AB-">AB-</option>
-                        <option value="O+">O+</option>
+                        <option value="O+">{translateLabel("O+")}</option>
                         <option value="O-">O-</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-phone" className="mb-3">
-                      <Form.Label>Phone</Form.Label>
+                      <Form.Label>{translateLabel("Phone")}</Form.Label>
                       <Form.Control
                         type="tel"
                         name="phone"
@@ -1006,7 +1008,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-email" className="mb-3">
-                      <Form.Label>Email</Form.Label>
+                      <Form.Label>{translateLabel("Email")}</Form.Label>
                       <Form.Control
                         type="email"
                         name="email"
@@ -1017,7 +1019,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={12}>
                     <Form.Group controlId="edit-student-address" className="mb-3">
-                      <Form.Label>Address</Form.Label>
+                      <Form.Label>{translateLabel("Address")}</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={2}
@@ -1031,11 +1033,11 @@ const StudentManagement = () => {
               </Tab>
 
               {/* Family Information Tab */}
-              <Tab eventKey="family" title="Family Info">
+              <Tab eventKey="family" title={translateLabel("Family Info")}>
                 <Row>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-fatherName" className="mb-3">
-                      <Form.Label>Father's Name *</Form.Label>
+                      <Form.Label>{translateLabel("Father's Name *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="fatherName"
@@ -1047,7 +1049,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-motherName" className="mb-3">
-                      <Form.Label>Mother's Name</Form.Label>
+                      <Form.Label>{translateLabel("Mother's Name")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="motherName"
@@ -1058,7 +1060,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-guardianPhone" className="mb-3">
-                      <Form.Label>Guardian Phone *</Form.Label>
+                      <Form.Label>{translateLabel("Guardian Phone *")}</Form.Label>
                       <Form.Control
                         type="tel"
                         name="guardianPhone"
@@ -1070,22 +1072,22 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-guardianEmail" className="mb-3">
-                      <Form.Label>Parent Email (for Parent Portal)</Form.Label>
+                      <Form.Label>{translateLabel("Parent Email (for Parent Portal)")}</Form.Label>
                       <Form.Control
                         type="email"
                         name="guardianEmail"
                         value={formData.guardianEmail}
                         onChange={handleFormChange}
-                        placeholder="parent@example.com"
+                        placeholder={translateLabel("parent@example.com")}
                       />
                       <Form.Text className="text-muted">
-                        This email will be used for parent login (password: child's DOB in DDMMYYYY format)
+                        {translateLabel("This email will be used for parent login (password: child's DOB in DDMMYYYY format)")}
                       </Form.Text>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-shaakha" className="mb-3">
-                      <Form.Label>Shaakha</Form.Label>
+                      <Form.Label>{translateLabel("Shaakha")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="shaakha"
@@ -1096,7 +1098,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-gothra" className="mb-3">
-                      <Form.Label>Gothra</Form.Label>
+                      <Form.Label>{translateLabel("Gothra")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="gothra"
@@ -1109,18 +1111,18 @@ const StudentManagement = () => {
               </Tab>
 
               {/* Academic Information Tab */}
-              <Tab eventKey="academic" title="Academic Info">
+              <Tab eventKey="academic" title={translateLabel("Academic Info")}>
                 <Row>
                   <Col md={12}>
                     <Form.Group controlId="edit-student-department" className="mb-3">
-                      <Form.Label>Department *</Form.Label>
+                      <Form.Label>{translateLabel("Department *")}</Form.Label>
                       <Form.Select
                         name="department"
                         value={formData.department}
                         onChange={handleFormChange}
                         required
                       >
-                        <option value="">Select Department</option>
+                        <option value="">{translateLabel("Select Department")}</option>
                         {departments.map(dept => (
                           <option key={dept._id} value={dept._id}>
                             {dept.name} ({dept.code})
@@ -1131,7 +1133,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <TouchMultiSelect label="Shakhas" value={formData.subDepartments} disabled={!formData.department}
+                      <TouchMultiSelect label={translateLabel("Shakhas")} value={formData.subDepartments} disabled={!formData.department}
                         onChange={selected => setFormData(previous => ({ ...previous, subDepartments: selected }))}>
                         {subDepartments.map(subDept => (
                           <option key={subDept._id} value={subDept._id}>
@@ -1143,7 +1145,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <TouchMultiSelect label="Batches" value={formData.batches} disabled={!formData.department}
+                      <TouchMultiSelect label={translateLabel("Batches")} value={formData.batches} disabled={!formData.department}
                         onChange={selected => setFormData(previous => ({ ...previous, batches: selected }))}>
                         {batches.map(batch => (
                           <option key={batch._id} value={batch._id}>
@@ -1155,13 +1157,13 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group controlId="edit-student-admittedToStandard" className="mb-3">
-                      <Form.Label>Admitted to Standard</Form.Label>
+                      <Form.Label>{translateLabel("Admitted to Standard")}</Form.Label>
                       <Form.Select
                         name="admittedToStandard"
                         value={formData.admittedToStandard}
                         onChange={handleFormChange}
                       >
-                        <option value="">Select Standard</option>
+                        <option value="">{translateLabel("Select Standard")}</option>
                         {STANDARD_OPTIONS.map(standard => (
                           <option key={standard} value={standard}>
                             {standard}
@@ -1172,13 +1174,13 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group controlId="edit-student-currentStandard" className="mb-3">
-                      <Form.Label>Current Standard</Form.Label>
+                      <Form.Label>{translateLabel("Current Standard")}</Form.Label>
                       <Form.Select
                         name="currentStandard"
                         value={formData.currentStandard}
                         onChange={handleFormChange}
                       >
-                        <option value="">Select Standard</option>
+                        <option value="">{translateLabel("Select Standard")}</option>
                         {STANDARD_OPTIONS.map(standard => (
                           <option key={standard} value={standard}>
                             {standard}
@@ -1189,7 +1191,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={4}>
                     <Form.Group controlId="edit-student-dateOfAdmission" className="mb-3">
-                      <Form.Label>Date of Admission</Form.Label>
+                      <Form.Label>{translateLabel("Date of Admission")}</Form.Label>
                       <Form.Control
                         type="date"
                         name="dateOfAdmission"
@@ -1200,24 +1202,24 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-status" className="mb-3">
-                      <Form.Label>Status</Form.Label>
+                      <Form.Label>{translateLabel("Status")}</Form.Label>
                       <Form.Select
                         name="status"
                         value={formData.status}
                         onChange={handleFormChange}
                       >
-                        <option value="active">Active</option>
-                        <option value="graduated">Graduated</option>
-                        <option value="transferred">Transferred</option>
-                        <option value="leftout">Left Out</option>
-                        <option value="Completed Moola">Completed Moola</option>
-                        <option value="Post Graduated">Post Graduated</option>
+                        <option value="active">{translateLabel("Active")}</option>
+                        <option value="graduated">{translateLabel("Graduated")}</option>
+                        <option value="transferred">{translateLabel("Transferred")}</option>
+                        <option value="leftout">{translateLabel("Left Out")}</option>
+                        <option value="Completed Moola">{translateLabel("Completed Moola")}</option>
+                        <option value="Post Graduated">{translateLabel("Post Graduated")}</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   <Col md={12}>
                     <Form.Group controlId="edit-student-remarks" className="mb-3">
-                      <Form.Label>Remarks</Form.Label>
+                      <Form.Label>{translateLabel("Remarks")}</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={3}
@@ -1231,53 +1233,53 @@ const StudentManagement = () => {
               </Tab>
 
               {/* Bank & ID Details Tab */}
-              <Tab eventKey="bank" title="Bank & IDs">
+              <Tab eventKey="bank" title={translateLabel("Bank & IDs")}>
                 <Row>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-aadhaarNumber" className="mb-3">
-                      <Form.Label>Aadhaar Number</Form.Label>
+                      <Form.Label>{translateLabel("Aadhaar Number")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="aadhaarNumber"
                         value={formData.aadhaarNumber}
                         onChange={handleFormChange}
-                        placeholder="12-digit Aadhaar Number"
+                        placeholder={translateLabel("12-digit Aadhaar Number")}
                         maxLength="12"
                       />
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-panNumber" className="mb-3">
-                      <Form.Label>PAN Number</Form.Label>
+                      <Form.Label>{translateLabel("PAN Number")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="panNumber"
                         value={formData.panNumber}
                         onChange={handleFormChange}
-                        placeholder="e.g. ABCDE1234F"
+                        placeholder={translateLabel("e.g. ABCDE1234F")}
                         maxLength="10"
                         style={{ textTransform: 'uppercase' }}
                       />
                     </Form.Group>
                   </Col>
                   <Col md={12}>
-                    <h6 className="mb-3">Bank Details</h6>
+                    <h6 className="mb-3">{translateLabel("Bank Details")}</h6>
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-bankDetails-bankName" className="mb-3">
-                      <Form.Label>Bank Name</Form.Label>
+                      <Form.Label>{translateLabel("Bank Name")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="bankDetails.bankName"
                         value={(formData.bankDetails || {}).bankName || ''}
                         onChange={handleFormChange}
-                        placeholder="e.g. State Bank of India"
+                        placeholder={translateLabel("e.g. State Bank of India")}
                       />
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-bankDetails-accountHolderName" className="mb-3">
-                      <Form.Label>Account Holder Name</Form.Label>
+                      <Form.Label>{translateLabel("Account Holder Name")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="bankDetails.accountHolderName"
@@ -1288,7 +1290,7 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-bankDetails-accountNumber" className="mb-3">
-                      <Form.Label>Account Number</Form.Label>
+                      <Form.Label>{translateLabel("Account Number")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="bankDetails.accountNumber"
@@ -1299,13 +1301,13 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group controlId="edit-student-bankDetails-ifscCode" className="mb-3">
-                      <Form.Label>IFSC Code</Form.Label>
+                      <Form.Label>{translateLabel("IFSC Code")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="bankDetails.ifscCode"
                         value={(formData.bankDetails || {}).ifscCode || ''}
                         onChange={handleFormChange}
-                        placeholder="e.g. SBIN0040871"
+                        placeholder={translateLabel("e.g. SBIN0040871")}
                         maxLength="11"
                         style={{ textTransform: 'uppercase' }}
                       />
@@ -1313,14 +1315,14 @@ const StudentManagement = () => {
                   </Col>
                   <Col md={12}>
                     <Form.Group controlId="edit-student-bankDetails-bankAddress" className="mb-3">
-                      <Form.Label>Bank Address</Form.Label>
+                      <Form.Label>{translateLabel("Bank Address")}</Form.Label>
                       <Form.Control
                         as="textarea"
                         rows={2}
                         name="bankDetails.bankAddress"
                         value={(formData.bankDetails || {}).bankAddress || ''}
                         onChange={handleFormChange}
-                        placeholder="Branch address"
+                        placeholder={translateLabel("Branch address")}
                       />
                     </Form.Group>
                   </Col>
@@ -1330,16 +1332,16 @@ const StudentManagement = () => {
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowModal(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={loading}>
               {loading ? (
                 <>
                   <Spinner animation="border" size="sm" className="me-2" />
-                  {editingStudent ? 'Updating...' : 'Creating...'}
+                  {editingStudent ? translateLabel("Updating...") : translateLabel("Creating...")}
                 </>
               ) : (
-                editingStudent ? 'Update Student' : 'Create Student'
+                editingStudent ? translateLabel("Update Student") : translateLabel("Create Student")
               )}
             </Button>
           </Modal.Footer>
@@ -1348,16 +1350,16 @@ const StudentManagement = () => {
 
       {/* Bulk Upload Modal */}
       <Modal className="people-modal" show={showBulkUploadModal} onHide={() => setShowBulkUploadModal(false)} size="xl" scrollable>
-        <Modal.Header closeButton>
-          <Modal.Title>Bulk Upload Students</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Bulk Upload Students")}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <Tabs defaultActiveKey="file" className="mb-3">
             {/* File Upload Tab */}
-            <Tab eventKey="file" title="Upload File">
+            <Tab eventKey="file" title={translateLabel("Upload File")}>
               <div className="mb-3">
                 <p className="text-muted">
-                  Upload an Excel (.xlsx, .xls), CSV (.csv), or JSON (.json) file containing student data.
+                  {translateLabel("Upload an Excel (.xlsx, .xls), CSV (.csv), or JSON (.json) file containing student data.")}
                 </p>
                 <div
                   {...getRootProps()}
@@ -1366,32 +1368,32 @@ const StudentManagement = () => {
                 >
                   <input {...getInputProps()} />
                   {isDragActive ? (
-                    <p>Drop your file here</p>
+                    <p>{translateLabel("Drop your file here")}</p>
                   ) : (
                     <div>
-                      <p className="mb-2"><FileUp size={24} className="mx-auto mb-2 d-block" aria-hidden="true" />Drag a file here or choose a file</p>
+                      <p className="mb-2"><FileUp size={24} className="mx-auto mb-2 d-block" aria-hidden="true" />{translateLabel("Drag a file here or choose a file")}</p>
                       <p className="text-muted small">
-                        Supports: Excel (.xlsx, .xls), CSV (.csv), JSON (.json)
+                        {translateLabel("Supports: Excel (.xlsx, .xls), CSV (.csv), JSON (.json)")}
                       </p>
                     </div>
                   )}
                 </div>
                 {bulkUploadFile && (
                   <Alert variant="info" className="mt-3">
-                    <strong>Selected file:</strong> {bulkUploadFile.name} ({(bulkUploadFile.size / 1024).toFixed(2)} KB)
+                    <strong>{translateLabel("Selected file:")}</strong> {bulkUploadFile.name} ({(bulkUploadFile.size / 1024).toFixed(2)} KB)
                   </Alert>
                 )}
               </div>
             </Tab>
 
             {/* JSON Input Tab */}
-            <Tab eventKey="json" title="JSON Input">
+            <Tab eventKey="json" title={translateLabel("JSON Input")}>
               <div className="mb-3">
                 <p className="text-muted">
-                  Paste or type student data in JSON format. Expected format: Array of student objects.
+                  {translateLabel("Paste or type student data in JSON format. Expected format: Array of student objects.")}
                 </p>
                 <Form.Group controlId="student-json">
-                  <Form.Label>Student Data (JSON)</Form.Label>
+                  <Form.Label>{translateLabel("Student Data (JSON)")}</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={15}
@@ -1413,7 +1415,7 @@ const StudentManagement = () => {
                   />
                 </Form.Group>
                 <Form.Text className="text-muted">
-                  Required fields: admissionNo, fullName, dateOfBirth, gender, fatherName, guardianPhone, department
+                  {translateLabel("Required fields: admissionNo, fullName, dateOfBirth, gender, fatherName, guardianPhone, department")}
                 </Form.Text>
               </div>
             </Tab>
@@ -1422,20 +1424,20 @@ const StudentManagement = () => {
           {/* Upload Progress */}
           {uploadProgress && (
             <Alert variant={uploadProgress.errors.length > 0 ? 'warning' : 'success'}>
-              <strong>Upload Results:</strong>
+              <strong>{translateLabel("Upload Results:")}</strong>
               <ul className="mb-0 mt-2">
-                <li>Total: {uploadProgress.total}</li>
-                <li>Success: {uploadProgress.success}</li>
+                <li>{translateLabel("Total:") + " "}{uploadProgress.total}</li>
+                <li>{translateLabel("Success:") + " "}{translateLabel(uploadProgress.success)}</li>
                 {uploadProgress.errors.length > 0 && (
-                  <li>Errors: {uploadProgress.errors.length}</li>
+                  <li>{translateLabel("Errors:") + " "}{uploadProgress.errors.length}</li>
                 )}
               </ul>
               {uploadProgress.errors.length > 0 && (
                 <details className="mt-2">
-                  <summary>Error Details</summary>
+                  <summary>{translateLabel("Error Details")}</summary>
                   <ul className="small">
                     {uploadProgress.errors.map((error, idx) => (
-                      <li key={idx}>Row {error.row}: {error.error}</li>
+                      <li key={idx}>{translateLabel("Row") + " "}{error.row}: {translateLabel(error.error)}</li>
                     ))}
                   </ul>
                 </details>
@@ -1450,7 +1452,7 @@ const StudentManagement = () => {
             setBulkUploadFile(null);
             setUploadProgress(null);
           }}>
-            Cancel
+            {translateLabel("Cancel")}
           </Button>
           <Button 
             variant="primary" 
@@ -1460,10 +1462,10 @@ const StudentManagement = () => {
             {loading ? (
               <>
                 <Spinner animation="border" size="sm" className="me-2" />
-                Uploading...
+                {translateLabel("Uploading...")}
               </>
             ) : (
-              'Upload Students'
+              translateLabel("Upload Students")
             )}
           </Button>
         </Modal.Footer>

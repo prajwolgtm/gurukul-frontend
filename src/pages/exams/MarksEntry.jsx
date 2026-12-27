@@ -1,9 +1,11 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, Button, Table, Badge, Alert, Spinner, ButtonGroup, Form } from 'react-bootstrap';
 import api from '../../api/client';
 
 const MarksEntry = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { id, groupId } = useParams();
   const [group, setGroup] = useState(null);
   const [results, setResults] = useState([]);
@@ -66,14 +68,14 @@ const MarksEntry = () => {
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h6>Marks Entry - {group?.groupName}</h6>
+        <h6>{translateLabel("Marks Entry -") + " "}{group?.groupName}</h6>
         <div>
-          <Button size="sm" variant="outline-success" onClick={initialize}>Initialize</Button>
+          <Button size="sm" variant="outline-success" onClick={initialize}>{translateLabel("Initialize")}</Button>
         </div>
       </div>
 
-      {error && <Alert variant="danger">{error}</Alert>}
-      {message && <Alert variant="success">{message}</Alert>}
+      {error && <Alert variant="danger">{translateLabel(error)}</Alert>}
+      {message && <Alert variant="success">{translateLabel(message)}</Alert>}
 
       {loading ? (
         <div className="text-center"><Spinner /></div>
@@ -83,10 +85,10 @@ const MarksEntry = () => {
             <Table responsive hover>
               <thead>
                 <tr>
-                  <th>Student</th>
-                  <th>Attendance</th>
-                  <th>Components</th>
-                  <th>Total</th>
+                  <th>{translateLabel("Student")}</th>
+                  <th>{translateLabel("Attendance")}</th>
+                  <th>{translateLabel("Components")}</th>
+                  <th>{translateLabel("Total")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -100,8 +102,8 @@ const MarksEntry = () => {
                       {badgeFor(r.attendance.status)}
                       <div className="mt-1">
                         <ButtonGroup size="sm">
-                          <Button variant={r.attendance.status==='present'?'success':'outline-success'} onClick={()=>markAttendance(r.resultId, 'present')}>Present</Button>
-                          <Button variant={r.attendance.status==='absent'?'danger':'outline-danger'} onClick={()=>markAttendance(r.resultId, 'absent')}>Absent</Button>
+                          <Button variant={r.attendance.status==='present'?'success':'outline-success'} onClick={()=>markAttendance(r.resultId, 'present')}>{translateLabel("Present")}</Button>
+                          <Button variant={r.attendance.status==='absent'?'danger':'outline-danger'} onClick={()=>markAttendance(r.resultId, 'absent')}>{translateLabel("Absent")}</Button>
                         </ButtonGroup>
                       </div>
                     </td>
@@ -122,7 +124,7 @@ const MarksEntry = () => {
                           <Button size="sm" variant="outline-primary" onClick={()=>{
                             const v = prompt(`Enter marks for ${comp.name} (max ${comp.maxMarks})`, comp.obtainedMarks || '');
                             if (v!==null) enterMarks(r.resultId, comp.name, v);
-                          }}>Save</Button>
+                          }}>{translateLabel("Save")}</Button>
                         </div>
                       ))}
                     </td>

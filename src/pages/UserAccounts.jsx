@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Button, Card, Form, Modal, Spinner, Table } from 'react-bootstrap';
@@ -19,6 +20,7 @@ function accountStatus(account) {
 }
 
 export default function UserAccounts() {
+  const { t: translateLabel } = usePageLanguage();
   const [filters, setFilters] = useState(initialFilters);
   const [result, setResult] = useState(null);
   const [pending, setPending] = useState(true);
@@ -79,15 +81,15 @@ export default function UserAccounts() {
 
   return (
     <div className="academic-page user-accounts">
-      <AcademicHeader title="User accounts" description="See who has access to Gurukul and manage staff roles.">
-        <Button as={Link} to="/register-staff" variant="outline-primary">Create staff account</Button>
+      <AcademicHeader title={translateLabel("User accounts")} description={translateLabel("See who has access to Gurukul and manage staff roles.")}>
+        <Button as={Link} to="/register-staff" variant="outline-primary">{translateLabel("Create staff account")}</Button>
       </AcademicHeader>
 
-      <section className="account-summary" aria-label="Account totals">
+      <section className="account-summary" aria-label={translateLabel("Account totals")}>
         {summary.map(([label, role, count, Icon]) => (
           <button type="button" key={label} onClick={() => filterRole(role)} aria-pressed={filters.role === role}>
             <Icon size={20} aria-hidden="true" />
-            <span>{label}</span>
+            <span>{translateLabel(label)}</span>
             <strong>{result ? format.format(count) : '—'}</strong>
           </button>
         ))}
@@ -95,7 +97,7 @@ export default function UserAccounts() {
 
       {result && (
         <details className="account-breakdown">
-          <summary>Account counts by role</summary>
+          <summary>{translateLabel("Account counts by role")}</summary>
           <div>
             {result.roles.map(role => (
               <button key={role} type="button" aria-pressed={filters.role === role} onClick={() => filterRole(role)}>
@@ -106,28 +108,28 @@ export default function UserAccounts() {
         </details>
       )}
 
-      {notice && <Alert variant="success" dismissible onClose={() => setNotice('')}>{notice}</Alert>}
-      {error && <Alert variant="danger">{error} <Button size="sm" variant="outline-danger" onClick={() => setRefresh(prev => prev + 1)}>Retry</Button></Alert>}
+      {notice && <Alert variant="success" dismissible onClose={() => setNotice('')}>{translateLabel(notice)}</Alert>}
+      {error && <Alert variant="danger">{translateLabel(error)} <Button size="sm" variant="outline-danger" onClick={() => setRefresh(prev => prev + 1)}>{translateLabel("Retry")}</Button></Alert>}
       <Card>
         <Card.Header className="account-controls">
           <div className="academic-search">
             <Search size={17} aria-hidden="true" />
-            <Form.Control type="search" aria-label="Search accounts" placeholder="Name, email or User ID"
+            <Form.Control type="search" aria-label={translateLabel("Search accounts")} placeholder={translateLabel("Name, email or User ID")}
               value={filters.search} onChange={event => changeFilters({ search: event.target.value })} />
           </div>
-          <Form.Select aria-label="Filter by role" value={filters.role} onChange={event => filterRole(event.target.value)}>
-            <option value="">All roles</option>
+          <Form.Select aria-label={translateLabel("Filter by role")} value={filters.role} onChange={event => filterRole(event.target.value)}>
+            <option value="">{translateLabel("All roles")}</option>
             {(result?.roles || ['Teacher', 'Security']).map(role => (
               <option key={role} value={role}>{roleLabel(role)}{result ? ' (' + format.format(counts[role] || 0) + ')' : ''}</option>
             ))}
           </Form.Select>
         </Card.Header>
         {pending ? (
-          <div className="p-4 text-center" role="status"><Spinner size="sm" /> Loading accounts…</div>
+          <div className="p-4 text-center" role="status"><Spinner size="sm" />{" " + translateLabel("Loading accounts…")}</div>
         ) : !!result?.accounts.length && !error ? (
           <div className="table-responsive account-table">
             <Table hover className="mb-0 mobile-record-table">
-              <thead><tr><th scope="col">Account</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+              <thead><tr><th scope="col">{translateLabel("Account")}</th><th scope="col">{translateLabel("Role")}</th><th scope="col">{translateLabel("Status")}</th><th scope="col">{translateLabel("Actions")}</th></tr></thead>
               <tbody>
                 {result.accounts.map(account => {
                   const [status, variant] = accountStatus(account);
@@ -135,18 +137,18 @@ export default function UserAccounts() {
                     <tr key={account._id}>
                       <td data-primary>
                         <strong>{account.fullName}</strong>
-                        <span className="account-detail">{account.email || 'No email recorded'}</span>
+                        <span className="account-detail">{account.email || translateLabel("No email recorded")}</span>
                         <span className="account-detail account-id">ID {account._id}</span>
                       </td>
-                      <td data-label="Role"><Badge bg={account.role?.includes('Admin') ? 'primary' : 'secondary'}>{roleLabel(account.role) || 'Unassigned'}</Badge></td>
+                      <td data-label="Role"><Badge bg={account.role?.includes('Admin') ? 'primary' : 'secondary'}>{roleLabel(account.role) || translateLabel("Unassigned")}</Badge></td>
                       <td data-label="Status"><Badge bg={variant}>{status}</Badge></td>
                       <td data-label="Actions">
                         {account.allowedRoles.length > 0 ? (
                           <Button size="sm" variant="outline-secondary" aria-label={'Change role for ' + account.fullName}
                             onClick={() => { setSelected(account); setNextRole(''); setSaveError(''); }}>
-                            <UserCog size={15} /> Change role
+                            <UserCog size={15} />{" " + translateLabel("Change role")}
                           </Button>
-                        ) : <span className="account-detail">Role protected</span>}
+                        ) : <span className="account-detail">{translateLabel("Role protected")}</span>}
                       </td>
                     </tr>
                   );
@@ -154,15 +156,15 @@ export default function UserAccounts() {
               </tbody>
             </Table>
           </div>
-        ) : !error && <AcademicEmpty title="No matching accounts" icon={UsersRound} />}
+        ) : !error && <AcademicEmpty title={translateLabel("No matching accounts")} icon={UsersRound} />}
         {result && !pending && !error && (
           <Card.Footer className="account-pagination">
-            <span>{format.format(result.totalMatches)} accounts · Page {result.page} of {result.totalPages}</span>
+            <span>{format.format(result.totalMatches)}{" " + translateLabel("accounts · Page") + " "}{result.page}{" " + translateLabel("of") + " "}{result.totalPages}</span>
             <div>
               <Button variant="outline-secondary" size="sm" disabled={result.page < 2}
-                onClick={() => setFilters(prev => ({ ...prev, page: result.page - 1 }))}>Previous</Button>
+                onClick={() => setFilters(prev => ({ ...prev, page: result.page - 1 }))}>{translateLabel("Previous")}</Button>
               <Button variant="outline-secondary" size="sm" disabled={result.page >= result.totalPages}
-                onClick={() => setFilters(prev => ({ ...prev, page: result.page + 1 }))}>Next</Button>
+                onClick={() => setFilters(prev => ({ ...prev, page: result.page + 1 }))}>{translateLabel("Next")}</Button>
             </div>
           </Card.Footer>
         )}
@@ -170,23 +172,23 @@ export default function UserAccounts() {
 
       <Modal show={!!selected} centered onHide={() => !saving && setSelected(null)}>
         <Form onSubmit={saveRole}>
-          <Modal.Header closeButton={!saving}><Modal.Title>Change role</Modal.Title></Modal.Header>
+          <Modal.Header closeLabel={translateLabel("Close")} closeButton={!saving}><Modal.Title>{translateLabel("Change role")}</Modal.Title></Modal.Header>
           <Modal.Body>
             <p className="mb-3"><strong>{selected?.fullName}</strong><br />{selected?.email}</p>
-            <p>Current role {roleLabel(selected?.role)}</p>
+            <p>{translateLabel("Current role") + " "}{roleLabel(selected?.role)}</p>
             <Form.Group controlId="account-next-role">
-              <Form.Label>New role</Form.Label>
+              <Form.Label>{translateLabel("New role")}</Form.Label>
               <Form.Select required value={nextRole} disabled={saving} onChange={event => setNextRole(event.target.value)}>
-                <option value="">Choose a role</option>
+                <option value="">{translateLabel("Choose a role")}</option>
                 {selected?.allowedRoles.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}
               </Form.Select>
-              <Form.Text>The user will need to sign in again after this change.</Form.Text>
+              <Form.Text>{translateLabel("The user will need to sign in again after this change.")}</Form.Text>
             </Form.Group>
             {saveError && <Alert className="mt-3 mb-0" variant="danger">{saveError}</Alert>}
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="outline-secondary" disabled={saving} onClick={() => setSelected(null)}>Cancel</Button>
-            <Button type="submit" disabled={!nextRole || saving}>{saving ? 'Saving…' : 'Save role'}</Button>
+            <Button variant="outline-secondary" disabled={saving} onClick={() => setSelected(null)}>{translateLabel("Cancel")}</Button>
+            <Button type="submit" disabled={!nextRole || saving}>{saving ? translateLabel("Saving…") : translateLabel("Save role")}</Button>
           </Modal.Footer>
         </Form>
       </Modal>

@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { Download, Printer } from 'lucide-react';
 import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import api from '../../api/client';
 import { examMarksAPI } from '../../api/exams';
 
 const ExamReport = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { id } = useParams();
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -62,7 +64,7 @@ const ExamReport = () => {
   useEffect(() => { load(); }, [id]);
 
   if (loading) return <div className="text-center"><Spinner /></div>;
-  if (error) return <Alert variant="danger">{error}</Alert>;
+  if (error) return <Alert variant="danger">{translateLabel(error)}</Alert>;
   if (!report) return null;
 
   const stats = report.statistics;
@@ -73,31 +75,31 @@ const ExamReport = () => {
 
   return (
     <div className="academic-page">
-      <AcademicHeader className="print-hide" title="Exam results">
+      <AcademicHeader className="print-hide" title={translateLabel("Exam results")}>
           <Dropdown>
             <Dropdown.Toggle variant="outline-primary" size="sm">
-              <Download size={16} aria-hidden="true" /> Download PDF
+              <Download size={16} aria-hidden="true" />{" " + translateLabel("Download PDF")}
             </Dropdown.Toggle>
             <Dropdown.Menu>
               {report.exam.subject?._id && (
                 <Dropdown.Item onClick={() => examMarksAPI.downloadSubjectMarksheet(id, report.exam.subject._id)}>
-                  Subject-wise Marksheet
+                  {translateLabel("Subject-wise Marksheet")}
                 </Dropdown.Item>
               )}
               {report.exam.subjects && report.exam.subjects.length > 0 && report.exam.subjects.map((sub, idx) => (
                 <Dropdown.Item key={idx} onClick={() => examMarksAPI.downloadSubjectMarksheet(id, sub.subject?._id || sub.subject)}>
-                  {sub.subject?.name || sub.subject} Marksheet
+                  {sub.subject?.name || sub.subject}{" " + translateLabel("Marksheet")}
                 </Dropdown.Item>
               ))}
               {(report.exam.subjects?.length || report.exam.subject?._id) && (
                 <Dropdown.Item onClick={downloadAllSubjects}>
-                  All Subjects (download all PDFs)
+                  {translateLabel("All Subjects (download all PDFs)")}
                 </Dropdown.Item>
               )}
             </Dropdown.Menu>
           </Dropdown>
           <Button variant="outline-secondary" size="sm" onClick={handlePrint}>
-            <Printer size={16} aria-hidden="true" /> Print results
+            <Printer size={16} aria-hidden="true" />{" " + translateLabel("Print results")}
           </Button>
       </AcademicHeader>
 
@@ -106,25 +108,25 @@ const ExamReport = () => {
           <h5 className="mb-1">{report.exam.examName} <Badge bg="secondary">{report.exam.status}</Badge></h5>
           <div className="text-muted small">{report.exam.academicYear} • {report.exam.examType}</div>
           <div className="text-muted small mt-2">
-            Total: {stats.totalStudents} • Present: {stats.studentsPresent} • Absent: {stats.studentsAbsent} • Pass: {stats.studentsPassed} • Pass%: {stats.passPercentage}%
+            {translateLabel("Total:") + " "}{stats.totalStudents}{" " + translateLabel("• Present:") + " "}{stats.studentsPresent}{" " + translateLabel("• Absent:") + " "}{stats.studentsAbsent}{" " + translateLabel("• Pass:") + " "}{stats.studentsPassed}{" " + translateLabel("• Pass%:") + " "}{stats.passPercentage}%
           </div>
         </Card.Body>
       </Card>
 
       {report.results && (
         <Card>
-          <Card.Header className="print-hide">Detailed Results</Card.Header>
+          <Card.Header className="print-hide">{translateLabel("Detailed Results")}</Card.Header>
           <Card.Body>
             <Table responsive hover className="table-print">
               <thead>
                 <tr>
-                  <th>Student</th>
-                  <th>Subjects</th>
-                  <th>Attendance</th>
-                  <th>Obtained</th>
+                  <th>{translateLabel("Student")}</th>
+                  <th>{translateLabel("Subjects")}</th>
+                  <th>{translateLabel("Attendance")}</th>
+                  <th>{translateLabel("Obtained")}</th>
                   <th>%</th>
-                  <th>Grade</th>
-                  <th>Status</th>
+                  <th>{translateLabel("Grade")}</th>
+                  <th>{translateLabel("Status")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,14 +138,14 @@ const ExamReport = () => {
                         <div className="small">
                           {r.marks.subjectMarks.map((sm, i) => (
                             <div key={i} className={sm.status === 'Fail' ? 'bg-danger rounded px-1' : ''}>
-                              <strong>{sm.name || sm.subjectName || sm.subject?.name || sm.subject || 'Subject'}</strong>{' '}
+                              <strong>{sm.name || sm.subjectName || sm.subject?.name || sm.subject || translateLabel("Subject")}</strong>{' '}
                               {sm.status === 'Absent' ? 'AB' : sm.marksObtained ?? '-'}/{sm.maxMarks ?? '-'}{' '}
-                              ({sm.status || 'Recorded'})
+                              ({sm.status || translateLabel("Recorded")})
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <span className="text-muted">No subject marks</span>
+                        <span className="text-muted">{translateLabel("No subject marks")}</span>
                       )}
                     </td>
                     <td>{r.attendance}</td>
@@ -158,7 +160,7 @@ const ExamReport = () => {
                       className="ms-auto print-hide"
                       onClick={() => downloadStudentPdf(r.student.id)}
                     >
-                      PDF
+                      {translateLabel("PDF")}
                     </Button>
                   </td>
                   </tr>

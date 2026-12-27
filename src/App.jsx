@@ -7,7 +7,7 @@ import './theme.css';
 import './workspace-responsive.css';
 import './portal.css';
 import { AuthProvider } from './store/auth';
-import { LanguageProvider } from './i18n/language';
+import { LanguageProvider, useLanguage } from './i18n/language';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleBasedRoute from './components/RoleBasedRoute';
 import Layout from './components/Layout';
@@ -45,13 +45,16 @@ const AcademicYearSettings = lazy(() => import('./pages/AcademicYearSettings'));
 const SecurityQRScanner = lazy(() => import('./pages/SecurityQRScanner'));
 
 // Loading component
-const LoadingSpinner = () => (
+const LoadingSpinner = () => {
+  const { t } = useLanguage();
+  return (
   <div className="d-flex justify-content-center align-items-center" style={{ minHeight: '50vh' }}>
     <Spinner animation="border" role="status">
-      <span className="visually-hidden">Loading...</span>
+      <span className="visually-hidden">{t('Loading…')}</span>
     </Spinner>
   </div>
-);
+  );
+};
 
 function App() {
   return (

@@ -1,9 +1,11 @@
+import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { useEffect, useState } from 'react';
 import { Card, Button, Row, Col, Badge, Modal, Form, Alert, Spinner, ButtonGroup } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 
 const ExamsList = () => {
+  const { t: translateLabel } = usePageLanguage();
   const navigate = useNavigate();
   const [exams, setExams] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -93,11 +95,11 @@ const ExamsList = () => {
   return (
     <>
       <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5>Exams</h5>
-        <Button onClick={() => setShowCreate(true)}>Create Exam</Button>
+        <h5>{translateLabel("Exams")}</h5>
+        <Button onClick={() => setShowCreate(true)}>{translateLabel("Create Exam")}</Button>
       </div>
-      {error && <Alert variant="danger">{error}</Alert>}
-      {message && <Alert variant="success">{message}</Alert>}
+      {error && <Alert variant="danger">{translateLabel(error)}</Alert>}
+      {message && <Alert variant="success">{translateLabel(message)}</Alert>}
       {loading ? (
         <div className="text-center"><Spinner /></div>
       ) : (
@@ -117,9 +119,9 @@ const ExamsList = () => {
                     {exam.schedule?.startDate ? new Date(exam.schedule.startDate).toLocaleDateString() : ''}
                   </div>
                   <ButtonGroup className="w-100">
-                    <Button variant="outline-primary" size="sm" onClick={() => navigate(`/exams/${exam._id}`)}>View</Button>
+                    <Button variant="outline-primary" size="sm" onClick={() => navigate(`/exams/${exam._id}`)}>{translateLabel("View")}</Button>
                     {exam.status === 'draft' && (
-                      <Button variant="outline-success" size="sm" onClick={() => approveExam(exam._id)}>Approve</Button>
+                      <Button variant="outline-success" size="sm" onClick={() => approveExam(exam._id)}>{translateLabel("Approve")}</Button>
                     )}
                   </ButtonGroup>
                 </Card.Body>
@@ -130,52 +132,52 @@ const ExamsList = () => {
       )}
 
       <Modal show={showCreate} onHide={() => setShowCreate(false)}>
-        <Modal.Header closeButton><Modal.Title>Create Exam</Modal.Title></Modal.Header>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton><Modal.Title>{translateLabel("Create Exam")}</Modal.Title></Modal.Header>
         <Modal.Body>
           <Form>
             <Form.Group className="mb-2">
-              <Form.Label>Exam Name</Form.Label>
+              <Form.Label>{translateLabel("Exam Name")}</Form.Label>
               <Form.Control value={form.examName} onChange={(e)=>setForm({ ...form, examName: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Subject</Form.Label>
+              <Form.Label>{translateLabel("Subject")}</Form.Label>
               <Form.Control value={form.subject} onChange={(e)=>setForm({ ...form, subject: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Type</Form.Label>
+              <Form.Label>{translateLabel("Type")}</Form.Label>
               <Form.Select value={form.examType} onChange={(e)=>setForm({ ...form, examType: e.target.value })}>
-                <option value="midterm">Mid-term</option>
-                <option value="final">Final</option>
-                <option value="monthly">Monthly</option>
-                <option value="unit-test">Unit Test</option>
+                <option value="midterm">{translateLabel("Mid-term")}</option>
+                <option value="final">{translateLabel("Final")}</option>
+                <option value="monthly">{translateLabel("Monthly")}</option>
+                <option value="unit-test">{translateLabel("Unit Test")}</option>
               </Form.Select>
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Academic Year</Form.Label>
+              <Form.Label>{translateLabel("Academic Year")}</Form.Label>
               <Form.Control value={form.academicYear} onChange={(e)=>setForm({ ...form, academicYear: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Start Date</Form.Label>
+              <Form.Label>{translateLabel("Start Date")}</Form.Label>
               <Form.Control type="date" value={form.startDate} onChange={(e)=>setForm({ ...form, startDate: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>End Date</Form.Label>
+              <Form.Label>{translateLabel("End Date")}</Form.Label>
               <Form.Control type="date" value={form.endDate} onChange={(e)=>setForm({ ...form, endDate: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Total Marks</Form.Label>
+              <Form.Label>{translateLabel("Total Marks")}</Form.Label>
               <Form.Control type="number" value={form.totalMarks} onChange={(e)=>setForm({ ...form, totalMarks: e.target.value })} />
             </Form.Group>
             <Form.Group className="mb-2">
-              <Form.Label>Passing Marks</Form.Label>
+              <Form.Label>{translateLabel("Passing Marks")}</Form.Label>
               <Form.Control type="number" value={form.passingMarks} onChange={(e)=>setForm({ ...form, passingMarks: e.target.value })} />
             </Form.Group>
           </Form>
-          {error && <Alert variant="danger" className="mt-2">{error}</Alert>}
+          {error && <Alert variant="danger" className="mt-2">{translateLabel(error)}</Alert>}
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={()=>setShowCreate(false)}>Cancel</Button>
-          <Button onClick={createExam}>Create</Button>
+          <Button variant="secondary" onClick={()=>setShowCreate(false)}>{translateLabel("Cancel")}</Button>
+          <Button onClick={createExam}>{translateLabel("Create")}</Button>
         </Modal.Footer>
       </Modal>
     </>

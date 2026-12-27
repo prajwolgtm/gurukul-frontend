@@ -2,17 +2,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, BellRing } from 'lucide-react';
 import { useAuth } from '../store/auth';
+import { useLanguage } from '../i18n/language';
 import {
-  devicePushEnabled, disablePush, enablePush, getNotifications, getPushSettings,
+  devicePushEnabled, disablePush, enablePush, getNotifications, getPushSettings, isAppleMobile, isInstalledApp,
   readNotification, sendDevicePushTest, supportsWebPush
 } from '../api/notifications';
 import '../components/notifications.css';
 
-const dateTime = new Intl.DateTimeFormat('en-IN', {
-  timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
-});
-
 export default function Notifications() {
+  const { t, locale, language } = useLanguage();
+  const dateTime = new Intl.DateTimeFormat(locale, {
+    timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+  });
   const { user } = useAuth();
   const userId = user?.id || user?._id;
   const [query] = useSearchParams();
@@ -25,9 +26,8 @@ export default function Notifications() {
   const [error, setError] = useState('');
   const [pushError, setPushError] = useState('');
   const [testSent, setTestSent] = useState(false);
-  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
-  const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform.includes('Mac') && navigator.maxTouchPoints > 1);
+  const standalone = isInstalledApp();
+  const appleMobile = isAppleMobile();
 
   const load = useCallback(async signal => {
     try {
@@ -57,7 +57,7 @@ export default function Notifications() {
     setTestSent(false);
     try {
       if (enabled) await disablePush();
-      else await enablePush(publicKey, userId);
+      else await enablePush(publicKey, userId, language);
       setEnabled(!enabled);
     } catch (err) {
       setPushError(err.response?.data?.message || err.message || 'Could not change push settings.');
@@ -92,39 +92,40 @@ export default function Notifications() {
   if (appleMobile && !standalone) pushDescription = 'On iPhone or iPad, add Gurukul to the Home Screen and open it from its icon to enable push.';
   else if (!isSupported) pushDescription = 'This browser cannot receive push. Updates still appear here.';
   else if (!publicKey) pushDescription = 'Device push is not configured yet. Updates still appear here.';
+  else if (Notification.permission === 'denied') pushDescription = 'Allow notifications in your device or browser settings.';
 
   return (
     <div className="notification-inbox">
       <div className="notification-heading">
-        <h1>Notifications</h1>
+        <h1>{t('Notifications')}</h1>
         <button type="button" className="btn btn-outline-secondary" disabled={!items?.some(item => !item.readAt)}
           onClick={async () => {
             try { await markRead({ all: true }); await load(); }
             catch { setError('Unable to mark notifications as read.'); }
-          }}>Mark all read</button>
+          }}>{t('Mark all read')}</button>
       </div>
-      <section className="card notification-settings" aria-label="Device notifications">
-        <p>{pushDescription}</p>
-        {pushError && <p role="alert" className="text-danger">{pushError}</p>}
-        {testSent && <p role="status">Test accepted. Check this device’s notifications.</p>}
+      <section className="card notification-settings" aria-label={t('Device notifications')}>
+        <p>{t(pushDescription)}</p>
+        {pushError && <p role="alert" className="text-danger">{t(pushError)}</p>}
+        {testSent && <p role="status">{t('Test accepted. Check this device’s notifications.')}</p>}
         {isSupported && (enabled || publicKey) && (!appleMobile || standalone) &&
           <div className="d-flex flex-wrap gap-2">
             <button type="button" className="btn btn-sm btn-outline-primary" onClick={toggleDevice} disabled={busy}>
-              <BellRing size={16} /> {enabled ? 'Disable push on this device' : 'Enable push on this device'}
+              <BellRing size={16} /> {t(enabled ? 'Disable push on this device' : 'Enable push on this device')}
             </button>
             {enabled && publicKey && <button type="button" className="btn btn-sm btn-primary" onClick={testDevice} disabled={busy}>
-              Send test notification
+              {t('Send test notification')}
             </button>}
           </div>}
       </section>
-      {error && <div role="alert" className="alert alert-warning">{error}</div>}
-      <section className="card" aria-label="Recent notifications">
-        {!items && !error && <div className="notification-inbox-description" role="status">Loading notifications…</div>}
-        {items?.length === 0 && <div className="notification-inbox-description">No notifications yet.</div>}
+      {error && <div role="alert" className="alert alert-warning">{t(error)}</div>}
+      <section className="card" aria-label={t('Recent notifications')}>
+        {!items && !error && <div className="notification-inbox-description" role="status">{t('Loading notifications…')}</div>}
+        {items?.length === 0 && <div className="notification-inbox-description">{t('No notifications yet.')}</div>}
         {ordered?.length > 0 && <ol>{ordered.map(item => (
           <li key={item.id} data-unread={!item.readAt}>
             <button type="button" onClick={() => openItem(item)}>
-              <span><strong>{item.title}</strong><time dateTime={item.createdAt}>{dateTime.format(new Date(item.createdAt))} IST</time></span>
+              <span><strong>{t(item.title)}</strong><time dateTime={item.createdAt}>{dateTime.format(new Date(item.createdAt))} IST</time></span>
               <ArrowUpRight size={17} aria-hidden="true" />
             </button>
           </li>

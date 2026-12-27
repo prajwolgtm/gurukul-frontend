@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Alert, Spinner, Badge
@@ -6,6 +7,7 @@ import { AcademicHeader } from './AcademicUI';
 import api from '../api/client';
 
 const SelfAttendance = () => {
+  const { t: translateLabel } = usePageLanguage();
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -89,11 +91,11 @@ const SelfAttendance = () => {
 
   return (
     <Container fluid className="academic-page">
-      <AcademicHeader title="My attendance" description="Choose a date and record your attendance for the day." />
+      <AcademicHeader title={translateLabel("My attendance")} description={translateLabel("Choose a date and record your attendance for the day.")} />
       <Row className="g-0">
         <Col lg={9} xl={8}>
           <Card>
-            <Card.Header>{isToday ? 'Today' : 'Attendance record'}</Card.Header>
+            <Card.Header>{isToday ? translateLabel("Today") : translateLabel("Attendance record")}</Card.Header>
             <Card.Body>
               {message.text && (
                 <Alert 
@@ -108,14 +110,14 @@ const SelfAttendance = () => {
               {loading ? (
                 <div className="text-center py-4">
                   <Spinner animation="border" role="status">
-                    <span className="visually-hidden">Loading...</span>
+                    <span className="visually-hidden">{translateLabel("Loading...")}</span>
                   </Spinner>
                 </div>
               ) : (
                 <Form onSubmit={handleSubmit}>
                   {/* Date Selection */}
                   <Form.Group className="mb-3" controlId="my-attendance-day">
-                    <Form.Label>Date</Form.Label>
+                    <Form.Label>{translateLabel("Date")}</Form.Label>
                     <Form.Control
                       type="date"
                       value={attendanceDate}
@@ -127,28 +129,28 @@ const SelfAttendance = () => {
 
                   {/* Status Selection */}
                   <Form.Group className="mb-3" controlId="my-attendance-status">
-                    <Form.Label>Status</Form.Label>
+                    <Form.Label>{translateLabel("Status")}</Form.Label>
                     <Form.Select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                       required
                       disabled={isPastDate && todayAttendance}
                     >
-                      <option value="Present">Present</option>
-                      <option value="Absent">Absent</option>
-                      <option value="Leave">Leave</option>
+                      <option value="Present">{translateLabel("Present")}</option>
+                      <option value="Absent">{translateLabel("Absent")}</option>
+                      <option value="Leave">{translateLabel("Leave")}</option>
                     </Form.Select>
                   </Form.Group>
 
                   {/* Remarks */}
                   <Form.Group className="mb-4" controlId="my-attendance-notes">
-                    <Form.Label>Work summary <span className="text-muted">(optional)</span></Form.Label>
+                    <Form.Label>{translateLabel("Work summary") + " "}<span className="text-muted">{translateLabel("(optional)")}</span></Form.Label>
                     <Form.Control
                       as="textarea"
                       rows={4}
                       value={remarks}
                       onChange={(e) => setRemarks(e.target.value)}
-                      placeholder="Add a short note"
+                      placeholder={translateLabel("Add a short note")}
                       disabled={isPastDate && todayAttendance}
                     />
                   </Form.Group>
@@ -158,7 +160,7 @@ const SelfAttendance = () => {
                     <Alert variant="secondary" className="mb-3">
                       <div className="d-flex justify-content-between align-items-center">
                         <div>
-                          <strong>Current Status:</strong>{' '}
+                          <strong>{translateLabel("Current Status:")}</strong>{' '}
                           <Badge 
                             bg={
                               todayAttendance.status === 'Present' ? 'success' :
@@ -170,12 +172,12 @@ const SelfAttendance = () => {
                           </Badge>
                           {todayAttendance.remarks && (
                             <div className="mt-2">
-                              <small><strong>Remarks:</strong> {todayAttendance.remarks}</small>
+                              <small><strong>{translateLabel("Remarks:")}</strong> {todayAttendance.remarks}</small>
                             </div>
                           )}
                           <div className="mt-1">
                             <small className="text-muted">
-                              Marked at: {new Date(todayAttendance.markedAt).toLocaleString()}
+                              {translateLabel("Marked at:") + " "}{new Date(todayAttendance.markedAt).toLocaleString()}
                             </small>
                           </div>
                         </div>
@@ -194,12 +196,12 @@ const SelfAttendance = () => {
                       {submitting ? (
                         <>
                           <Spinner size="sm" className="me-2" />
-                          Saving...
+                          {translateLabel("Saving...")}
                         </>
                       ) : todayAttendance ? (
-                        'Update attendance'
+                        translateLabel("Update attendance")
                       ) : (
-                        'Save attendance'
+                        translateLabel("Save attendance")
                       )}
                     </Button>
                   </div>
@@ -207,8 +209,7 @@ const SelfAttendance = () => {
                   {isPastDate && todayAttendance && (
                     <Alert variant="warning" className="mt-3 mb-0">
                       <small>
-                        This date is in the past and attendance has already been marked. 
-                        Contact administrator to modify.
+                        {translateLabel("This date is in the past and attendance has already been marked. Contact administrator to modify.")}
                       </small>
                     </Alert>
                   )}

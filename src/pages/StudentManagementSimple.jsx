@@ -1,8 +1,10 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, Table, Badge } from 'react-bootstrap';
 import { studentManagementAPI } from '../api/studentManagement';
 
 const StudentManagementSimple = () => {
+  const { t: translateLabel } = usePageLanguage();
   const [students, setStudents] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [subDepartments, setSubDepartments] = useState([]);
@@ -203,7 +205,7 @@ const StudentManagementSimple = () => {
 
   return (
     <Container fluid className="py-4">
-      <h2 className="mb-4">Student Management</h2>
+      <h2 className="mb-4">{translateLabel("Student Management")}</h2>
       
       {message.text && (
         <Alert variant={message.type} dismissible onClose={() => setMessage({ type: '', text: '' })}>
@@ -216,14 +218,14 @@ const StudentManagementSimple = () => {
         <Col lg={6}>
           <Card className="mb-4">
             <Card.Header>
-              <h5>Create New Student</h5>
+              <h5>{translateLabel("Create New Student")}</h5>
             </Card.Header>
             <Card.Body>
               <Form onSubmit={handleCreateStudent}>
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Admission No *</Form.Label>
+                      <Form.Label>{translateLabel("Admission No *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="admissionNo"
@@ -235,7 +237,7 @@ const StudentManagementSimple = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Full Name *</Form.Label>
+                      <Form.Label>{translateLabel("Full Name *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="fullName"
@@ -250,7 +252,7 @@ const StudentManagementSimple = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Date of Birth *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Birth *")}</Form.Label>
                       <Form.Control
                         type="date"
                         name="dateOfBirth"
@@ -262,21 +264,21 @@ const StudentManagementSimple = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Blood Group *</Form.Label>
+                      <Form.Label>{translateLabel("Blood Group *")}</Form.Label>
                       <Form.Select
                         name="bloodGroup"
                         value={studentForm.bloodGroup}
                         onChange={handleStudentFormChange}
                         required
                       >
-                        <option value="">Select Blood Group</option>
-                        <option value="A+">A+</option>
+                        <option value="">{translateLabel("Select Blood Group")}</option>
+                        <option value="A+">{translateLabel("A+")}</option>
                         <option value="A-">A-</option>
-                        <option value="B+">B+</option>
+                        <option value="B+">{translateLabel("B+")}</option>
                         <option value="B-">B-</option>
-                        <option value="AB+">AB+</option>
+                        <option value="AB+">{translateLabel("AB+")}</option>
                         <option value="AB-">AB-</option>
-                        <option value="O+">O+</option>
+                        <option value="O+">{translateLabel("O+")}</option>
                         <option value="O-">O-</option>
                       </Form.Select>
                     </Form.Group>
@@ -286,23 +288,23 @@ const StudentManagementSimple = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Shaakha *</Form.Label>
+                      <Form.Label>{translateLabel("Shaakha *")}</Form.Label>
                       <Form.Select
                         name="shaakha"
                         value={studentForm.shaakha}
                         onChange={handleStudentFormChange}
                         required
                       >
-                        <option value="Rig Veda">Rig Veda</option>
-                        <option value="Yajur Veda">Yajur Veda</option>
-                        <option value="Sama Veda">Sama Veda</option>
-                        <option value="Atharva Veda">Atharva Veda</option>
+                        <option value="Rig Veda">{translateLabel("Rig Veda")}</option>
+                        <option value="Yajur Veda">{translateLabel("Yajur Veda")}</option>
+                        <option value="Sama Veda">{translateLabel("Sama Veda")}</option>
+                        <option value="Atharva Veda">{translateLabel("Atharva Veda")}</option>
                       </Form.Select>
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Gothra *</Form.Label>
+                      <Form.Label>{translateLabel("Gothra *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="gothra"
@@ -317,7 +319,7 @@ const StudentManagementSimple = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Telephone *</Form.Label>
+                      <Form.Label>{translateLabel("Telephone *")}</Form.Label>
                       <Form.Control
                         type="tel"
                         name="telephone"
@@ -329,7 +331,7 @@ const StudentManagementSimple = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Father Name *</Form.Label>
+                      <Form.Label>{translateLabel("Father Name *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="fatherName"
@@ -344,20 +346,20 @@ const StudentManagementSimple = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Admitted to Standard *</Form.Label>
+                      <Form.Label>{translateLabel("Admitted to Standard *")}</Form.Label>
                       <Form.Control
                         type="text"
                         name="admittedToStandard"
                         value={studentForm.admittedToStandard}
                         onChange={handleStudentFormChange}
-                        placeholder="e.g., Prathama, 5th"
+                        placeholder={translateLabel("e.g., Prathama, 5th")}
                         required
                       />
                     </Form.Group>
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Date of Admission *</Form.Label>
+                      <Form.Label>{translateLabel("Date of Admission *")}</Form.Label>
                       <Form.Control
                         type="date"
                         name="dateOfAdmission"
@@ -370,7 +372,7 @@ const StudentManagementSimple = () => {
                 </Row>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Present Address *</Form.Label>
+                  <Form.Label>{translateLabel("Present Address *")}</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={2}
@@ -382,7 +384,7 @@ const StudentManagementSimple = () => {
                 </Form.Group>
 
                 <Button type="submit" variant="primary" disabled={loading}>
-                  {loading ? 'Creating...' : 'Create Student'}
+                  {loading ? translateLabel("Creating...") : translateLabel("Create Student")}
                 </Button>
               </Form>
             </Card.Body>
@@ -393,20 +395,20 @@ const StudentManagementSimple = () => {
         <Col lg={6}>
           <Card className="mb-4">
             <Card.Header className="d-flex justify-content-between align-items-center">
-              <h5>Assign Student to Department & Batch</h5>
+              <h5>{translateLabel("Assign Student to Department & Batch")}</h5>
               <Button 
                 variant="outline-primary" 
                 size="sm" 
                 onClick={loadInitialData}
                 disabled={loading}
               >
-                {loading ? 'Loading...' : 'Refresh'}
+                {loading ? translateLabel("Loading...") : translateLabel("Refresh")}
               </Button>
             </Card.Header>
             <Card.Body>
               <Form onSubmit={handleAssignStudent}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Student *</Form.Label>
+                  <Form.Label>{translateLabel("Select Student *")}</Form.Label>
                   <Form.Select
                     name="studentId"
                     value={assignmentForm.studentId}
@@ -415,9 +417,9 @@ const StudentManagementSimple = () => {
                     disabled={loading}
                   >
                     <option value="">
-                      {loading ? 'Loading students...' : 
-                       students.length === 0 ? 'No students available - Create a student first' : 
-                       'Choose Student'}
+                      {loading ? translateLabel("Loading students...") :
+                       students.length === 0 ? translateLabel("No students available - Create a student first") :
+                       translateLabel("Choose Student")}
                     </option>
                     {students.map(student => (
                       <option key={student._id} value={student._id}>
@@ -427,20 +429,20 @@ const StudentManagementSimple = () => {
                   </Form.Select>
                   {students.length === 0 && !loading && (
                     <Form.Text className="text-muted">
-                      Create a student using the form on the left first, then refresh this page to assign them.
+                      {translateLabel("Create a student using the form on the left first, then refresh this page to assign them.")}
                     </Form.Text>
                   )}
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Department *</Form.Label>
+                  <Form.Label>{translateLabel("Select Department *")}</Form.Label>
                   <Form.Select
                     name="departmentId"
                     value={assignmentForm.departmentId}
                     onChange={handleAssignmentFormChange}
                     required
                   >
-                    <option value="">Choose Department</option>
+                    <option value="">{translateLabel("Choose Department")}</option>
                     {departments.map(dept => (
                       <option key={dept._id} value={dept._id}>
                         {dept.name}
@@ -450,13 +452,13 @@ const StudentManagementSimple = () => {
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Sub-Department (Optional)</Form.Label>
+                  <Form.Label>{translateLabel("Select Sub-Department (Optional)")}</Form.Label>
                   <Form.Select
                     name="subDepartmentId"
                     value={assignmentForm.subDepartmentId}
                     onChange={handleAssignmentFormChange}
                   >
-                    <option value="">Choose Sub-Department</option>
+                    <option value="">{translateLabel("Choose Sub-Department")}</option>
                     {subDepartments.map(subDept => (
                       <option key={subDept._id} value={subDept._id}>
                         {subDept.name}
@@ -466,14 +468,14 @@ const StudentManagementSimple = () => {
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Select Batch *</Form.Label>
+                  <Form.Label>{translateLabel("Select Batch *")}</Form.Label>
                   <Form.Select
                     name="batchId"
                     value={assignmentForm.batchId}
                     onChange={handleAssignmentFormChange}
                     required
                   >
-                    <option value="">Choose Batch</option>
+                    <option value="">{translateLabel("Choose Batch")}</option>
                     {batches.map(batch => (
                       <option key={batch._id} value={batch._id}>
                         {batch.name} ({batch.academicYear})
@@ -483,33 +485,33 @@ const StudentManagementSimple = () => {
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Role</Form.Label>
+                  <Form.Label>{translateLabel("Role")}</Form.Label>
                   <Form.Select
                     name="role"
                     value={assignmentForm.role}
                     onChange={handleAssignmentFormChange}
                   >
-                    <option value="student">Student</option>
-                    <option value="monitor">Monitor</option>
-                    <option value="assistant">Assistant</option>
-                    <option value="leader">Leader</option>
+                    <option value="student">{translateLabel("Student")}</option>
+                    <option value="monitor">{translateLabel("Monitor")}</option>
+                    <option value="assistant">{translateLabel("Assistant")}</option>
+                    <option value="leader">{translateLabel("Leader")}</option>
                   </Form.Select>
                 </Form.Group>
 
                 <Form.Group className="mb-3">
-                  <Form.Label>Notes</Form.Label>
+                  <Form.Label>{translateLabel("Notes")}</Form.Label>
                   <Form.Control
                     as="textarea"
                     rows={2}
                     name="notes"
                     value={assignmentForm.notes}
                     onChange={handleAssignmentFormChange}
-                    placeholder="Any additional notes..."
+                    placeholder={translateLabel("Any additional notes...")}
                   />
                 </Form.Group>
 
                 <Button type="submit" variant="success" disabled={loading}>
-                  {loading ? 'Assigning...' : 'Assign Student'}
+                  {loading ? translateLabel("Assigning...") : translateLabel("Assign Student")}
                 </Button>
               </Form>
             </Card.Body>
@@ -522,21 +524,21 @@ const StudentManagementSimple = () => {
         <Col>
           <Card>
             <Card.Header>
-              <h5>Students List</h5>
+              <h5>{translateLabel("Students List")}</h5>
             </Card.Header>
             <Card.Body>
               {loading ? (
-                <div className="text-center">Loading students...</div>
+                <div className="text-center">{translateLabel("Loading students...")}</div>
               ) : (
                 <Table responsive striped>
                   <thead>
                     <tr>
-                      <th>Admission No</th>
-                      <th>Name</th>
-                      <th>Age</th>
-                      <th>Shaakha</th>
-                      <th>Stay Duration</th>
-                      <th>Assignments</th>
+                      <th>{translateLabel("Admission No")}</th>
+                      <th>{translateLabel("Name")}</th>
+                      <th>{translateLabel("Age")}</th>
+                      <th>{translateLabel("Shaakha")}</th>
+                      <th>{translateLabel("Stay Duration")}</th>
+                      <th>{translateLabel("Assignments")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -544,9 +546,9 @@ const StudentManagementSimple = () => {
                       <tr key={student._id}>
                         <td>{student.admissionNo}</td>
                         <td>{student.fullName}</td>
-                        <td>{student.age} years</td>
+                        <td>{student.age}{" " + translateLabel("years")}</td>
                         <td>{student.shaakha}</td>
-                        <td>{student.stayDuration} years</td>
+                        <td>{student.stayDuration}{" " + translateLabel("years")}</td>
                         <td>
                           {student.assignments && student.assignments.length > 0 ? (
                             student.assignments.map((assignment, index) => (
@@ -555,7 +557,7 @@ const StudentManagementSimple = () => {
                               </Badge>
                             ))
                           ) : (
-                            <Badge bg="secondary">No assignments</Badge>
+                            <Badge bg="secondary">{translateLabel("No assignments")}</Badge>
                           )}
                         </td>
                       </tr>

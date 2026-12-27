@@ -1,3 +1,4 @@
+import { useLanguage as usePageLanguage } from '../i18n/language';
 import { CalendarDays, CalendarPlus, Check, ChevronDown, ChevronLeft, ChevronRight, History, Inbox, QrCode, Users, X } from 'lucide-react';
 import '../family.css';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -33,6 +34,7 @@ const dateRange = (start, end) => {
 };
 
 const RequestManagement = () => {
+  const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
   const [leaveRequests, setLeaveRequests] = useState([]);
@@ -314,32 +316,32 @@ const RequestManagement = () => {
     return (
       <div className="request-actions">
         {blockedReturn && <Button variant="danger" size="sm" disabled={Boolean(issuingReturn)}
-          onClick={() => issueReturn(request)}><QrCode size={15} /> Authorize return and issue QR</Button>}
+          onClick={() => issueReturn(request)}><QrCode size={15} />{" " + translateLabel("Authorize return and issue QR")}</Button>}
         {qr?.qrCode && (
           <Button variant="outline-primary" size="sm" onClick={() => setDisplayPass({
             ...qr, title, requestId: request.requestId, student: request.student?.name
-          })}><QrCode size={15} />{title}</Button>
+          })}><QrCode size={15} />{translateLabel(title)}</Button>
         )}
         {review && <>
           <Button size="sm" onClick={() => isVisit ? setVisitApproval(request) :
             setReviewRequest({ request, type: activeTab, action: 'approved' })}>
-            <Check size={15} /> Approve
+            <Check size={15} />{" " + translateLabel("Approve")}
           </Button>
           <Button variant="outline-danger" size="sm" onClick={() =>
             setReviewRequest({ request, type: activeTab, action: 'rejected' })}>
-            <X size={15} /> Reject
+            <X size={15} />{" " + translateLabel("Reject")}
           </Button>
         </>}
         {approveExit && <Button size="sm" onClick={() => {
           setSelectedRequest(request);
           setChildExitType(activeTab);
           setShowChildExitModal(true);
-        }}>{isVisit ? 'Approve Student Outing' : 'Approve Child Exit'}</Button>}
+        }}>{isVisit ? translateLabel("Approve Student Outing") : translateLabel("Approve Child Exit")}</Button>}
         {reschedule && <Button variant="outline-secondary" size="sm" onClick={() => {
           setSelectedRequest(request);
           if (isVisit) setShowRescheduleVisitModal(true);
           else setShowRescheduleLeaveModal(true);
-        }}><CalendarDays size={15} /> Reschedule</Button>}
+        }}><CalendarDays size={15} />{" " + translateLabel("Reschedule")}</Button>}
       </div>
     );
   };
@@ -348,52 +350,52 @@ const RequestManagement = () => {
     <div className="family-workspace requests-page">
       <header className="family-heading">
         <div>
-          <h1>Leave &amp; visits</h1>
-          <p>{canReviewRequests ? 'Review requests, confirm schedules and issue gate passes.' : 'Track leave and visit requests.'}</p>
+          <h1>{translateLabel("Leave & visits")}</h1>
+          <p>{canReviewRequests ? translateLabel("Review requests, confirm schedules and issue gate passes.") : translateLabel("Track leave and visit requests.")}</p>
         </div>
         {(canCreateForParent || isParent) && (
           <div className="family-actions">
             <Button onClick={() => isParent ? setShowLeaveModal(true) : setShowStaffLeaveModal('leave')}>
-              <CalendarPlus size={17} /> {isParent ? 'Request leave' : 'Leave for parent'}
+              <CalendarPlus size={17} /> {isParent ? translateLabel("Request leave") : translateLabel("Leave for parent")}
             </Button>
             <Button variant="outline-primary" onClick={() => isParent ? setShowVisitModal(true) : setShowStaffLeaveModal('visit')}>
-              <Users size={17} /> {isParent ? 'Schedule visit' : 'Visit for parent'}
+              <Users size={17} /> {isParent ? translateLabel("Schedule visit") : translateLabel("Visit for parent")}
             </Button>
           </div>
         )}
       </header>
 
-      {notice && <Alert variant="success" dismissible onClose={() => setNotice('')}>{notice}</Alert>}
-      {error && <Alert variant="danger" onClose={() => setError('')} dismissible>{error}</Alert>}
+      {notice && <Alert variant="success" dismissible onClose={() => setNotice('')}>{translateLabel(notice)}</Alert>}
+      {error && <Alert variant="danger" onClose={() => setError('')} dismissible>{translateLabel(error)}</Alert>}
 
-      <section className="family-panel request-panel" aria-label="Requests">
+      <section className="family-panel request-panel" aria-label={translateLabel("Requests")}>
         <div className="request-toolbar">
-          <div className="family-tabs" role="group" aria-label="Request type">
+          <div className="family-tabs" role="group" aria-label={translateLabel("Request type")}>
             {[
               { key: 'leave', label: 'Leave', Icon: CalendarDays, rows: leaveRequests },
               { key: 'visit', label: 'Visits', Icon: Users, rows: visitRequests }
             ].map(({ key, label, Icon, rows }) =>
               <button key={key} aria-pressed={activeTab === key} onClick={() => changeTab(key)}>
-                <Icon size={17} /> {label}
+                <Icon size={17} /> {translateLabel(label)}
                 <span>{pagination[key]?.totalRequests ?? rows.length}</span>
               </button>
             )}
           </div>
           {requestId ? <div className="d-flex align-items-center flex-wrap gap-2">
             <strong>{requestId}</strong>
-            <Button size="sm" variant="outline-secondary" onClick={() => changeTab(activeTab)}>Show all requests</Button>
+            <Button size="sm" variant="outline-secondary" onClick={() => changeTab(activeTab)}>{translateLabel("Show all requests")}</Button>
           </div> : <div className="request-filters">
-            <Form.Select aria-label="Request status" value={status} onChange={event => {
+            <Form.Select aria-label={translateLabel("Request status")} value={status} onChange={event => {
               setPage(1);
               setStatus(event.target.value);
             }}>
-              <option value="">All statuses</option>
-              <option value="pending">Pending</option>
-              <option value="approved">Approved</option>
-              <option value="rejected">Rejected</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="">{translateLabel("All statuses")}</option>
+              <option value="pending">{translateLabel("Pending")}</option>
+              <option value="approved">{translateLabel("Approved")}</option>
+              <option value="rejected">{translateLabel("Rejected")}</option>
+              <option value="cancelled">{translateLabel("Cancelled")}</option>
             </Form.Select>
-            <label><span className="visually-hidden">Academic year</span>
+            <label><span className="visually-hidden">{translateLabel("Academic year")}</span>
               <AcademicYearFilter value={academicYear} onChange={year => {
                 setPage(1);
                 setAcademicYear(year);
@@ -408,14 +410,14 @@ const RequestManagement = () => {
           </div>}
         </div>
         {loading ? (
-          <div className="family-empty" role="status"><Spinner size="sm" /> Loading requests…</div>
+          <div className="family-empty" role="status"><Spinner size="sm" />{" " + translateLabel("Loading requests…")}</div>
         ) : error && !requests.length ? (
-          <div className="family-empty"><Button variant="outline-primary" onClick={loadRequests}>Try again</Button></div>
+          <div className="family-empty"><Button variant="outline-primary" onClick={loadRequests}>{translateLabel("Try again")}</Button></div>
         ) : !requests.length ? (
           <div className="family-empty" role="status">
             <Inbox size={28} />
-            <strong>No {status} {isVisit ? 'visit' : 'leave'} requests</strong>
-            {status && <button onClick={() => { setPage(1); setStatus(''); }}>Show all statuses</button>}
+            <strong>{translateLabel("No") + " "}{status} {isVisit ? translateLabel("visit") : translateLabel("leave")}{" " + translateLabel("requests")}</strong>
+            {status && <button onClick={() => { setPage(1); setStatus(''); }}>{translateLabel("Show all statuses")}</button>}
           </div>
         ) : (
           <ul className="request-list">
@@ -429,33 +431,33 @@ const RequestManagement = () => {
                   <div className="request-identity">
                     <strong>{student}</strong>
                     <small>{request.requestId}</small>
-                    {request.requestedBy?.fullName && <small>By {request.requestedBy.fullName}{request.onBehalfOfParent && ' for parent'}</small>}
+                    {request.requestedBy?.fullName && <small>{translateLabel("By") + " "}{request.requestedBy.fullName}{request.onBehalfOfParent && translateLabel(" for parent")}</small>}
                   </div>
                   <div className="request-schedule">
                     <strong>{isVisit ? dateLabel(request.approvedDate || request.preferredDate) :
                       dateRange(request.startDate, request.endDate)}</strong>
-                    <span>{humanize(isVisit ? request.visitType : request.leaveType)}</span>
-                    {isVisit && <small>{startTime ? [startTime, endTime].filter(Boolean).join(' – ') + ' IST' : 'Time pending'}</small>}
-                    {!isVisit && <small>Gate · {humanize(request.qrPass?.gateStatus) || 'Not started'}</small>}
-                    {request.qrPass?.expectedDropAt && <small>Return by {new Date(request.qrPass.expectedDropAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>}
+                    <span>{translateLabel(humanize(isVisit ? request.visitType : request.leaveType))}</span>
+                    {isVisit && <small>{startTime ? [startTime, endTime].filter(Boolean).join(' – ') + ' IST' : translateLabel("Time pending")}</small>}
+                    {!isVisit && <small>{translateLabel("Gate ·") + " "}{translateLabel(humanize(request.qrPass?.gateStatus) || 'Not started')}</small>}
+                    {request.qrPass?.expectedDropAt && <small>{translateLabel("Return by") + " "}{new Date(request.qrPass.expectedDropAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}</small>}
                     {request.qrPass?.blockedReturnAt && <small className="text-danger fw-semibold">
-                      Red alert · {request.qrPass.childReturnTime ? 'Late return authorized' :
-                        request.qrPass.returnOverrideAt ? 'Replacement pass issued' : 'Return blocked. Authorization required.'}
+                      {translateLabel("Red alert ·") + " "}{request.qrPass.childReturnTime ? translateLabel("Late return authorized") :
+                        request.qrPass.returnOverrideAt ? translateLabel("Replacement pass issued") : translateLabel("Return blocked. Authorization required.")}
                     </small>}
                     {request.qrPass?.childReturnLateByMinutes > 0 && <small className={request.qrPass.blockedReturnAt ? 'text-danger' : 'text-warning-emphasis'}>
-                      Returned {request.qrPass.childReturnLateByMinutes} min late
+                      {translateLabel("Returned") + " "}{request.qrPass.childReturnLateByMinutes}{" " + translateLabel("min late")}
                     </small>}
                   </div>
                   <div className="request-details">
-                    <span className="family-status" data-status={request.status}>{request.status}</span>
+                    <span className="family-status" data-status={request.status}>{translateLabel(request.status)}</span>
                     <div>{isVisit ? request.purpose : request.reason}</div>
                     {isVisit && <>
-                      {(meeting || request.meetingTargets?.length > 0) && <small>Meeting · {[meeting, humanize(request.meetingTargets?.join(', '))].filter(Boolean).join(' · ')}</small>}
-                      {request.visitors?.length > 0 && <small>Visitors · {request.visitors.map(visitor => visitor.name).join(', ')}</small>}
-                      {request.vehicleDetails && <small>Vehicle · {request.vehicleDetails}</small>}
-                      {request.wantsShortOuting && <small className="request-outing">Short outing requested</small>}
+                      {(meeting || request.meetingTargets?.length > 0) && <small>{translateLabel("Meeting ·") + " "}{[meeting, ...(request.meetingTargets || []).map(target => translateLabel(humanize(target)))].filter(Boolean).join(' · ')}</small>}
+                      {request.visitors?.length > 0 && <small>{translateLabel("Visitors ·") + " "}{request.visitors.map(visitor => visitor.name).join(', ')}</small>}
+                      {request.vehicleDetails && <small>{translateLabel("Vehicle ·") + " "}{request.vehicleDetails}</small>}
+                      {request.wantsShortOuting && <small className="request-outing">{translateLabel("Short outing requested")}</small>}
                     </>}
-                    {request.reviewComments && <small className="request-note">Note · {request.reviewComments}</small>}
+                    {request.reviewComments && <small className="request-note">{translateLabel("Note ·") + " "}{request.reviewComments}</small>}
                   </div>
                   {requestActions(request)}
                 </li>
@@ -464,18 +466,18 @@ const RequestManagement = () => {
           </ul>
         )}
         {!loading && (page > 1 || totalPages > 1) && <div className="family-pager">
-          <Button variant="outline-secondary" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} /> Previous</Button>
-          <span>Page {page} of {Math.max(page, totalPages)}</span>
-          <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next <ChevronRight size={15} /></Button>
+          <Button variant="outline-secondary" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}><ChevronLeft size={15} />{" " + translateLabel("Previous")}</Button>
+          <span>{translateLabel("Page") + " "}{page}{" " + translateLabel("of") + " "}{Math.max(page, totalPages)}</span>
+          <Button variant="outline-secondary" size="sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>{translateLabel("Next") + " "}<ChevronRight size={15} /></Button>
         </div>}
       </section>
       {canAuthorizeReturn && <details className="family-panel gate-disclosure">
-        <summary><History size={19} /> Gate records and history <ChevronDown size={18} /></summary>
+        <summary><History size={19} />{" " + translateLabel("Gate records and history") + " "}<ChevronDown size={18} /></summary>
         <GateHistory />
       </details>}
 
       <Modal show={!!visitApproval} onHide={() => setVisitApproval(null)} scrollable>
-        <Modal.Header closeButton><Modal.Title>Approve Visit and Generate QR</Modal.Title></Modal.Header>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton><Modal.Title>{translateLabel("Approve Visit and Generate QR")}</Modal.Title></Modal.Header>
         <Form onSubmit={async event => {
           event.preventDefault();
           const fields = new FormData(event.currentTarget);
@@ -485,19 +487,19 @@ const RequestManagement = () => {
           } catch (err) { setError(err.response?.data?.message || 'Unable to approve visit'); }
         }}>
           <Modal.Body>
-            {error && <Alert variant="danger">{error}</Alert>}
-            <div className="mb-3"><strong>{visitApproval?.student?.name || visitApproval?.studentName || 'Visitor'}</strong> · {visitApproval?.requestId}</div>
-            <Form.Group controlId="approved-visit-date" className="mb-3"><Form.Label>Visit date</Form.Label><Form.Control type="date" name="date" defaultValue={visitApproval?.preferredDate?.slice(0,10)} required /></Form.Group>
-            <Form.Group controlId="approved-visit-start" className="mb-3"><Form.Label>Start time (IST)</Form.Label><Form.Control type="time" name="start" defaultValue={visitApproval?.preferredStartTime || ''} required /></Form.Group>
-            <Form.Group controlId="approved-visit-end" className="mb-3"><Form.Label>End time (IST)</Form.Label><Form.Control type="time" name="end" defaultValue={visitApproval?.preferredEndTime || ''} required /></Form.Group>
-            <Form.Group controlId="approved-visit-note"><Form.Label>Approval note</Form.Label><Form.Control as="textarea" rows={3} name="comments" maxLength={300} placeholder="Add a note for the parent (optional)" /></Form.Group>
+            {error && <Alert variant="danger">{translateLabel(error)}</Alert>}
+            <div className="mb-3"><strong>{visitApproval?.student?.name || visitApproval?.studentName || translateLabel("Visitor")}</strong> · {visitApproval?.requestId}</div>
+            <Form.Group controlId="approved-visit-date" className="mb-3"><Form.Label>{translateLabel("Visit date")}</Form.Label><Form.Control type="date" name="date" defaultValue={visitApproval?.preferredDate?.slice(0,10)} required /></Form.Group>
+            <Form.Group controlId="approved-visit-start" className="mb-3"><Form.Label>{translateLabel("Start time (IST)")}</Form.Label><Form.Control type="time" name="start" defaultValue={visitApproval?.preferredStartTime || ''} required /></Form.Group>
+            <Form.Group controlId="approved-visit-end" className="mb-3"><Form.Label>{translateLabel("End time (IST)")}</Form.Label><Form.Control type="time" name="end" defaultValue={visitApproval?.preferredEndTime || ''} required /></Form.Group>
+            <Form.Group controlId="approved-visit-note"><Form.Label>{translateLabel("Approval note")}</Form.Label><Form.Control as="textarea" rows={3} name="comments" maxLength={300} placeholder={translateLabel("Add a note for the parent (optional)")} /></Form.Group>
           </Modal.Body>
-          <Modal.Footer><Button variant="secondary" onClick={() => setVisitApproval(null)}>Cancel</Button><Button type="submit">Approve & Generate QR</Button></Modal.Footer>
+          <Modal.Footer><Button variant="secondary" onClick={() => setVisitApproval(null)}>{translateLabel("Cancel")}</Button><Button type="submit">{translateLabel("Approve & Generate QR")}</Button></Modal.Footer>
         </Form>
       </Modal>
       <Modal show={!!reviewRequest} onHide={() => setReviewRequest(null)} centered>
-        <Modal.Header closeButton>
-          <Modal.Title>{reviewRequest?.action === 'approved' ? 'Approve' : 'Reject'} {reviewRequest?.type === 'leave' ? 'Leave' : 'Visit'} Request</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{reviewRequest?.action === 'approved' ? translateLabel("Approve") : translateLabel("Reject")} {reviewRequest?.type === 'leave' ? translateLabel("Leave") : translateLabel("Visit")}{" " + translateLabel("Request")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={async event => {
           event.preventDefault();
@@ -506,17 +508,17 @@ const RequestManagement = () => {
           setReviewRequest(null);
         }}>
           <Modal.Body>
-            <div className="mb-3"><strong>{reviewRequest?.request?.requestId}</strong> · {reviewRequest?.request?.student?.name || 'Student'}</div>
+            <div className="mb-3"><strong>{reviewRequest?.request?.requestId}</strong> · {reviewRequest?.request?.student?.name || translateLabel("Student")}</div>
             <Form.Group>
-              <Form.Label>{reviewRequest?.action === 'approved' ? 'Approval' : 'Rejection'} note</Form.Label>
-              <Form.Control as="textarea" rows={4} name="comments" maxLength={300} placeholder="Add a note for the parent (optional)" autoFocus />
-              <Form.Text muted>This note will be saved with the decision.</Form.Text>
+              <Form.Label>{reviewRequest?.action === 'approved' ? translateLabel("Approval") : translateLabel("Rejection")}{" " + translateLabel("note")}</Form.Label>
+              <Form.Control as="textarea" rows={4} name="comments" maxLength={300} placeholder={translateLabel("Add a note for the parent (optional)")} autoFocus />
+              <Form.Text muted>{translateLabel("This note will be saved with the decision.")}</Form.Text>
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
-            <Button variant="secondary" onClick={() => setReviewRequest(null)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setReviewRequest(null)}>{translateLabel("Cancel")}</Button>
             <Button variant={reviewRequest?.action === 'approved' ? 'success' : 'danger'} type="submit">
-              {reviewRequest?.action === 'approved' ? 'Approve' : 'Reject'} Request
+              {reviewRequest?.action === 'approved' ? translateLabel("Approve") : translateLabel("Reject")}{" " + translateLabel("Request")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -529,24 +531,24 @@ const RequestManagement = () => {
         if (!status && page === 1) loadRequests();
       }} />}
       <Modal show={!!displayPass} onHide={() => setDisplayPass(null)} centered scrollable>
-        <Modal.Header closeButton><Modal.Title>{displayPass?.title}</Modal.Title></Modal.Header>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton><Modal.Title>{translateLabel(displayPass?.title)}</Modal.Title></Modal.Header>
         <Modal.Body className="text-center">
           <div className="fw-semibold">{displayPass?.student}</div>
           <div className="text-muted">{displayPass?.requestId}</div>
-          {displayPass && <img src={displayPass.qrCode} alt={displayPass.title} style={{ width: 300, maxWidth: '100%', height: 'auto' }} />}
+          {displayPass && <img src={displayPass.qrCode} alt={translateLabel(displayPass.title)} style={{ width: 300, maxWidth: '100%', height: 'auto' }} />}
         </Modal.Body>
-        <Modal.Footer><Button variant="outline-secondary" onClick={() => setDisplayPass(null)}>Close</Button><a className="btn btn-primary" href={displayPass?.qrCode} download={`${displayPass?.requestId}-${displayPass?.title}.png`}>Download QR</a></Modal.Footer>
+        <Modal.Footer><Button variant="outline-secondary" onClick={() => setDisplayPass(null)}>{translateLabel("Close")}</Button><a className="btn btn-primary" href={displayPass?.qrCode} download={`${displayPass?.requestId}-${displayPass?.title}.png`}>{translateLabel("Download QR")}</a></Modal.Footer>
       </Modal>
 
       {/* Leave Request Modal */}
       <Modal show={showLeaveModal} onHide={() => setShowLeaveModal(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Request Leave</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Request Leave")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleLeaveSubmit}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Student Name *</Form.Label>
+              <Form.Label>{translateLabel("Student Name *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={leaveForm.studentName}
@@ -555,23 +557,23 @@ const RequestManagement = () => {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Leave Type *</Form.Label>
+              <Form.Label>{translateLabel("Leave Type *")}</Form.Label>
               <Form.Select
                 value={leaveForm.leaveType}
                 onChange={(e) => setLeaveForm({...leaveForm, leaveType: e.target.value})}
                 required
               >
-                <option value="">Select Leave Type</option>
-                <option value="Medical Leave">Medical Leave</option>
-                <option value="Personal Leave">Personal Leave</option>
-                <option value="Emergency Leave">Emergency Leave</option>
-                <option value="Other">Other</option>
+                <option value="">{translateLabel("Select Leave Type")}</option>
+                <option value="Medical Leave">{translateLabel("Medical Leave")}</option>
+                <option value="Personal Leave">{translateLabel("Personal Leave")}</option>
+                <option value="Emergency Leave">{translateLabel("Emergency Leave")}</option>
+                <option value="Other">{translateLabel("Other")}</option>
               </Form.Select>
             </Form.Group>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Start Date *</Form.Label>
+                  <Form.Label>{translateLabel("Start Date *")}</Form.Label>
                   <Form.Control
                     type="date"
                     value={leaveForm.startDate}
@@ -582,7 +584,7 @@ const RequestManagement = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>End Date *</Form.Label>
+                  <Form.Label>{translateLabel("End Date *")}</Form.Label>
                   <Form.Control
                     type="date"
                     value={leaveForm.endDate}
@@ -593,7 +595,7 @@ const RequestManagement = () => {
               </Col>
             </Row>
             <Form.Group className="mb-3">
-              <Form.Label>Reason *</Form.Label>
+              <Form.Label>{translateLabel("Reason *")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
@@ -603,21 +605,21 @@ const RequestManagement = () => {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Emergency Contact</Form.Label>
+              <Form.Label>{translateLabel("Emergency Contact")}</Form.Label>
               <Form.Control
                 type="tel"
                 value={leaveForm.emergencyContact}
                 onChange={(e) => setLeaveForm({...leaveForm, emergencyContact: e.target.value})}
-                placeholder="Emergency contact number"
+                placeholder={translateLabel("Emergency contact number")}
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowLeaveModal(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit">
-              Submit Request
+              {translateLabel("Submit Request")}
             </Button>
           </Modal.Footer>
         </Form>
@@ -625,13 +627,13 @@ const RequestManagement = () => {
 
       {/* Visit Request Modal */}
       <Modal show={showVisitModal} onHide={() => setShowVisitModal(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>Schedule Visit</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Schedule Visit")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleVisitSubmit}>
           <Modal.Body>
             <Form.Group className="mb-3">
-              <Form.Label>Student Name *</Form.Label>
+              <Form.Label>{translateLabel("Student Name *")}</Form.Label>
               <Form.Control
                 type="text"
                 value={visitForm.studentName}
@@ -640,23 +642,23 @@ const RequestManagement = () => {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Visit Type *</Form.Label>
+              <Form.Label>{translateLabel("Visit Type *")}</Form.Label>
               <Form.Select
                 value={visitForm.visitType}
                 onChange={(e) => setVisitForm({...visitForm, visitType: e.target.value})}
                 required
               >
-                <option value="">Select Visit Type</option>
-                <option value="Parent-Teacher Meeting">Parent-Teacher Meeting</option>
-                <option value="General Inquiry">General Inquiry</option>
-                <option value="Student Pickup">Student Pickup</option>
-                <option value="Other">Other</option>
+                <option value="">{translateLabel("Select Visit Type")}</option>
+                <option value="Parent-Teacher Meeting">{translateLabel("Parent-Teacher Meeting")}</option>
+                <option value="General Inquiry">{translateLabel("General Inquiry")}</option>
+                <option value="Student Pickup">{translateLabel("Student Pickup")}</option>
+                <option value="Other">{translateLabel("Other")}</option>
               </Form.Select>
             </Form.Group>
             <Row>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Preferred Date *</Form.Label>
+                  <Form.Label>{translateLabel("Preferred Date *")}</Form.Label>
                   <Form.Control
                     type="date"
                     value={visitForm.preferredDate}
@@ -667,7 +669,7 @@ const RequestManagement = () => {
               </Col>
               <Col md={6}>
                 <Form.Group className="mb-3">
-                  <Form.Label>Preferred Time *</Form.Label>
+                  <Form.Label>{translateLabel("Preferred Time *")}</Form.Label>
                   <Form.Control
                     type="time"
                     value={visitForm.preferredTime}
@@ -678,7 +680,7 @@ const RequestManagement = () => {
               </Col>
             </Row>
             <Form.Group className="mb-3">
-              <Form.Label>Purpose *</Form.Label>
+              <Form.Label>{translateLabel("Purpose *")}</Form.Label>
               <Form.Control
                 as="textarea"
                 rows={3}
@@ -688,53 +690,53 @@ const RequestManagement = () => {
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Person to Meet</Form.Label>
+              <Form.Label>{translateLabel("Person to Meet")}</Form.Label>
               <Form.Control
                 type="text"
                 value={visitForm.personToMeet}
                 onChange={(e) => setVisitForm({...visitForm, personToMeet: e.target.value})}
-                placeholder="e.g., Class Teacher, HOD"
+                placeholder={translateLabel("e.g., Class Teacher, HOD")}
               />
             </Form.Group>
             <Form.Group className="mb-3">
-              <Form.Label>Number of Visitors</Form.Label>
+              <Form.Label>{translateLabel("Number of Visitors")}</Form.Label>
               <Form.Control
                 type="number"
                 min="1"
                 value={visitForm.visitors}
                 onChange={(e) => setVisitForm({...visitForm, visitors: e.target.value})}
-                placeholder="Number of people visiting"
+                placeholder={translateLabel("Number of people visiting")}
               />
             </Form.Group>
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowVisitModal(false)}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
             <Button variant="primary" type="submit">
-              Schedule Visit
+              {translateLabel("Schedule Visit")}
             </Button>
           </Modal.Footer>
         </Form>
       </Modal>
 
       <Modal show={showChildExitModal} onHide={() => { setShowChildExitModal(false); setSelectedRequest(null); }} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>{childExitType === 'visit' ? 'Approve Student Outing' : 'Approve Child Exit'}</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{childExitType === 'visit' ? translateLabel("Approve Student Outing") : translateLabel("Approve Child Exit")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleApproveChildExit}>
           <Modal.Body>
             {selectedRequest && (
               <>
                 <Alert variant="info">
-                  <div><strong>Request:</strong> {selectedRequest.requestId}</div>
-                  <div><strong>Student:</strong> {selectedRequest.student?.name || 'N/A'}</div>
-                  <div><strong>Parent entered:</strong> {selectedRequest.qrPass?.entryTime ? new Date(selectedRequest.qrPass.entryTime).toLocaleString() : 'N/A'}</div>
+                  <div><strong>{translateLabel("Request:")}</strong> {selectedRequest.requestId}</div>
+                  <div><strong>{translateLabel("Student:")}</strong> {selectedRequest.student?.name || translateLabel("N/A")}</div>
+                  <div><strong>{translateLabel("Parent entered:")}</strong> {selectedRequest.qrPass?.entryTime ? new Date(selectedRequest.qrPass.entryTime).toLocaleString() : translateLabel("N/A")}</div>
                 </Alert>
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Expected Return Date</Form.Label>
+                      <Form.Label>{translateLabel("Expected Return Date")}</Form.Label>
                       <Form.Control
                         type="date"
                         name="expectedDropDate"
@@ -747,110 +749,110 @@ const RequestManagement = () => {
                   </Col>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label>Expected Return Time</Form.Label>
+                      <Form.Label>{translateLabel("Expected Return Time")}</Form.Label>
                       <Form.Control type="time" name="expectedDropTime" defaultValue={childExitType === 'visit' ? (selectedRequest.approvedEndTime || selectedRequest.preferredEndTime || '') : '18:00'} required />
                     </Form.Group>
                   </Col>
                 </Row>
                 <Form.Group className="mb-3">
-                  <Form.Label>Approval Note</Form.Label>
-                  <Form.Control as="textarea" rows={3} name="notes" maxLength={300} placeholder={childExitType === 'visit' ? 'Optional note for the short outing...' : 'Optional note for leave handover...'} />
+                  <Form.Label>{translateLabel("Approval Note")}</Form.Label>
+                  <Form.Control as="textarea" rows={3} name="notes" maxLength={300} placeholder={childExitType === 'visit' ? translateLabel("Optional note for the short outing...") : translateLabel("Optional note for leave handover...")} />
                 </Form.Group>
               </>
             )}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => { setShowChildExitModal(false); setSelectedRequest(null); }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
-            <Button variant="primary" type="submit">Approve and Generate Exit/Return Passes</Button>
+            <Button variant="primary" type="submit">{translateLabel("Approve and Generate Exit/Return Passes")}</Button>
           </Modal.Footer>
         </Form>
       </Modal>
 
       {/* Reschedule Leave Modal */}
       <Modal show={showRescheduleLeaveModal} onHide={() => { setShowRescheduleLeaveModal(false); setSelectedRequest(null); }} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>Reschedule Leave Request</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Reschedule Leave Request")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleRescheduleLeave}>
           <Modal.Body>
             {selectedRequest && (
               <>
                 <Alert variant="info">
-                  <strong>Current Schedule:</strong> {selectedRequest.startDate} to {selectedRequest.endDate}
+                  <strong>{translateLabel("Current Schedule:")}</strong> {selectedRequest.startDate}{" " + translateLabel("to") + " "}{selectedRequest.endDate}
                 </Alert>
                 <Form.Group className="mb-3">
-                  <Form.Label>New Start Date</Form.Label>
+                  <Form.Label>{translateLabel("New Start Date")}</Form.Label>
                   <Form.Control type="date" name="startDate" required />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>New End Date</Form.Label>
+                  <Form.Label>{translateLabel("New End Date")}</Form.Label>
                   <Form.Control type="date" name="endDate" required />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Check type="checkbox" label="Full Day" name="isFullDay" value="true" defaultChecked />
+                  <Form.Check type="checkbox" label={translateLabel("Full Day")} name="isFullDay" value="true" defaultChecked />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Start Time (if partial day)</Form.Label>
+                  <Form.Label>{translateLabel("Start Time (if partial day)")}</Form.Label>
                   <Form.Control type="time" name="startTime" />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>End Time (if partial day)</Form.Label>
+                  <Form.Label>{translateLabel("End Time (if partial day)")}</Form.Label>
                   <Form.Control type="time" name="endTime" />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Comments</Form.Label>
-                  <Form.Control as="textarea" rows={3} name="comments" placeholder="Reason for rescheduling..." />
+                  <Form.Label>{translateLabel("Comments")}</Form.Label>
+                  <Form.Control as="textarea" rows={3} name="comments" placeholder={translateLabel("Reason for rescheduling...")} />
                 </Form.Group>
               </>
             )}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => { setShowRescheduleLeaveModal(false); setSelectedRequest(null); }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
-            <Button variant="primary" type="submit">Reschedule</Button>
+            <Button variant="primary" type="submit">{translateLabel("Reschedule")}</Button>
           </Modal.Footer>
         </Form>
       </Modal>
 
       {/* Reschedule Visit Modal */}
       <Modal show={showRescheduleVisitModal} onHide={() => { setShowRescheduleVisitModal(false); setSelectedRequest(null); }} size="lg">
-        <Modal.Header closeButton>
-          <Modal.Title>Reschedule Visit Request</Modal.Title>
+        <Modal.Header closeLabel={translateLabel("Close")} closeButton>
+          <Modal.Title>{translateLabel("Reschedule Visit Request")}</Modal.Title>
         </Modal.Header>
         <Form onSubmit={handleRescheduleVisit}>
           <Modal.Body>
             {selectedRequest && (
               <>
                 <Alert variant="info">
-                  <strong>Current Schedule:</strong> {selectedRequest.preferredDate} at {selectedRequest.preferredTime}
+                  <strong>{translateLabel("Current Schedule:")}</strong> {selectedRequest.preferredDate}{" " + translateLabel("at") + " "}{selectedRequest.preferredTime}
                 </Alert>
                 <Form.Group className="mb-3">
-                  <Form.Label>New Preferred Date</Form.Label>
+                  <Form.Label>{translateLabel("New Preferred Date")}</Form.Label>
                   <Form.Control type="date" name="preferredDate" required />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>New Preferred Start Time</Form.Label>
+                  <Form.Label>{translateLabel("New Preferred Start Time")}</Form.Label>
                   <Form.Control type="time" name="preferredStartTime" required />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>New Preferred End Time</Form.Label>
+                  <Form.Label>{translateLabel("New Preferred End Time")}</Form.Label>
                   <Form.Control type="time" name="preferredEndTime" required />
                 </Form.Group>
                 <Form.Group className="mb-3">
-                  <Form.Label>Comments</Form.Label>
-                  <Form.Control as="textarea" rows={3} name="comments" placeholder="Reason for rescheduling..." />
+                  <Form.Label>{translateLabel("Comments")}</Form.Label>
+                  <Form.Control as="textarea" rows={3} name="comments" placeholder={translateLabel("Reason for rescheduling...")} />
                 </Form.Group>
               </>
             )}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => { setShowRescheduleVisitModal(false); setSelectedRequest(null); }}>
-              Cancel
+              {translateLabel("Cancel")}
             </Button>
-            <Button variant="primary" type="submit">Reschedule</Button>
+            <Button variant="primary" type="submit">{translateLabel("Reschedule")}</Button>
           </Modal.Footer>
         </Form>
       </Modal>
