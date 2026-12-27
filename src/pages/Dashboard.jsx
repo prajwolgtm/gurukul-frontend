@@ -10,11 +10,9 @@ import { getNavigation } from '../components/RoleBasedNav';
 import TodayAttendance from '../components/TodayAttendance';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import api from '../api/client';
+import { useLanguage } from '../i18n/language';
 import './dashboard.css';
 
-const number = new Intl.NumberFormat('en-IN');
-const format = value => number.format(value ?? 0);
-const date = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 const palette = ['#21745d', '#e8aa4c', '#7197c3', '#ad90bb', '#d67a66', '#7b9d75'];
 
 function Stat({ label, value, icon: Icon, tone, detail, href }) {
@@ -27,17 +25,18 @@ function Stat({ label, value, icon: Icon, tone, detail, href }) {
         {href && <ArrowUpRight size={16} aria-hidden="true" />}
       </div>
       <strong>{value}</strong>
-      <small>{detail}</small>
+      {detail && <small>{detail}</small>}
     </Tag>
   );
 }
 
 function Panel({ title, href, link = 'View all', children }) {
+  const { t } = useLanguage();
   return (
     <section className="overview-box overview-panel">
       <header>
-        <h2>{title}</h2>
-        {href && <Link to={href}>{link}<ArrowRight size={15}/></Link>}
+        <h2>{t(title)}</h2>
+        {href && <Link to={href}>{t(link)}<ArrowRight size={15}/></Link>}
       </header>
       {children}
     </section>
@@ -49,6 +48,7 @@ function Empty({ icon: Icon, children }) {
 }
 
 function Departments({ departments = [], href }) {
+  const { t, format } = useLanguage();
   const data = [...departments].filter(item => item.count > 0).sort((a, b) => b.count - a.count);
   const total = data.reduce((sum, item) => sum + item.count, 0);
   let position = 0;
@@ -62,16 +62,16 @@ function Departments({ departments = [], href }) {
     return color + ' ' + start + '% ' + (end - gap) + '%, white ' + (end - gap) + '% ' + end + '%';
   }).join(', ');
   return (
-    <Panel title="Students by department" href={href}>
-      {!total ? <Empty icon={GraduationCap}>No department records yet</Empty> : (
+    <Panel title="Active students by department" href={href}>
+      {!total ? <Empty icon={GraduationCap}>{t('No active students by department')}</Empty> : (
         <div className="overview-departments">
           <div className="overview-chart" style={{ background: 'conic-gradient(' + ring + ')' }}>
-            <div><strong>{format(total)}</strong><span>Students</span></div>
+            <div><strong>{format(total)}</strong><span>{t('Active students')}</span></div>
           </div>
           <ul>{segments.map(({ department, color, count }, index) => (
             <li key={department || index}>
               <i style={{ background: color }}/>
-              <span>{department || 'Unassigned'}</span>
+              <span>{t(department || 'Unassigned')}</span>
               <strong>{format(count)}</strong>
               <small>{Math.round(count / total * 100)}%</small>
             </li>
@@ -83,6 +83,7 @@ function Departments({ departments = [], href }) {
 }
 
 function Requests({ requests = {}, href, year }) {
+  const { t, format } = useLanguage();
   const [type, setType] = useState('leave');
   const data = requests[type] || {};
   const categories = [
@@ -96,15 +97,15 @@ function Requests({ requests = {}, href, year }) {
   return (
     <Panel title="Requests" href={href && { pathname: href, search: '?' + new URLSearchParams({ tab: type, year: year || '' }) }} link="Review">
       <div className="overview-requests">
-        <div className="overview-switch" role="group" aria-label="Request type">
-          <button aria-pressed={type === 'leave'} onClick={() => setType('leave')}><CalendarOff size={16}/>Leave<span>{format(requests.leave?.total)}</span></button>
-          <button aria-pressed={type === 'visit'} onClick={() => setType('visit')}><UsersRound size={16}/>Visits<span>{format(requests.visit?.total)}</span></button>
+        <div className="overview-switch" role="group" aria-label={t('Request type')}>
+          <button aria-pressed={type === 'leave'} onClick={() => setType('leave')}><CalendarOff size={16}/>{t('Leave')}<span>{format(requests.leave?.total)}</span></button>
+          <button aria-pressed={type === 'visit'} onClick={() => setType('visit')}><UsersRound size={16}/>{t('Visits')}<span>{format(requests.visit?.total)}</span></button>
         </div>
         <div className="overview-bar" aria-hidden="true">
           {categories.map(([label, count, color]) => count ? <i key={label} style={{ flex: count, background: color }} /> : null)}
         </div>
         <ul aria-live="polite">
-          {categories.map(([label, count, color]) => <li key={label}><i style={{ background: color }}/>{label}<strong>{format(count)}</strong></li>)}
+          {categories.map(([label, count, color]) => <li key={label}><i style={{ background: color }}/>{t(label)}<strong>{format(count)}</strong></li>)}
         </ul>
       </div>
     </Panel>
@@ -112,28 +113,31 @@ function Requests({ requests = {}, href, year }) {
 }
 
 function Activity({ activity = {}, exams, route }) {
+  const { t, format } = useLanguage();
   return (
     <>
       <Panel title="Recent exams" href={route('/exams')}>
-        <div className="overview-exam-count">{format(exams?.total)} exams · {format(exams?.completed)} completed · {format(exams?.ongoing)} ongoing</div>
+        <div className="overview-exam-count">{t('{total} exams · {completed} completed · {ongoing} ongoing', {
+          total: format(exams?.total), completed: format(exams?.completed), ongoing: format(exams?.ongoing)
+        })}</div>
         {activity.exams?.length ? activity.exams.slice(0, 4).map((exam, i) => (
           <div className="overview-item" key={exam.id || i}>
             <span className="overview-symbol"><NotebookPen size={17}/></span>
-            <div><strong>{exam.name}</strong><small>{exam.subject}</small></div>
-            <span className="overview-status" data-status={exam.status}>{exam.status?.replaceAll('-', ' ')}</span>
+            <div><strong>{exam.name === 'Unnamed Exam' ? t('Unnamed Exam') : exam.name}</strong><small>{exam.subject}</small></div>
+            <span className="overview-status" data-status={exam.status}>{t(exam.status?.replaceAll('-', ' '))}</span>
           </div>
-        )) : <Empty icon={NotebookPen}>No exams in this academic year</Empty>}
+        )) : <Empty icon={NotebookPen}>{t('No exams in this academic year')}</Empty>}
       </Panel>
       <Panel title="Recent results" href={route('/exam-results')}>
         {activity.results?.length ? activity.results.slice(0, 4).map((result, i) => (
           <div className="overview-item" key={result.id || i}>
             <span className="overview-symbol">{result.studentName?.trim().slice(0, 1) || <Award size={17}/>}</span>
-            <div><strong>{result.studentName || result.examName || 'Published result'}</strong>
+            <div><strong>{result.studentName || result.examName || t('Published result')}</strong>
               {result.studentName && <small>{result.examName}</small>}
             </div>
             <b>{result.percentage == null ? '—' : Math.round(result.percentage) + '%'}</b>
           </div>
-        )) : <Empty icon={Award}>No results published yet</Empty>}
+        )) : <Empty icon={Award}>{t('No results published yet')}</Empty>}
       </Panel>
     </>
   );
@@ -141,6 +145,10 @@ function Activity({ activity = {}, exams, route }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { t, locale, format } = useLanguage();
+  const date = new Intl.DateTimeFormat(locale, {
+    timeZone: 'Asia/Kolkata', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'
+  });
   const [academicYear, setAcademicYear] = useState(null);
   const [dashboard, setDashboard] = useState(null);
   const [retry, setRetry] = useState(0);
@@ -180,9 +188,9 @@ export default function Dashboard() {
         <img src="/gurukul-campus.jpg" alt="" />
         <div>
           <p><Sun size={17} />{date.format(new Date())}</p>
-          <h1>Namaste{name && ', ' + name}</h1>
+          <h1>{t('Namaste')}{name && ', ' + name}</h1>
           <div className="overview-actions">
-            {attendance && <Link to={attendance}><ClipboardCheck size={17}/>{attendance === '/attendance' ? 'Hostel attendance' : 'Class attendance'}</Link>}
+            {attendance && <Link to={attendance}><ClipboardCheck size={17}/>{t(attendance === '/attendance' ? 'Hostel attendance' : 'Class attendance')}</Link>}
             <div className="overview-year">
               <CalendarDays size={16}/>
               <AcademicYearFilter value={academicYear} onChange={setAcademicYear} compact showAllOption={false} />
@@ -194,21 +202,21 @@ export default function Dashboard() {
         <TodayAttendance canOpenProfiles={user.role !== ROLES.CARETAKER} />}
       {error ? (
         <div className="overview-box overview-error" role="alert">
-          <CircleAlert size={20}/> The overview couldn’t load.
-          <button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={16}/>Try again</button>
+          <CircleAlert size={20}/> {t('The overview couldn’t load.')}
+          <button type="button" onClick={() => setRetry(value => value + 1)}><RefreshCw size={16}/>{t('Try again')}</button>
         </div>
       ) : loading ? (
         <div className="overview-stats overview-loading" role="status">
-          <span className="visually-hidden">Loading overview</span>
+          <span className="visually-hidden">{t('Loading overview')}</span>
           {[1, 2, 3, 4].map(key => <div className="overview-box" key={key} />)}
         </div>
       ) : (
         <>
-          <section className="overview-stats" aria-label="School statistics">
-            <Stat icon={GraduationCap} label="Active students" tone="green" href={route('/students')} value={format(stats.students?.active)} detail={format(stats.students?.graduated) + ' graduated'}/>
-            <Stat icon={Contact} label="Teachers" tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail="Active teaching staff"/>
-            <Stat icon={LibraryBig} label="Active classes" tone="gold" href={route('/classes')} value={format(stats.classes?.active)} detail={format(stats.classes?.total) + ' classes in total'}/>
-            <Stat icon={CalendarCheck} label="Attendance" tone="purple" href={route('/reports')} value={stats.attendance?.totalSessions && Number.isFinite(rate) ? rate + '%' : '—'} detail={format(stats.attendance?.totalSessions) + ' class sessions'}/>
+          <section className="overview-stats" aria-label={t('School statistics')}>
+            <Stat icon={GraduationCap} label={t('Active students')} tone="green" href={route('/students')} value={format(stats.students?.active)}/>
+            <Stat icon={Contact} label={t('Teachers')} tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail={t('Active teaching staff')}/>
+            <Stat icon={LibraryBig} label={t('Active classes')} tone="gold" href={route('/classes')} value={format(stats.classes?.active)} detail={t('{count} classes in total', { count: format(stats.classes?.total) })}/>
+            <Stat icon={CalendarCheck} label={t('Attendance')} tone="purple" href={route('/reports')} value={stats.attendance?.totalSessions && Number.isFinite(rate) ? rate + '%' : '—'} detail={t('{count} class sessions', { count: format(stats.attendance?.totalSessions) })}/>
           </section>
           <div className="overview-grid">
             <Departments departments={stats.students?.byDepartment} href={route('/departments')}/>
@@ -219,7 +227,7 @@ export default function Dashboard() {
       )}
       <Panel title="Quick access">
         <div className="overview-quick">
-          {shortcuts.map(({ to, Icon, label }) => <Link key={to} to={to}><Icon size={18}/>{label}<ArrowUpRight size={15}/></Link>)}
+          {shortcuts.map(({ to, Icon, label }) => <Link key={to} to={to}><Icon size={18}/>{t(label)}<ArrowUpRight size={15}/></Link>)}
         </div>
       </Panel>
     </div>

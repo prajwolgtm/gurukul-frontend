@@ -117,6 +117,8 @@
 .portal-account .dropdown-header { max-width: 240px; white-space: normal; overflow-wrap: anywhere; color: var(--app-text); }
 .portal-account .dropdown-item { display: flex; align-items: center; gap: 8px; color: var(--app-danger); }
 .portal-account .dropdown-item:active { color: white; }
+.gurukul-language { display: grid; gap: 4px; font-size: .82rem; font-weight: 600; }
+.gurukul-language select { min-width: 110px; }
 .portal-drawer { --bs-offcanvas-width: min(320px, 90vw); }
 .portal-drawer .offcanvas-body { padding: 0 14px 16px; }
 .portal-drawer .portal-links { overflow: visible; padding: 10px 0 18px; }

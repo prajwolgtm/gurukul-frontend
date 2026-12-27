@@ -3,8 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { getNotifications, refreshDevicePush } from '../api/notifications';
 import './notifications.css';
+import { useLanguage } from '../i18n/language';
 
 export default function NotificationBell({ userId }) {
+  const { t, format } = useLanguage();
   const [count, setCount] = useState(0);
   const location = useLocation();
   useEffect(() => {
@@ -32,7 +34,7 @@ export default function NotificationBell({ userId }) {
 
   return (
     <Link className="portal-icon notification-bell" to="/notifications"
-      aria-label={count ? 'Notifications, ' + count + ' unread' : 'Notifications'}>
+      aria-label={count ? t('Notifications, {count} unread', { count: format(count) }) : t('Notifications')}>
       <Bell size={20} aria-hidden="true" />
       {count > 0 && <span aria-hidden="true">{count > 99 ? '99+' : count}</span>}
     </Link>

@@ -7,6 +7,7 @@ import './theme.css';
 import './workspace-responsive.css';
 import './portal.css';
 import { AuthProvider } from './store/auth';
+import { LanguageProvider } from './i18n/language';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleBasedRoute from './components/RoleBasedRoute';
 import Layout from './components/Layout';
@@ -55,6 +56,7 @@ const LoadingSpinner = () => (
 function App() {
   return (
     <AuthProvider>
+      <LanguageProvider>
       <BrowserRouter>
         <Suspense fallback={<LoadingSpinner />}>
           <Routes>
@@ -105,6 +107,7 @@ function App() {
           </Routes>
         </Suspense>
       </BrowserRouter>
+      </LanguageProvider>
     </AuthProvider>
   );
 }

@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import { currentItem, getNavigation } from './components/RoleBasedNav';
 import { ROLES } from './utils/roles';
 import api from './api/client';
+import { LanguageProvider, LanguageSelect } from './i18n/language';
 
 jest.mock('./api/client', () => ({ get: jest.fn(), patch: jest.fn() }));
 jest.mock('./store/auth', () => ({
@@ -55,7 +56,8 @@ test('the dashboard reports actual department totals and switches request summar
       requests: { leave: { total: 16, pending: 13, approved: 3 }, visit: { total: 14, pending: 11, rejected: 3 } }
     } } } };
   });
-  render(<MemoryRouter><Dashboard /></MemoryRouter>);
+  localStorage.removeItem('gurukul-language');
+  const { unmount } = render(<LanguageProvider><LanguageSelect /><MemoryRouter><Dashboard /></MemoryRouter></LanguageProvider>);
   expect(await screen.findByText('83')).toBeVisible();
   expect(screen.getByText('No results published yet')).toBeVisible();
   const attendance = within(screen.getByRole('group', { name: 'Choose attendance list' }));
@@ -69,6 +71,16 @@ test('the dashboard reports actual department totals and switches request summar
   expect(screen.getByText('11')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Review' })).toHaveAttribute('href', '/requests?tab=visit&year=2026-2027');
   expect(screen.queryByText('13')).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'hi' } });
+  expect(screen.getByRole('heading', { name: 'विभागवार सक्रिय विद्यार्थी' })).toBeVisible();
+  expect(screen.getByText('ऋग्वेद')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('भाषा'), { target: { value: 'kn' } });
+  expect(screen.getByRole('heading', { name: 'ವಿಭಾಗವಾರು ಸಕ್ರಿಯ ವಿದ್ಯಾರ್ಥಿಗಳು' })).toBeVisible();
+  expect(document.documentElement).toHaveAttribute('lang', 'kn');
+  unmount();
+  render(<LanguageProvider><LanguageSelect /></LanguageProvider>);
+  expect(screen.getByLabelText('ಭಾಷೆ')).toHaveValue('kn');
+  fireEvent.change(screen.getByLabelText('ಭಾಷೆ'), { target: { value: 'en' } });
 });
 
 test('the directory confirms role changes and sends the account’s current role', async () => {

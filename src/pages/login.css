@@ -27,6 +27,7 @@
 .signin-school small { display: block; font: 640 .76rem var(--bs-body-font-family); letter-spacing: .2em; text-transform: uppercase; margin: 8px 0 0 3px; }
 .signin-side { display: grid; place-items: center; padding: 48px 7%; }
 .signin-panel { width: min(100%,408px); }
+.signin-panel-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
 .signin-eyebrow { font-size: .745rem; color: var(--app-primary); font-weight: 720; letter-spacing: .145em; text-transform: uppercase; display: flex; gap: 12px; align-items: center; }
 .signin-eyebrow::before { content: ''; width: 30px; height: 2px; background: #d9993f; }
 .signin h1 { font: 530 clamp(2.4rem,3.5vw,3.1rem)/1.12 var(--font-display); margin: 14px 0 10px; letter-spacing: -.045em; color: #17382e; }

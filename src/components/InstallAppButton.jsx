@@ -1,9 +1,11 @@
 import { Download } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useLanguage } from '../i18n/language';
 
 const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
 
 const InstallAppButton = ({ mobile = false }) => {
+  const { t } = useLanguage();
   const [installPrompt, setInstallPrompt] = useState(window.gurukulInstallPrompt || null);
   const [installed, setInstalled] = useState(isStandalone);
   const [showIOSHelp, setShowIOSHelp] = useState(false);
@@ -43,11 +45,11 @@ const InstallAppButton = ({ mobile = false }) => {
     <div className={`install-app-wrap ${mobile ? 'install-app-wrap-mobile' : ''}`}>
       <button type="button" className="install-app-button" onClick={install}>
         <Download size={16} aria-hidden="true" />
-        Install app
+        {t('Install app')}
       </button>
       {showIOSHelp && (
         <div className="install-ios-help" role="status">
-          Tap Share, then Add to Home Screen.
+          {t('Tap Share, then Add to Home Screen.')}
         </div>
       )}
     </div>

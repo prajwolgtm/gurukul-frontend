@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCurrentAcademicYear, getAcademicYearList } from '../api/academicYear';
+import { useLanguage } from '../i18n/language';
 
 const AcademicYearFilter = ({ value, onChange, showAllOption = true, size = 'md', compact = false }) => {
+  const { t } = useLanguage();
   const [years, setYears] = useState([]);
   const [current, setCurrent] = useState('');
   const [loading, setLoading] = useState(true);
@@ -31,21 +33,21 @@ const AcademicYearFilter = ({ value, onChange, showAllOption = true, size = 'md'
     return () => { active = false; };
   }, [attempt]);
 
-  if (failed) return <button type="button" className="btn btn-outline-secondary" onClick={() => setAttempt(count => count + 1)}>Retry loading years</button>;
+  if (failed) return <button type="button" className="btn btn-outline-secondary" onClick={() => setAttempt(count => count + 1)}>{t('Retry loading years')}</button>;
   return (
     <select
-      aria-label="Academic year"
+      aria-label={t('Academic year')}
       disabled={loading}
       value={loading ? '' : value || (showAllOption ? 'all' : current)}
       onChange={event => onChange?.(event.target.value === 'all' ? '' : event.target.value)}
       className={'form-select year-picker' + (size === 'sm' ? ' year-picker-small' : '')}
     >
-      {loading ? <option value="">Loading…</option> : <>
-        {showAllOption && <option value="all">All years</option>}
-        {!showAllOption && !current && !value && <option value="">Select year</option>}
+      {loading ? <option value="">{t('Loading…')}</option> : <>
+        {showAllOption && <option value="all">{t('All years')}</option>}
+        {!showAllOption && !current && !value && <option value="">{t('Select year')}</option>}
         {years.map(year => (
           <option key={year.value} value={year.value}>
-            {year.value}{year.isCurrent && !compact ? ' (Current)' : ''}
+            {year.value}{year.isCurrent && !compact ? ' (' + t('Current') + ')' : ''}
           </option>
         ))}
       </>}

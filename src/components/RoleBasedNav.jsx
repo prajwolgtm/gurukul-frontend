@@ -5,6 +5,7 @@ import {
   UserRoundPlus, UsersRound, CalendarCog, CalendarCheck, CalendarDays
 } from 'lucide-react';
 import { ROLES } from '../utils/roles';
+import { useLanguage } from '../i18n/language';
 
 const sections = [
   ['Workspace', [
@@ -134,20 +135,21 @@ export const currentItem = (items, { pathname, search }) => {
 };
 
 const RoleBasedNav = ({ items, onItemClick, compact }) => {
+  const { t } = useLanguage();
   const active = currentItem(items, useLocation());
   return (
-    <nav className="portal-links" aria-label="Main navigation">
+    <nav className="portal-links" aria-label={t('Main navigation')}>
       {sections.map(([section]) => {
         const group = items.filter(item => item.section === section);
         if (!group.length) return null;
         return (
           <div key={section} className="portal-group">
-            <span className="portal-category">{section}</span>
+            <span className="portal-category">{t(section)}</span>
             {group.map(({ to, Icon, label }) => (
-              <Link key={to} to={to} onClick={onItemClick} title={compact ? label : undefined}
-                aria-label={label} aria-current={active?.to === to ? 'page' : undefined}>
+              <Link key={to} to={to} onClick={onItemClick} title={compact ? t(label) : undefined}
+                aria-label={t(label)} aria-current={active?.to === to ? 'page' : undefined}>
                 <Icon size={18} aria-hidden="true" />
-                <span>{label}</span>
+                <span>{t(label)}</span>
               </Link>
             ))}
           </div>
