@@ -28,6 +28,12 @@ export async function currentDeviceSubscription() {
   return registration ? await registration.pushManager.getSubscription() : null;
 }
 
+export async function sendDevicePushTest() {
+  const subscription = await currentDeviceSubscription();
+  if (!subscription) throw new Error('Enable push on this device before sending a test.');
+  await api.post('/notifications/test', { endpoint: subscription.endpoint }, { timeout: 8000 });
+}
+
 export async function enablePush(publicKey, userId) {
   if (!publicKey || !supportsWebPush()) throw new Error('Push notifications are unavailable on this device.');
   // The permission call stays in the click handler's user-activation context.

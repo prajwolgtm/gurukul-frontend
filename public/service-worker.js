@@ -49,11 +49,14 @@ self.addEventListener('fetch', (event) => {
 });
 
 self.addEventListener('push', event => {
-  let id;
-  try { id = event.data?.json()?.id; } catch { id = null; }
+  let payload;
+  try { payload = event.data?.json(); } catch { payload = null; }
+  const id = payload?.id;
   const notice = typeof id === 'string' && /^[a-f0-9]{24}$/i.test(id) ? id : null;
   event.waitUntil(self.registration.showNotification('Sri Sri Gurukul', {
-    body: 'You have a new update. Open Gurukul to view it.',
+    body: payload?.test === true
+      ? 'This is a test notification from Gurukul.'
+      : 'You have a new update. Open Gurukul to view it.',
     icon: '/logo192.png',
     badge: '/favicon.png',
     ...(notice ? { tag: 'gurukul-' + notice } : {}),

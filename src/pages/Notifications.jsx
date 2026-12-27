@@ -4,7 +4,7 @@ import { ArrowUpRight, BellRing } from 'lucide-react';
 import { useAuth } from '../store/auth';
 import {
   devicePushEnabled, disablePush, enablePush, getNotifications, getPushSettings,
-  readNotification, supportsWebPush
+  readNotification, sendDevicePushTest, supportsWebPush
 } from '../api/notifications';
 import '../components/notifications.css';
 
@@ -24,6 +24,7 @@ export default function Notifications() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [pushError, setPushError] = useState('');
+  const [testSent, setTestSent] = useState(false);
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone;
   const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform.includes('Mac') && navigator.maxTouchPoints > 1);
@@ -53,12 +54,25 @@ export default function Notifications() {
   const toggleDevice = async () => {
     setBusy(true);
     setPushError('');
+    setTestSent(false);
     try {
       if (enabled) await disablePush();
       else await enablePush(publicKey, userId);
       setEnabled(!enabled);
     } catch (err) {
       setPushError(err.response?.data?.message || err.message || 'Could not change push settings.');
+    } finally { setBusy(false); }
+  };
+
+  const testDevice = async () => {
+    setBusy(true);
+    setPushError('');
+    setTestSent(false);
+    try {
+      await sendDevicePushTest();
+      setTestSent(true);
+    } catch (err) {
+      setPushError(err.response?.data?.message || err.message || 'Could not send the test.');
     } finally { setBusy(false); }
   };
 
@@ -92,10 +106,16 @@ export default function Notifications() {
       <section className="card notification-settings" aria-label="Device notifications">
         <p>{pushDescription}</p>
         {pushError && <p role="alert" className="text-danger">{pushError}</p>}
+        {testSent && <p role="status">Test accepted. Check this device’s notifications.</p>}
         {isSupported && (enabled || publicKey) && (!appleMobile || standalone) &&
-          <button type="button" className="btn btn-sm btn-outline-primary" onClick={toggleDevice} disabled={busy}>
-            <BellRing size={16} /> {enabled ? 'Disable push on this device' : 'Enable push on this device'}
-          </button>}
+          <div className="d-flex flex-wrap gap-2">
+            <button type="button" className="btn btn-sm btn-outline-primary" onClick={toggleDevice} disabled={busy}>
+              <BellRing size={16} /> {enabled ? 'Disable push on this device' : 'Enable push on this device'}
+            </button>
+            {enabled && publicKey && <button type="button" className="btn btn-sm btn-primary" onClick={testDevice} disabled={busy}>
+              Send test notification
+            </button>}
+          </div>}
       </section>
       {error && <div role="alert" className="alert alert-warning">{error}</div>}
       <section className="card" aria-label="Recent notifications">
