@@ -22,6 +22,7 @@ import GateHistory from '../components/GateHistory';
 import { examMarksAPI } from '../api/exams';
 import studentsAPI from '../api/students';
 import { useAuth } from '../store/auth';
+import { ROLES } from '../utils/roles';
 import { getLeaveRequests, getVisitRequests } from '../api/requests';
 
 const CATEGORY_LABELS = {
@@ -308,7 +309,8 @@ const StudentProfile = () => {
     [profile]
   );
 
-  const canEditWallet = user?.role === 'Admin' || user?.role === 'Coordinator' || user?.role === 'Principal';
+  const canManageWallet = profile?.permissions?.canManageWallet === true;
+  const canAddHealthRecord = [ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role);
 
   const hasValue = (value) => value !== undefined && value !== null && String(value).trim() !== '' && String(value).trim() !== '—';
   const displayValue = (value) => hasValue(value) ? value : '—';
@@ -504,13 +506,15 @@ const StudentProfile = () => {
           detail={translateLabel("{0}/{1} classes", { 0: profile.classAttendance?.statistics?.present || 0, 1: profile.classAttendance?.statistics?.totalClasses || 0 })}
           tone="blue"
         />
-        <StatCard
-          icon={Wallet}
-          label={translateLabel("Wallet balance")}
-          value={`${profile.wallet?.currentBalance ?? 0}`}
-          detail={profile.wallet?.currency || 'INR'}
-          tone="amber"
-        />
+        {canManageWallet && (
+          <StatCard
+            icon={Wallet}
+            label={translateLabel("Wallet balance")}
+            value={`${profile.wallet?.currentBalance ?? 0}`}
+            detail={profile.wallet?.currency || 'INR'}
+            tone="amber"
+          />
+        )}
         <StatCard
           icon={GraduationCap}
           label={translateLabel("Exam average")}
@@ -522,7 +526,7 @@ const StudentProfile = () => {
 
       <nav className="profile-sections" aria-label={translateLabel("Student profile sections")}>
         <a href="#student-details">{translateLabel("Details")}</a>
-        <a href="#student-wallet">{translateLabel("Wallet")}</a>
+        {canManageWallet && <a href="#student-wallet">{translateLabel("Wallet")}</a>}
         <a href="#student-health">{translateLabel("Health")}</a>
         <a href="#student-attendance">{translateLabel("Attendance")}</a>
         <a href="#student-exams">{translateLabel("Exams")}</a>
@@ -606,59 +610,59 @@ const StudentProfile = () => {
                 </div>
               </div>
 
-              <div className="profile-section-divider" />
+              {canManageWallet && <>
+                <div className="profile-section-divider" />
 
-              <div className="profile-subsection" id="student-wallet">
-                <div className="profile-section-heading compact">
-                  <div>
-                    <span>{translateLabel("Finance")}</span>
-                    <h5>{translateLabel("Student Account / Wallet")}</h5>
-                  </div>
-                </div>
-                {profile.wallet ? (
-                  <>
-                    <div className="profile-wallet-summary">
-                      <div>
-                        <span>{translateLabel("Current Balance")}</span>
-                        <strong>
-                        {profile.wallet.currentBalance ?? 0} {profile.wallet.currency || 'INR'}
-                        </strong>
-                      </div>
-                      <div>
-                        <span>{translateLabel("Total Credit")}</span>
-                        <strong>{profile.wallet.totalCredit ?? 0}</strong>
-                      </div>
-                      <div>
-                        <span>{translateLabel("Total Debit")}</span>
-                        <strong>{profile.wallet.totalDebit ?? 0}</strong>
-                      </div>
+                <div className="profile-subsection" id="student-wallet">
+                  <div className="profile-section-heading compact">
+                    <div>
+                      <span>{translateLabel("Finance")}</span>
+                      <h5>{translateLabel("Student Account / Wallet")}</h5>
                     </div>
-                    {Array.isArray(profile.wallet.recentTransactions) && profile.wallet.recentTransactions.length > 0 && (
-                      <div className="table-responsive small profile-table-wrap">
-                        <Table size="sm" className="mb-2">
-                          <thead>
-                            <tr>
-                              <th>{translateLabel("Date")}</th>
-                              <th>{translateLabel("Type")}</th>
-                              <th>{translateLabel("Amt")}</th>
-                              <th>{translateLabel("Bal")}</th>
-                              <th>{translateLabel("Remark")}</th>
-                              {canEditWallet && <th />}
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {profile.wallet.recentTransactions.map(tx => (
-                              <tr key={tx.id}>
-                                <td>{formatDate(tx.date)}</td>
-                                <td>
-                                  <Badge bg={tx.type === 'credit' ? 'success' : 'danger'}>
-                                    {tx.type}
-                                  </Badge>
-                                </td>
-                                <td>{tx.amount}</td>
-                                <td>{tx.balanceAfter}</td>
-                                <td>{tx.creditRemark || tx.debitRemark || '-'}</td>
-                                {canEditWallet && (
+                  </div>
+                  {profile.wallet ? (
+                    <>
+                      <div className="profile-wallet-summary">
+                        <div>
+                          <span>{translateLabel("Current Balance")}</span>
+                          <strong>
+                            {profile.wallet.currentBalance ?? 0} {profile.wallet.currency || 'INR'}
+                          </strong>
+                        </div>
+                        <div>
+                          <span>{translateLabel("Total Credit")}</span>
+                          <strong>{profile.wallet.totalCredit ?? 0}</strong>
+                        </div>
+                        <div>
+                          <span>{translateLabel("Total Debit")}</span>
+                          <strong>{profile.wallet.totalDebit ?? 0}</strong>
+                        </div>
+                      </div>
+                      {Array.isArray(profile.wallet.recentTransactions) && profile.wallet.recentTransactions.length > 0 && (
+                        <div className="table-responsive small profile-table-wrap">
+                          <Table size="sm" className="mb-2">
+                            <thead>
+                              <tr>
+                                <th>{translateLabel("Date")}</th>
+                                <th>{translateLabel("Type")}</th>
+                                <th>{translateLabel("Amt")}</th>
+                                <th>{translateLabel("Bal")}</th>
+                                <th>{translateLabel("Remark")}</th>
+                                <th />
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {profile.wallet.recentTransactions.map(tx => (
+                                <tr key={tx.id}>
+                                  <td>{formatDate(tx.date)}</td>
+                                  <td>
+                                    <Badge bg={tx.type === 'credit' ? 'success' : 'danger'}>
+                                      {tx.type}
+                                    </Badge>
+                                  </td>
+                                  <td>{tx.amount}</td>
+                                  <td>{tx.balanceAfter}</td>
+                                  <td>{tx.creditRemark || tx.debitRemark || '-'}</td>
                                   <td>
                                     <Button
                                       variant="outline-secondary"
@@ -668,20 +672,20 @@ const StudentProfile = () => {
                                       {translateLabel("Edit")}
                                     </Button>
                                   </td>
-                                )}
-                              </tr>
-                            ))}
-                          </tbody>
-                        </Table>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <div className="text-muted small">
-                    {translateLabel("No wallet data yet. Add a credit or debit transaction to initialize the balance.")}
-                  </div>
-                )}
-              </div>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </Table>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="text-muted small">
+                      {translateLabel("No wallet data yet. Add a credit or debit transaction to initialize the balance.")}
+                    </div>
+                  )}
+                </div>
+              </>}
 
               <div className="profile-section-divider" />
 
@@ -691,7 +695,7 @@ const StudentProfile = () => {
                     <span>{translateLabel("Wellness")}</span>
                     <h5>{translateLabel("Health Records")}</h5>
                   </div>
-                  {canEditWallet && (
+                  {canAddHealthRecord && (
                     <Button
                       variant="primary"
                       size="sm"
@@ -1113,7 +1117,7 @@ const StudentProfile = () => {
         </Col>
       </Row>
 
-      {canEditWallet && editingTx && (
+      {canManageWallet && editingTx && (
         <Modal className="people-modal" show onHide={() => setEditingTx(null)}>
           <Modal.Header closeLabel={translateLabel("Close")} closeButton>
             <Modal.Title>{translateLabel("Edit Transaction Remark")}</Modal.Title>
@@ -1287,16 +1291,12 @@ const StudentProfile = () => {
               )}
             </Card.Body>
           </Card>
-          <Card className="profile-section-card">
-            <Card.Header className="profile-card-header">
-              <strong>{translateLabel("Wallet Transaction (Credit / Debit)")}</strong>
-            </Card.Header>
-            <Card.Body>
-              {!canAddNotes ? (
-                <Alert variant="light" className="mb-0">
-                  {translateLabel("Only management/teachers can record wallet transactions.")}
-                </Alert>
-              ) : (
+          {canManageWallet && (
+            <Card className="profile-section-card">
+              <Card.Header className="profile-card-header">
+                <strong>{translateLabel("Wallet Transaction (Credit / Debit)")}</strong>
+              </Card.Header>
+              <Card.Body>
                 <Form onSubmit={handleWalletSubmit}>
                   <Row className="mb-2">
                     <Col sm={4}>
@@ -1358,9 +1358,9 @@ const StudentProfile = () => {
                     </Button>
                   </div>
                 </Form>
-              )}
-            </Card.Body>
-          </Card>
+              </Card.Body>
+            </Card>
+          )}
         </Col>
       </Row>
 
