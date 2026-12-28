@@ -180,8 +180,8 @@ const ClassManagement = () => {
   });
 
   // Check permissions (matching ExamManagement)
-  const canManage = ![ROLES.PARENT, ROLES.OFFICE_STAFF].includes(user?.role);
-  const canCreate = ![ROLES.PARENT, ROLES.OFFICE_STAFF].includes(user?.role);
+  const isTeacher = user?.role === ROLES.TEACHER;
+  const canCreate = [ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL, ROLES.HOD].includes(user?.role);
   const canDelete = [ROLES.ADMIN, ROLES.COORDINATOR].includes(user?.role);
 
   useEffect(() => {
@@ -270,34 +270,36 @@ const ClassManagement = () => {
       setSubjects(subjectsRes.subjects || []);
       setDepartments(departmentsRes.departments || []);
       
-      // Load teachers - use different endpoint based on user role
-      try {
-        let teacherRes;
-        if (user?.role === ROLES.ADMIN || user?.role === ROLES.COORDINATOR) {
-          // Admin/Coordinator can use all-accounts endpoint
-          teacherRes = await api.get('/account-management/all-accounts?role=Teacher&status=verified');
-          if (teacherRes.data.success) {
-            setTeachers(teacherRes.data.accounts || []);
+      // Load teachers for class management
+      if (canCreate) {
+        try {
+          let teacherRes;
+          if (user?.role === ROLES.ADMIN || user?.role === ROLES.COORDINATOR) {
+            // Admin/Coordinator can use all-accounts endpoint
+            teacherRes = await api.get('/account-management/all-accounts?role=Teacher&status=verified');
+            if (teacherRes.data.success) {
+              setTeachers(teacherRes.data.accounts || []);
+            }
+          } else {
+            // Other management roles use the teachers endpoint
+            teacherRes = await api.get('/teachers?status=active&isVerified=true&limit=100');
+            if (teacherRes.data.success) {
+              // Transform teacher data to match expected format
+              const teachersList = teacherRes.data.teachers || teacherRes.data.data?.teachers || teacherRes.data.data || [];
+              setTeachers(teachersList.map(teacher => ({
+                _id: teacher._id || teacher.user?._id,
+                user: teacher.user,
+                fullName: teacher.user?.fullName || teacher.fullName || teacher.personalInfo?.fullName,
+                personalInfo: teacher.personalInfo || teacher.user?.personalInfo,
+                email: teacher.user?.email || teacher.email
+              })));
+            }
           }
-        } else {
-          // Other roles (including teachers) use teachers endpoint
-          teacherRes = await api.get('/teachers?status=active&isVerified=true&limit=100');
-          if (teacherRes.data.success) {
-            // Transform teacher data to match expected format
-            const teachersList = teacherRes.data.teachers || teacherRes.data.data?.teachers || teacherRes.data.data || [];
-            setTeachers(teachersList.map(teacher => ({
-              _id: teacher._id || teacher.user?._id,
-              user: teacher.user,
-              fullName: teacher.user?.fullName || teacher.fullName || teacher.personalInfo?.fullName,
-              personalInfo: teacher.personalInfo || teacher.user?.personalInfo,
-              email: teacher.user?.email || teacher.email
-            })));
-          }
+        } catch (teacherError) {
+          console.warn('⚠️ Could not load teachers:', teacherError.message);
+          // Don't fail the whole page if teachers can't be loaded
+          setTeachers([]);
         }
-      } catch (teacherError) {
-        console.warn('⚠️ Could not load teachers:', teacherError.message);
-        // Don't fail the whole page if teachers can't be loaded
-        setTeachers([]);
       }
 
       // Load students for attendance reports
@@ -794,7 +796,12 @@ const ClassManagement = () => {
       user?.role === ROLES.COORDINATOR ||
       user?.role === ROLES.PRINCIPAL ||
       user?.role === ROLES.HOD ||
-      classTeacherId === user?.id
+      (isTeacher && (
+        classTeacherId === user?.id ||
+        classItem.additionalTeachers?.some(link =>
+          (link.teacher?._id || link.teacher) === user?.id && link.permissions?.canTakeAttendance !== false
+        )
+      ))
     );
   };
 
@@ -905,9 +912,9 @@ const ClassManagement = () => {
 
   return (
     <Container fluid className="academic-page">
-      <AcademicHeader title={translateLabel("Classes")} description={translateLabel("Manage classes, teacher assignments and weekly schedules.")}>
+      <AcademicHeader title={translateLabel("Classes")} description={isTeacher ? undefined : translateLabel("Manage classes, teacher assignments and weekly schedules.")}>
             {/* View Subjects - Available to all users who can manage classes */}
-            {canManage && (
+            {canCreate && (
               <Button 
                 variant="outline-info" 
                 onClick={async () => {
@@ -1120,7 +1127,7 @@ const ClassManagement = () => {
                                 </>
                               )}
                               {(user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || 
-                                user?.role === ROLES.HOD || classItem.classTeacher?._id === user?.id) && (
+                                user?.role === ROLES.HOD) && (
                                 <>
                                   <Dropdown.Item onClick={() => openEditModal(classItem)}>
                                     {translateLabel("Edit Class")}
@@ -2304,8 +2311,10 @@ const ClassManagement = () => {
                     required
                   >
                     <option value="normal">{translateLabel("Normal Class")}</option>
-                    <option value="teacher-leave">{translateLabel("Teacher on Leave")}</option>
-                    <option value="school-holiday">{translateLabel("School Holiday")}</option>
+                    {!isTeacher && <>
+                      <option value="teacher-leave">{translateLabel("Teacher on Leave")}</option>
+                      <option value="school-holiday">{translateLabel("School Holiday")}</option>
+                    </>}
                   </Form.Select>
                   <Form.Text className="text-muted">
                     {attendanceType === 'teacher-leave' && translateLabel("This day will NOT count in class conducted count")}
@@ -2407,20 +2416,22 @@ const ClassManagement = () => {
               </>
             )}
 
-            <hr />
-            <Form.Group className="mb-3">
-              <Form.Label>{translateLabel("Teacher Notes")}</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                value={teacherNotes}
-                onChange={(e) => setTeacherNotes(e.target.value)}
-                placeholder={translateLabel("Add notes about today's class (optional)")}
-              />
-              <Form.Text className="text-muted">
-                {translateLabel("Teacher can add notes about the class, topics covered, or any observations")}
-              </Form.Text>
-            </Form.Group>
+            {!isTeacher && <>
+              <hr />
+              <Form.Group className="mb-3">
+                <Form.Label>{translateLabel("Teacher Notes")}</Form.Label>
+                <Form.Control
+                  as="textarea"
+                  rows={3}
+                  value={teacherNotes}
+                  onChange={(e) => setTeacherNotes(e.target.value)}
+                  placeholder={translateLabel("Add notes about today's class (optional)")}
+                />
+                <Form.Text className="text-muted">
+                  {translateLabel("Teacher can add notes about the class, topics covered, or any observations")}
+                </Form.Text>
+              </Form.Group>
+            </>}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowMarkAttendance(false)}>
