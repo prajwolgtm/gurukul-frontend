@@ -9,7 +9,7 @@ import { parentDashboardAPI } from '../api/parent-dashboard';
 import { getLeaveRequests, createLeaveRequest, getVisitRequests, createVisitRequest } from '../api/requests';
 import { Modal, Button } from 'react-bootstrap';
 import {
-  BookOpen, CalendarPlus, CalendarDays, ClipboardList, FileText, GraduationCap,
+  BookOpen, CalendarPlus, CalendarDays, ClipboardList, Download, FileText, GraduationCap,
   HeartPulse, NotebookText, Phone, QrCode, UserRound, Users, Wallet, X
 } from 'lucide-react';
 import '../family.css';
@@ -51,6 +51,8 @@ const ParentDashboard = () => {
   
   // Exam Marks
   const [examMarks, setExamMarks] = useState([]);
+  const [resultPdf, setResultPdf] = useState(null);
+  const [pendingResultId, setPendingResultId] = useState('');
   const [examFilters, setExamFilters] = useState({ academicYear: '', term: '', examType: '' });
   
   // Transactions
@@ -255,10 +257,40 @@ const ParentDashboard = () => {
     }
   };
 
+  useEffect(() => {
+    if (!resultPdf) return undefined;
+    return () => URL.revokeObjectURL(resultPdf.url);
+  }, [resultPdf]);
+
+  const openResultPdf = async (result, download = false) => {
+    setPendingResultId(`${result.examId}:${result.studentId}`);
+    setError('');
+    try {
+      const pdf = await parentDashboardAPI.getResultPdf(result.examId, result.studentId);
+      const url = URL.createObjectURL(pdf);
+      const filename = `result-${result.examName.replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.pdf`;
+      if (download) {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      } else {
+        setResultPdf({ url, filename, title: result.examName });
+      }
+    } catch {
+      setError('Failed to open result PDF');
+    } finally {
+      setPendingResultId('');
+    }
+  };
+
   const getStatusBadge = status => <span className="family-status" data-status={status}>{translateLabel(status)}</span>;
   const tabs = [
     { key: 'info', label: 'Student', icon: UserRound },
-    { key: 'marks', label: 'Marks', icon: ClipboardList },
+    { key: 'marks', label: 'Results', icon: ClipboardList },
     { key: 'transactions', label: 'Wallet', icon: Wallet },
     { key: 'notes', label: 'Notes', icon: NotebookText },
     { key: 'requests', label: 'Requests', icon: CalendarDays }
@@ -382,36 +414,31 @@ const ParentDashboard = () => {
                     </div>
                   </div>
                   {examMarks.length === 0 ? (
-                    <Empty icon={BookOpen}>{translateLabel("No exam marks found")}</Empty>
+                    <Empty icon={BookOpen}>{translateLabel("No published results yet")}</Empty>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full">
-                        <thead>
-                          <tr className="border-b border-slate-200">
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Exam")}</th>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Type")}</th>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Date")}</th>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Total")}</th>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Percentage")}</th>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Grade")}</th>
-                            <th className="px-4 py-3 text-left text-xs font-bold text-slate-500 uppercase">{translateLabel("Status")}</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {examMarks.map((exam, idx) => (
-                            <tr key={idx} className="bg-white hover:bg-emerald-50 transition-colors">
-                              <td className="px-4 py-4 text-sm text-slate-800 font-medium">{exam.examName}</td>
-                              <td className="px-4 py-4 text-sm text-slate-600">{translateLabel(exam.examType?.replaceAll('_', ' '))}</td>
-                              <td className="px-4 py-4 text-sm text-slate-600">{exam.examDate ? dateLabel(exam.examDate) : translateLabel("N/A")}</td>
-                              <td className="px-4 py-4 text-sm text-slate-800">{exam.totalMarksObtained ?? '-'}/{exam.totalMaxMarks}</td>
-                              <td className="px-4 py-4 text-sm text-slate-800 font-semibold">{exam.overallPercentage == null ? '-' : `${exam.overallPercentage.toFixed(2)}%`}</td>
-                              <td className="px-4 py-4"><span className="px-2 py-1 rounded-full text-xs font-semibold bg-sky-100 text-sky-700">{exam.overallGrade || translateLabel("N/A")}</span></td>
-                              <td className="px-4 py-4"><span className={`px-2 py-1 rounded-full text-xs font-semibold ${exam.isPassed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>{translateLabel(exam.resultStatus || (exam.isPassed ? 'Pass' : 'Fail'))}</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                    <ul className="parent-result-list">
+                      {examMarks.map(result => {
+                        const key = `${result.examId}:${result.studentId}`;
+                        return (
+                          <li key={key}>
+                            <FileText size={22} aria-hidden="true" />
+                            <div>
+                              <h3>{result.examName}</h3>
+                              <p>{[result.studentName, result.academicYear].filter(Boolean).join(' · ')}</p>
+                              {result.publishedAt && <p>{translateLabel('Published on {date}', { date: dateLabel(result.publishedAt) })}</p>}
+                            </div>
+                            <div className="parent-result-actions">
+                              <Button size="sm" disabled={Boolean(pendingResultId)} onClick={() => openResultPdf(result)}>
+                                {pendingResultId === key ? translateLabel('Loading…') : translateLabel('View PDF')}
+                              </Button>
+                              <Button size="sm" variant="outline-secondary" disabled={Boolean(pendingResultId)} onClick={() => openResultPdf(result, true)}>
+                                <Download size={16} aria-hidden="true" />{' ' + translateLabel('Download PDF')}
+                              </Button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
                   )}
                 </div>
               )}
@@ -657,6 +684,25 @@ const ParentDashboard = () => {
       </div>
 
       {/* Leave Request Modal */}
+      <Modal show={Boolean(resultPdf)} onHide={() => setResultPdf(null)} size="xl" aria-labelledby="parent-result-title">
+        <Modal.Header closeButton>
+          <Modal.Title id="parent-result-title">{resultPdf?.title}</Modal.Title>
+        </Modal.Header>
+        {resultPdf && <>
+          <Modal.Body className="p-2">
+            <iframe className="parent-result-preview" src={resultPdf.url} title={translateLabel('Report card PDF')} />
+          </Modal.Body>
+          <Modal.Footer>
+            <Button as="a" href={resultPdf.url} target="_blank" rel="noopener noreferrer" variant="outline-secondary">
+              {translateLabel('Open PDF in new tab')}
+            </Button>
+            <Button as="a" href={resultPdf.url} download={resultPdf.filename}>
+              <Download size={16} aria-hidden="true" />{' ' + translateLabel('Download PDF')}
+            </Button>
+          </Modal.Footer>
+        </>}
+      </Modal>
+
       <Modal show={showLeaveModal} onHide={() => setShowLeaveModal(false)} centered scrollable className="family-modal" aria-labelledby="parent-leave-title">
         <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title id="parent-leave-title">{translateLabel("Apply for Leave")}</Modal.Title>

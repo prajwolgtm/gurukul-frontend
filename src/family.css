@@ -415,3 +415,28 @@
   .scanner-header { gap: 10px; }
   .scanner-page .scanner-header h2 { font-size: .94rem; }
 }
+
+.parent-result-list {
+  display: grid;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.parent-result-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid var(--family-line);
+  border-radius: 12px;
+}
+.parent-result-list li > svg { color: var(--family-green); }
+.parent-result-list h3 { font-size: 1rem; margin: 0 0 3px; }
+.parent-result-list p { margin: 0; color: var(--family-muted); font-size: .875rem; }
+.parent-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.parent-result-preview { width: 100%; height: min(68dvh, 760px); display: block; border: 0; }
+@media (max-width: 600px) {
+  .parent-result-actions { grid-column: 2; }
+}

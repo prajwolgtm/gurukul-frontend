@@ -3,13 +3,20 @@ import { Download, Printer } from 'lucide-react';
 import { AcademicHeader } from '../AcademicUI';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Card, Spinner, Alert, Table, Badge, Button, Dropdown } from 'react-bootstrap';
+import { Card, Spinner, Alert, Table, Badge, Button, Dropdown, Modal } from 'react-bootstrap';
 import api from '../../api/client';
 import { examMarksAPI } from '../../api/exams';
+import { useAuth } from '../../store/auth';
+import { ROLES } from '../../utils/roles';
 
 const ExamReport = () => {
   const { t: translateLabel } = usePageLanguage();
   const { id } = useParams();
+  const { user } = useAuth();
+  const canPublish = [ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role);
+  const [showPublish, setShowPublish] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [publishNotice, setPublishNotice] = useState(null);
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -63,11 +70,29 @@ const ExamReport = () => {
 
   useEffect(() => { load(); }, [id]);
 
+  const publishResults = async () => {
+    setPublishing(true);
+    setPublishNotice(null);
+    try {
+      const { data } = await api.put(`/exam-reports/exam/${id}/publish`);
+      setShowPublish(false);
+      setPublishNotice({ count: data.publishedCount });
+      await load();
+    } catch {
+      setShowPublish(false);
+      setPublishNotice({ error: true });
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   if (loading) return <div className="text-center"><Spinner /></div>;
   if (error) return <Alert variant="danger">{translateLabel(error)}</Alert>;
   if (!report) return null;
 
   const stats = report.statistics;
+  const readyToPublish = report.results?.filter(row => !row.result.isPublished &&
+    (row.attendance === 'absent' || (row.marks.obtained !== null && row.marks.subjectMarks.every(subject => subject.status !== 'Pending')))).length || 0;
 
   const handlePrint = () => {
     window.print();
@@ -81,6 +106,13 @@ const ExamReport = () => {
               <Download size={16} aria-hidden="true" />{" " + translateLabel("Download PDF")}
             </Dropdown.Toggle>
             <Dropdown.Menu>
+              <Dropdown.Item onClick={() => examMarksAPI.downloadCompleteExamReport(id)}>
+                {translateLabel("All-student result register")}
+              </Dropdown.Item>
+              <Dropdown.Item onClick={() => examMarksAPI.downloadCompleteExamReport(id, 'cards')}>
+                {translateLabel("All student report cards")}
+              </Dropdown.Item>
+              <Dropdown.Divider />
               {report.exam.subject?._id && (
                 <Dropdown.Item onClick={() => examMarksAPI.downloadSubjectMarksheet(id, report.exam.subject._id)}>
                   {translateLabel("Subject-wise Marksheet")}
@@ -101,7 +133,29 @@ const ExamReport = () => {
           <Button variant="outline-secondary" size="sm" onClick={handlePrint}>
             <Printer size={16} aria-hidden="true" />{" " + translateLabel("Print results")}
           </Button>
+          {canPublish && readyToPublish > 0 && (
+            <Button size="sm" onClick={() => { setPublishNotice(null); setShowPublish(true); }}>
+              {translateLabel('Publish results')}
+            </Button>
+          )}
       </AcademicHeader>
+
+      {publishNotice && (
+        <Alert variant={publishNotice.error ? 'danger' : 'success'} role="status">
+          {translateLabel(publishNotice.error ? 'Failed to publish results' : publishNotice.count
+            ? 'Report cards published: {count}' : 'No new results were published', { count: publishNotice.count })}
+        </Alert>
+      )}
+      <Modal show={showPublish} onHide={() => !publishing && setShowPublish(false)} aria-labelledby="publish-results-title">
+        <Modal.Header closeButton={!publishing}>
+          <Modal.Title id="publish-results-title">{translateLabel('Publish results')}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>{translateLabel('Parents will be able to view and download the {count} ready report cards. Results with pending marks will stay unpublished.', { count: readyToPublish })}</Modal.Body>
+        <Modal.Footer>
+          <Button variant="outline-secondary" disabled={publishing} onClick={() => setShowPublish(false)}>{translateLabel('Cancel')}</Button>
+          <Button disabled={publishing} onClick={publishResults}>{translateLabel(publishing ? 'Publishing…' : 'Publish results')}</Button>
+        </Modal.Footer>
+      </Modal>
 
       <Card className="mb-3">
         <Card.Body>

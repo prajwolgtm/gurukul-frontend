@@ -14,6 +14,11 @@ export const parentDashboardAPI = {
     return response.data;
   },
 
+  getResultPdf: async (examId, studentId) => {
+    const response = await api.get(`/parent-dashboard/results/${examId}/${studentId}/pdf`, { responseType: 'blob' });
+    return response.data;
+  },
+
   // Get transactions
   getTransactions: async () => {
     const response = await api.get('/parent-dashboard/transactions');
