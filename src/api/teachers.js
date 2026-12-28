@@ -49,6 +49,16 @@ export const teachersAPI = {
     return response.data;
   },
 
+  getStudentAudience: async (id) => {
+    const response = await api.get(`/teachers/${id}/student-audience`);
+    return response.data;
+  },
+
+  updateStudentAudience: async (id, audience) => {
+    const response = await api.put(`/teachers/${id}/student-audience`, audience);
+    return response.data;
+  },
+
   // Delete teacher
   deleteTeacher: async (id) => {
     const response = await api.delete(`/teachers/${id}`);

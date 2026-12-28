@@ -2,6 +2,7 @@ import { useLanguage as usePageLanguage } from '../i18n/language';
 import { Archive, ListChecks, Pencil, Plus, RefreshCw, Search, SlidersHorizontal, Trash2, Users } from 'lucide-react';
 import './people.css';
 import TouchMultiSelect from '../components/TouchMultiSelect';
+import TeacherStudentAudience from './TeacherStudentAudience';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
@@ -26,6 +27,7 @@ const TeacherManagement = () => {
   // Form states
   const [showModal, setShowModal] = useState(false);
   const [showAssignmentModal, setShowAssignmentModal] = useState(false);
+  const [profileTab, setProfileTab] = useState('basic');
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [assigningTeacher, setAssigningTeacher] = useState(null);
   
@@ -294,6 +296,7 @@ const TeacherManagement = () => {
   };
 
   const handleEdit = (teacher) => {
+    setProfileTab('basic');
     setEditingTeacher(teacher);
     setFormData({
       fullName: teacher.user?.fullName || '',
@@ -467,6 +470,7 @@ const TeacherManagement = () => {
       bankDetails: { bankName: '', bankAddress: '', accountNumber: '', ifscCode: '' },
       remarks: ''
     });
+    setProfileTab('basic');
     setEditingTeacher(null);
   };
 
@@ -771,9 +775,12 @@ const TeacherManagement = () => {
             {editingTeacher ? translateLabel("Edit Teacher") : translateLabel("Add New Teacher")}
           </Modal.Title>
         </Modal.Header>
-        <Form onSubmit={handleSubmit}>
+        <Form onSubmit={event => {
+          if (profileTab === 'student-audience') event.preventDefault();
+          else handleSubmit(event);
+        }}>
           <Modal.Body>
-            <Tabs defaultActiveKey="basic" className="mb-3">
+            <Tabs activeKey={profileTab} onSelect={setProfileTab} className="mb-3">
               {/* Basic Information Tab */}
               <Tab eventKey="basic" title={translateLabel("Basic Info")}>
                 <Row>
@@ -1241,22 +1248,29 @@ const TeacherManagement = () => {
                   </Col>
                 </Row>
               </Tab>
+              {editingTeacher && (
+                <Tab eventKey="student-audience" title={translateLabel("Assign students")} mountOnEnter>
+                  <TeacherStudentAudience key={editingTeacher._id} teacherId={editingTeacher._id} departments={departments} />
+                </Tab>
+              )}
             </Tabs>
           </Modal.Body>
           <Modal.Footer>
             <Button variant="secondary" onClick={() => setShowModal(false)}>
               {translateLabel("Cancel")}
             </Button>
-            <Button variant="primary" type="submit" disabled={loading}>
-              {loading ? (
-                <>
-                  <Spinner animation="border" size="sm" className="me-2" />
-                  {editingTeacher ? translateLabel("Updating...") : translateLabel("Creating...")}
-                </>
-              ) : (
-                editingTeacher ? translateLabel("Update Teacher") : translateLabel("Create Teacher")
-              )}
-            </Button>
+            {profileTab !== 'student-audience' && (
+              <Button variant="primary" type="submit" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Spinner animation="border" size="sm" className="me-2" />
+                    {editingTeacher ? translateLabel("Updating...") : translateLabel("Creating...")}
+                  </>
+                ) : (
+                  editingTeacher ? translateLabel("Update Teacher") : translateLabel("Create Teacher")
+                )}
+              </Button>
+            )}
           </Modal.Footer>
         </Form>
       </Modal>

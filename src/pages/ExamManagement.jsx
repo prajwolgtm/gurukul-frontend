@@ -12,25 +12,10 @@ import { ROLES } from '../utils/roles';
 import examsAPI, { examMarksAPI } from '../api/exams';
 import academicAPI from '../api/academic';
 import teachersAPI from '../api/teachers';
-import studentsAPI from '../api/students';
+import CustomAudienceBuilder, { STANDARD_OPTIONS } from '../components/CustomAudienceBuilder';
+import OptionTileGrid from '../components/OptionTileGrid';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import { defaultMarksSort, getMarksRoster, marksStandardOptions } from '../utils/marksRoster';
-
-// Standard options for student selection
-const STANDARD_OPTIONS = [
-  'Pratham 1st Year',
-  'Pratham 2nd Year',
-  'Pratham 3rd Year',
-  'Pravesh 1st Year',
-  'Pravesh 2nd Year',
-  'Moola 1st Year',
-  'Moola 2nd Year',
-  'B.A. 1st Year',
-  'B.A. 2nd Year',
-  'B.A. 3rd Year',
-  'M.A. 1st Year',
-  'M.A. 2nd Year'
-];
 
 const EXAM_TYPE_OPTIONS = [
   { value: 'unit', label: 'Unit / Class Test' },
@@ -58,19 +43,6 @@ const ExamManagement = () => {
   const [studentPreview, setStudentPreview] = useState(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [customAudienceRules, setCustomAudienceRules] = useState([]);
-  const [customRuleForm, setCustomRuleForm] = useState({
-    selectionType: 'department',
-    targetDepartment: '',
-    targetSubDepartments: [],
-    targetBatches: [],
-    targetStandards: [],
-    targetDepartmentStandard: ''
-  });
-  const [customSubDepartments, setCustomSubDepartments] = useState([]);
-  const [customBatches, setCustomBatches] = useState([]);
-  const [customStudentSearch, setCustomStudentSearch] = useState('');
-  const [customStudentResults, setCustomStudentResults] = useState([]);
-  const [customStudentSearchLoading, setCustomStudentSearchLoading] = useState(false);
   const [pagination, setPagination] = useState({});
   const [message, setMessage] = useState({ type: '', text: '' });
 
@@ -313,85 +285,6 @@ const ExamManagement = () => {
     }));
   };
 
-  const OptionTileGrid = ({
-    items,
-    selected = [],
-    onToggle,
-    getLabel,
-    getMeta,
-    emptyText = 'No options available',
-    columns = 'auto',
-    disabled = false
-  }) => {
-  const { t: translateLabel } = usePageLanguage();
-  return (
-    <div className={`option-tile-grid option-tile-grid-${columns}`}>
-      {items.length === 0 ? (
-        <div className="option-empty-state">{translateLabel(emptyText)}</div>
-      ) : (
-        items.map(item => {
-          const value = item.value || item._id || item.id;
-          const active = selected.includes(value);
-          return (
-            <button
-              type="button"
-              key={value}
-              className={`option-tile ${active ? 'selected' : ''}`}
-              onClick={() => !disabled && onToggle(value)}
-              disabled={disabled}
-            >
-              <span className="option-check">{active ? translateLabel("On") : ''}</span>
-              <span>
-                <strong>{getLabel(item)}</strong>
-                {getMeta && <small>{getMeta(item)}</small>}
-              </span>
-            </button>
-          );
-        })
-      )}
-    </div>
-  );
-};
-
-  const getStudentId = (student) => student?._id || student?.id || student?.student;
-
-  const getStudentName = (student) => (
-    student?.fullName ||
-    student?.personalInfo?.fullName ||
-    student?.student?.fullName ||
-    'Student'
-  );
-
-  const getStudentMeta = (student) => [
-    student?.admissionNo || student?.studentId,
-    student?.department?.name,
-    student?.currentStandard
-  ].filter(Boolean).join(' | ');
-
-  const selectedCustomStudents = examFormData.customStudents
-    .map(studentId => customStudentResults.find(student => getStudentId(student) === studentId) || studentPreview?.students?.find(student => getStudentId(student) === studentId) || { _id: studentId, fullName: 'Selected student' });
-
-  const getRuleLabel = (rule) => {
-    const dept = departments.find(item => item._id === rule.targetDepartment);
-    const deptName = dept?.name || 'Any Veda';
-    if (rule.selectionType === 'department') return `Entire Veda: ${deptName}`;
-    if (rule.selectionType === 'subDepartment') {
-      const names = rule.targetSubDepartments
-        .map(id => [...customSubDepartments, ...subDepartments].find(item => item._id === id)?.name || 'Shakha')
-        .join(', ');
-      return `${deptName} / ${names || 'selected Shakha'}`;
-    }
-    if (rule.selectionType === 'batch') {
-      const names = rule.targetBatches
-        .map(id => [...customBatches, ...batches].find(item => item._id === id)?.name || 'Batch')
-        .join(', ');
-      return `${deptName} / ${names || 'selected Batch'}`;
-    }
-    if (rule.selectionType === 'standard') return `Standard: ${rule.targetStandards.join(', ')}`;
-    if (rule.selectionType === 'departmentStandard') return `${deptName} / ${rule.targetDepartmentStandard}`;
-    return 'Custom rule';
-  };
-
   const hydrateSubjectMarksGrid = (subjectId, studentsList = eligibleStudents, marksList = examMarks) => {
     if (!subjectId) {
       setSubjectMarksGrid({});
@@ -553,129 +446,6 @@ const ExamManagement = () => {
       console.error('❌ Error loading batches:', error);
       setBatches([]);
     }
-  };
-
-  const loadCustomAudienceOptions = async (departmentId) => {
-    if (!departmentId) {
-      setCustomSubDepartments([]);
-      setCustomBatches([]);
-      return;
-    }
-
-    try {
-      const [subDepartmentRes, batchRes] = await Promise.all([
-        academicAPI.getSubDepartments(departmentId),
-        academicAPI.getDepartmentBatches(departmentId)
-      ]);
-      setCustomSubDepartments(subDepartmentRes.subDepartments || []);
-      setCustomBatches(batchRes.batches || []);
-    } catch (error) {
-      console.error('❌ Error loading custom audience options:', error);
-      setCustomSubDepartments([]);
-      setCustomBatches([]);
-    }
-  };
-
-  const handleCustomRuleChange = (e) => {
-    const { name, value } = e.target;
-    const selectedOptions = e.target.multiple
-      ? Array.from(e.target.selectedOptions, option => option.value)
-      : value;
-
-    setCustomRuleForm(prev => {
-      const next = {
-        ...prev,
-        [name]: selectedOptions
-      };
-
-      if (name === 'selectionType') {
-        next.targetDepartment = '';
-        next.targetSubDepartments = [];
-        next.targetBatches = [];
-        next.targetStandards = [];
-        next.targetDepartmentStandard = '';
-      }
-
-      if (name === 'targetDepartment') {
-        next.targetSubDepartments = [];
-        next.targetBatches = [];
-        next.targetDepartmentStandard = '';
-        loadCustomAudienceOptions(value);
-      }
-
-      return next;
-    });
-  };
-
-  const handleAddCustomRule = () => {
-    const rule = {
-      selectionType: customRuleForm.selectionType,
-      targetDepartment: customRuleForm.targetDepartment,
-      department: customRuleForm.targetDepartment,
-      targetSubDepartments: customRuleForm.targetSubDepartments,
-      targetBatches: customRuleForm.targetBatches,
-      targetStandards: customRuleForm.targetStandards,
-      targetDepartmentStandard: customRuleForm.targetDepartmentStandard
-    };
-
-    const hasRequiredTarget =
-      (rule.selectionType === 'department' && rule.targetDepartment) ||
-      (rule.selectionType === 'departmentStandard' && rule.targetDepartment && rule.targetDepartmentStandard) ||
-      (rule.selectionType === 'subDepartment' && rule.targetSubDepartments.length > 0) ||
-      (rule.selectionType === 'batch' && rule.targetBatches.length > 0) ||
-      (rule.selectionType === 'standard' && rule.targetStandards.length > 0);
-
-    if (!hasRequiredTarget) {
-      setMessage({ type: 'warning', text: 'Select the required Veda, Shakha, Batch, or Standard before adding a rule.' });
-      return;
-    }
-
-    setCustomAudienceRules(prev => [...prev, rule]);
-    setStudentPreview(null);
-  };
-
-  const handleSearchCustomStudents = async () => {
-    const search = customStudentSearch.trim();
-    if (search.length < 2) {
-      setCustomStudentResults([]);
-      return;
-    }
-
-    try {
-      setCustomStudentSearchLoading(true);
-      const response = await studentsAPI.getStudents({
-        search,
-        status: 'active',
-        page: 1,
-        limit: 20
-      });
-      setCustomStudentResults(response.students || response.data?.students || []);
-    } catch (error) {
-      console.error('❌ Error searching students:', error);
-      setMessage({ type: 'danger', text: 'Could not search students. Please try again.' });
-    } finally {
-      setCustomStudentSearchLoading(false);
-    }
-  };
-
-  const addCustomStudent = (student) => {
-    const studentId = getStudentId(student);
-    if (!studentId) return;
-    setExamFormData(prev => ({
-      ...prev,
-      customStudents: prev.customStudents.includes(studentId)
-        ? prev.customStudents
-        : [...prev.customStudents, studentId]
-    }));
-    setStudentPreview(null);
-  };
-
-  const removeCustomStudent = (studentId) => {
-    setExamFormData(prev => ({
-      ...prev,
-      customStudents: prev.customStudents.filter(id => id !== studentId)
-    }));
-    setStudentPreview(null);
   };
 
   const loadEligibleStudents = async (examId) => {
@@ -1015,7 +785,7 @@ const ExamManagement = () => {
       targetBatches: exam.batches?.map(b => b._id) || exam.targetBatches?.map(b => b._id || b) || [],
       targetStandards: exam.targetStandards || [],
       targetDepartmentStandard: exam.targetDepartmentStandard || '',
-      customStudents: exam.customStudents?.map(s => s._id) || [],
+      customStudents: exam.customStudents?.map(s => s._id || s) || [],
       accessTeachers: exam.invigilators?.map(t => t._id || t) || [],
       subjects: (exam.subjects || []).map(subjectConfig => ({
         ...subjectConfig,
@@ -1031,7 +801,6 @@ const ExamManagement = () => {
       useDivisions
     });
     setCustomAudienceRules([]);
-    setCustomStudentResults(exam.customStudents || []);
 
     // Load related data
     const examDepartmentId = exam.targetDepartment?._id || exam.department?._id;
@@ -1306,18 +1075,6 @@ const ExamManagement = () => {
     setSubDepartments([]);
     setBatches([]);
     setCustomAudienceRules([]);
-    setCustomRuleForm({
-      selectionType: 'department',
-      targetDepartment: '',
-      targetSubDepartments: [],
-      targetBatches: [],
-      targetStandards: [],
-      targetDepartmentStandard: ''
-    });
-    setCustomSubDepartments([]);
-    setCustomBatches([]);
-    setCustomStudentSearch('');
-    setCustomStudentResults([]);
     setStudentPreview(null);
   };
 
@@ -2172,257 +1929,18 @@ const ExamManagement = () => {
 
                   {examFormData.selectionType === 'custom' && (
                     <Col md={12}>
-                      <div className="custom-audience-builder">
-                        <div className="custom-audience-header">
-                          <div>
-                            <h6>{translateLabel("Custom Audience Builder")}</h6>
-                            <p>{translateLabel("Mix Veda, Shakha, Batch, Standard, and manually selected students in one exam.")}</p>
-                          </div>
-                          <Badge bg="primary">
-                            {customAudienceRules.length}{" " + translateLabel("rules +") + " "}{examFormData.customStudents.length}{" " + translateLabel("manual")}
-                          </Badge>
-                        </div>
-
-                        <Row className="g-3">
-                          <Col lg={7}>
-                            <div className="audience-builder-panel">
-                              <div className="audience-panel-title">{translateLabel("Add students by rule")}</div>
-                              <Row className="g-2">
-                                <Col md={6}>
-                                  <Form.Group>
-                                    <Form.Label>{translateLabel("Rule Type")}</Form.Label>
-                                    <Form.Select
-                                      name="selectionType"
-                                      value={customRuleForm.selectionType}
-                                      onChange={handleCustomRuleChange}
-                                    >
-                                      <option value="department">{translateLabel("Entire Veda")}</option>
-                                      <option value="departmentStandard">{translateLabel("Veda + Standard")}</option>
-                                      <option value="subDepartment">{translateLabel("Shakha(s)")}</option>
-                                      <option value="batch">{translateLabel("Batch(es)")}</option>
-                                      <option value="standard">{translateLabel("Standard(s)")}</option>
-                                    </Form.Select>
-                                  </Form.Group>
-                                </Col>
-
-                                {customRuleForm.selectionType !== 'standard' && (
-                                  <Col md={6}>
-                                    <Form.Group>
-                                      <Form.Label>{translateLabel("Veda")}</Form.Label>
-                                      <Form.Select
-                                        name="targetDepartment"
-                                        value={customRuleForm.targetDepartment}
-                                        onChange={handleCustomRuleChange}
-                                      >
-                                        <option value="">{translateLabel("Select Veda")}</option>
-                                        {departments.map(dept => (
-                                          <option key={dept._id} value={dept._id}>
-                                            {dept.name} ({dept.code})
-                                          </option>
-                                        ))}
-                                      </Form.Select>
-                                    </Form.Group>
-                                  </Col>
-                                )}
-
-                                {customRuleForm.selectionType === 'subDepartment' && (
-                                  <Col md={12}>
-                                    <div className="mini-option-block">
-                                      <Form.Label>{translateLabel("Shakha")}</Form.Label>
-                                      <OptionTileGrid
-                                        items={customSubDepartments}
-                                        selected={customRuleForm.targetSubDepartments}
-                                        onToggle={(value) => {
-                                          setCustomRuleForm(prev => ({
-                                            ...prev,
-                                            targetSubDepartments: prev.targetSubDepartments.includes(value)
-                                              ? prev.targetSubDepartments.filter(id => id !== value)
-                                              : [...prev.targetSubDepartments, value]
-                                          }));
-                                        }}
-                                        getLabel={(subDept) => subDept.name}
-                                        getMeta={(subDept) => subDept.code}
-                                        emptyText={customRuleForm.targetDepartment ? translateLabel("No Shakhas found.") : translateLabel("Select a Veda first.")}
-                                        disabled={!customRuleForm.targetDepartment}
-                                      />
-                                    </div>
-                                  </Col>
-                                )}
-
-                                {customRuleForm.selectionType === 'batch' && (
-                                  <Col md={12}>
-                                    <div className="mini-option-block">
-                                      <Form.Label>{translateLabel("Batch")}</Form.Label>
-                                      <OptionTileGrid
-                                        items={customBatches}
-                                        selected={customRuleForm.targetBatches}
-                                        onToggle={(value) => {
-                                          setCustomRuleForm(prev => ({
-                                            ...prev,
-                                            targetBatches: prev.targetBatches.includes(value)
-                                              ? prev.targetBatches.filter(id => id !== value)
-                                              : [...prev.targetBatches, value]
-                                          }));
-                                        }}
-                                        getLabel={(batch) => batch.name}
-                                        getMeta={(batch) => `${batch.code || 'Batch'} - ${batch.academicYear || 'Year not set'}`}
-                                        emptyText={customRuleForm.targetDepartment ? translateLabel("No batches found.") : translateLabel("Select a Veda first.")}
-                                        disabled={!customRuleForm.targetDepartment}
-                                      />
-                                    </div>
-                                  </Col>
-                                )}
-
-                                {customRuleForm.selectionType === 'departmentStandard' && (
-                                  <Col md={6}>
-                                    <Form.Group>
-                                      <Form.Label>{translateLabel("Standard")}</Form.Label>
-                                      <Form.Select
-                                        name="targetDepartmentStandard"
-                                        value={customRuleForm.targetDepartmentStandard}
-                                        onChange={handleCustomRuleChange}
-                                      >
-                                        <option value="">{translateLabel("Select Standard")}</option>
-                                        {STANDARD_OPTIONS.map(standard => (
-                                          <option key={standard} value={standard}>{standard}</option>
-                                        ))}
-                                      </Form.Select>
-                                    </Form.Group>
-                                  </Col>
-                                )}
-
-                                {customRuleForm.selectionType === 'standard' && (
-                                  <Col md={12}>
-                                    <div className="mini-option-block">
-                                      <Form.Label>{translateLabel("Standard")}</Form.Label>
-                                      <OptionTileGrid
-                                        items={STANDARD_OPTIONS.map(standard => ({ value: standard, name: standard }))}
-                                        selected={customRuleForm.targetStandards}
-                                        onToggle={(value) => {
-                                          setCustomRuleForm(prev => ({
-                                            ...prev,
-                                            targetStandards: prev.targetStandards.includes(value)
-                                              ? prev.targetStandards.filter(id => id !== value)
-                                              : [...prev.targetStandards, value]
-                                          }));
-                                        }}
-                                        getLabel={(standard) => standard.name}
-                                        columns="standard"
-                                      />
-                                    </div>
-                                  </Col>
-                                )}
-
-                                <Col md={12}>
-                                  <Button variant="outline-primary" onClick={handleAddCustomRule}>
-                                    {translateLabel("Add Rule")}
-                                  </Button>
-                                </Col>
-                              </Row>
-
-                              <div className="audience-rule-list">
-                                {customAudienceRules.length === 0 ? (
-                                  <p className="text-muted mb-0">{translateLabel("No rules added yet.")}</p>
-                                ) : (
-                                  customAudienceRules.map((rule, index) => (
-                                    <div key={`${rule.selectionType}-${index}`} className="audience-rule-chip">
-                                      <span>{getRuleLabel(rule)}</span>
-                                      <Button
-                                        variant="link"
-                                        size="sm"
-                                        onClick={() => {
-                                          setCustomAudienceRules(prev => prev.filter((_, ruleIndex) => ruleIndex !== index));
-                                          setStudentPreview(null);
-                                        }}
-                                      >
-                                        {translateLabel("Remove")}
-                                      </Button>
-                                    </div>
-                                  ))
-                                )}
-                              </div>
-                            </div>
-                          </Col>
-
-                          <Col lg={5}>
-                            <div className="audience-builder-panel">
-                              <div className="audience-panel-title">{translateLabel("Manual student add")}</div>
-                              <div className="student-search-row">
-                                <Form.Control
-                                  value={customStudentSearch}
-                                  onChange={(e) => setCustomStudentSearch(e.target.value)}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') {
-                                      e.preventDefault();
-                                      handleSearchCustomStudents();
-                                    }
-                                  }}
-                                  placeholder={translateLabel("Search name or admission no")}
-                                />
-                                <Button
-                                  variant="outline-secondary"
-                                  onClick={handleSearchCustomStudents}
-                                  disabled={customStudentSearchLoading}
-                                >
-                                  {customStudentSearchLoading ? '...' : translateLabel("Search")}
-                                </Button>
-                              </div>
-
-                              <div className="student-picker-results">
-                                {customStudentResults.length === 0 ? (
-                                  <p className="text-muted mb-0">{translateLabel("Search to add specific students.")}</p>
-                                ) : (
-                                  customStudentResults.map(student => {
-                                    const studentId = getStudentId(student);
-                                    const selected = examFormData.customStudents.includes(studentId);
-                                    return (
-                                      <div key={studentId} className="student-picker-row">
-                                        <div>
-                                          <strong>{getStudentName(student)}</strong>
-                                          <span>{getStudentMeta(student) || translateLabel("No academic details")}</span>
-                                        </div>
-                                        <Button
-                                          variant={selected ? 'success' : 'outline-primary'}
-                                          size="sm"
-                                          onClick={() => selected ? removeCustomStudent(studentId) : addCustomStudent(student)}
-                                        >
-                                          {selected ? translateLabel("Added") : translateLabel("Add")}
-                                        </Button>
-                                      </div>
-                                    );
-                                  })
-                                )}
-                              </div>
-                            </div>
-                          </Col>
-
-                          <Col md={12}>
-                            <div className="selected-students-panel">
-                              <div className="audience-panel-title">{translateLabel("Manually selected students")}</div>
-                              {selectedCustomStudents.length === 0 ? (
-                                <p className="text-muted mb-0">{translateLabel("No manual students selected.")}</p>
-                              ) : (
-                                <div className="selected-student-grid">
-                                  {selectedCustomStudents.map(student => {
-                                    const studentId = getStudentId(student);
-                                    return (
-                                      <div key={studentId} className="selected-student-chip">
-                                        <span>
-                                          <strong>{getStudentName(student)}</strong>
-                                          <small>{getStudentMeta(student)}</small>
-                                        </span>
-                                        <Button variant="link" size="sm" onClick={() => removeCustomStudent(studentId)}>
-                                          {translateLabel("Remove")}
-                                        </Button>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          </Col>
-                        </Row>
-                      </div>
+                      <CustomAudienceBuilder
+                        departments={departments}
+                        customAudienceRules={customAudienceRules}
+                        customStudents={examFormData.customStudents}
+                        knownStudents={editingExam?.customStudents}
+                        previewStudents={studentPreview?.students}
+                        onRulesChange={rules => { setCustomAudienceRules(rules); setStudentPreview(null); }}
+                        onStudentsChange={ids => {
+                          setExamFormData(prev => ({ ...prev, customStudents: ids }));
+                          setStudentPreview(null);
+                        }}
+                      />
                     </Col>
                   )}
 
