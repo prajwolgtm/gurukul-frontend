@@ -212,6 +212,7 @@ export default function Dashboard() {
   const route = path => items.find(item => item.to === path)?.to;
   const attendance = route('/attendance') || ([ROLES.TEACHER, ROLES.HOD, ROLES.COORDINATOR].includes(user?.role) && route('/classes'));
   const name = (user?.personalInfo?.fullName || user?.fullName || '').trim().split(/\s+/)[0];
+  const teacher = user?.role === ROLES.TEACHER;
   const stats = dashboard?.statistics || {};
   const rate = stats.attendance?.rate;
   const shortcuts = items.filter(({ to }) => !['/', '/academic-year-settings', '/password-reset'].includes(to));
@@ -252,8 +253,8 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
-      {user?.role === ROLES.TEACHER && <MyStudents userId={user.id || user._id} />}
-      {[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER].includes(user?.role) &&
+      {teacher && <MyStudents userId={user.id || user._id} />}
+      {[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER, ROLES.TEACHER].includes(user?.role) &&
         <TodayAttendance canOpenProfiles={user.role !== ROLES.CARETAKER} />}
       {error ? (
         <div className="overview-box overview-error" role="alert">
@@ -267,16 +268,16 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          <section className="overview-stats" aria-label={t('School statistics')}>
-            <Stat icon={GraduationCap} label={t('Active students')} tone="green" href={route('/students')} value={format(stats.students?.active)}/>
-            <Stat icon={Contact} label={t('Teachers')} tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail={t('Active teaching staff')}/>
-            <Stat icon={LibraryBig} label={t('Active classes')} tone="gold" href={route('/classes')} value={format(stats.classes?.active)} detail={t('{count} classes in total', { count: format(stats.classes?.total) })}/>
-            <Stat icon={CalendarCheck} label={t('Attendance')} tone="purple" href={route('/reports')} value={stats.attendance?.totalSessions && Number.isFinite(rate) ? rate + '%' : '—'} detail={t('{count} class sessions', { count: format(stats.attendance?.totalSessions) })}/>
+          <section className="overview-stats" aria-label={t(teacher ? 'Assigned student statistics' : 'School statistics')}>
+            <Stat icon={GraduationCap} label={t(teacher ? 'Assigned students' : 'Active students')} tone="green" href={route('/students')} value={format(teacher ? stats.students?.total : stats.students?.active)}/>
+            {!teacher && <Stat icon={Contact} label={t('Teachers')} tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail={t('Active teaching staff')}/>}
+            <Stat icon={LibraryBig} label={t('Active classes')} tone="gold" href={teacher ? undefined : route('/classes')} value={format(stats.classes?.active)} detail={t('{count} classes in total', { count: format(stats.classes?.total) })}/>
+            <Stat icon={CalendarCheck} label={t('Attendance')} tone="purple" href={teacher ? undefined : route('/reports')} value={stats.attendance?.totalSessions && Number.isFinite(rate) ? rate + '%' : '—'} detail={t('{count} class sessions', { count: format(stats.attendance?.totalSessions) })}/>
           </section>
           <div className="overview-grid">
             <Departments departments={stats.students?.byDepartment} href={route('/departments')}/>
             <Requests requests={stats.requests} href={route('/requests')} year={academicYear}/>
-            <Activity activity={dashboard?.recentActivity} exams={stats.exams} route={route}/>
+            <Activity activity={dashboard?.recentActivity} exams={stats.exams} route={teacher ? () => undefined : route}/>
           </div>
         </>
       )}

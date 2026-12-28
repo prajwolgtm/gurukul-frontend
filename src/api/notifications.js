@@ -6,7 +6,7 @@ export const supportsWebPush = () => (
   window.isSecureContext && 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator
 );
 
-export const canUseNotifications = role => ['Admin', 'Principal', 'Coordinator', 'Parent', 'Office Staff'].includes(role);
+export const canUseNotifications = role => ['Admin', 'Principal', 'Coordinator', 'Parent', 'Office Staff', 'Teacher'].includes(role);
 export const getNotifications = async (open, signal) =>
   (await api.get('/notifications', { params: { open: open || undefined }, signal })).data;
 export const readNotification = async data => api.patch('/notifications/read', data);

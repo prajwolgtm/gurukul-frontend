@@ -116,12 +116,13 @@ test('the teacher dashboard shows the signed-in teacher’s roster', async () =>
   useAuth.mockReturnValue({ user: { id: 'teacher-1', fullName: 'Sample Teacher', role: ROLES.TEACHER } });
   api.get.mockImplementation(async path => {
     const year = '2026-2027';
+    if (path === '/attendance/today-status') return { data: { data: { date: '2026-12-27', lists: { leave: [], sick: [], absent: [] } } } };
     if (path === '/teachers/my-students') return { data: { students: [
       { _id: 'sample-student', fullName: 'Assigned Sample Student', admissionNo: '1/2026' }
     ] } };
     if (path === '/academic-year/current') return { data: { success: true, data: { academicYear: year } } };
     if (path === '/academic-year/list') return { data: { success: true, data: [{ value: year, isCurrent: true }] } };
-    return { data: { success: true, data: { statistics: {} } } };
+    return { data: { success: true, data: { statistics: { students: { total: 1, active: 1 } } } } };
   });
   try {
     render(<MemoryRouter><Dashboard /></MemoryRouter>);
@@ -129,6 +130,10 @@ test('the teacher dashboard shows the signed-in teacher’s roster', async () =>
     const student = await within(panel).findByRole('link', { name: 'Assigned Sample Student' });
     expect(student).toHaveAttribute('href', '/students/sample-student/profile');
     expect(within(panel).getAllByRole('row')).toHaveLength(2);
+    const statistics = within(await screen.findByRole('region', { name: 'Assigned student statistics' }));
+    expect(statistics.getByText('Assigned students')).toBeVisible();
+    expect(statistics.getByText('1')).toBeVisible();
+    expect(statistics.queryByText('Teachers')).not.toBeInTheDocument();
   } finally {
     useAuth.mockReturnValue({ user: { fullName: 'Test Admin', role: ROLES.ADMIN } });
   }

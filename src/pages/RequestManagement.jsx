@@ -292,19 +292,23 @@ const RequestManagement = () => {
   const requestActions = request => {
     const { qrPass: pass, status } = request;
     const pending = status === 'pending';
-    const approved = status === 'approved';
+    const completed = pass?.gateStatus === 'completed' || (isVisit ? pass?.exitTime && (!pass.childOutTime || pass.childReturnTime) : pass?.childReturnTime);
+    const approved = status === 'approved' && !completed;
     const needsExit = !isVisit || request.wantsShortOuting;
     const review = canReviewRequests && pending;
-    const reschedule = canReschedule && (approved || pending);
-    const approveExit = canApproveChildExit && approved && needsExit && pass?.entryTime && !pass?.childExitApprovedAt;
+    const reschedule = canReschedule && (approved || pending) && !pass?.entryTime;
+    const approveExit = canApproveChildExit && approved && needsExit && pass?.entryTime && !pass?.childExitApprovedAt && !pass?.exitTime;
     let qr;
     let title;
     const blockedReturn = canAuthorizeReturn && approved && !isVisit && pass?.blockedReturnAt && !pass.childReturnTime;
-    if (!blockedReturn && canCreateForParent && approved && pass && !pass.childReturnTime) {
-      if (needsExit && pass.childOutTime) {
+    if (!blockedReturn && canCreateForParent && approved && pass) {
+      if (needsExit && pass.childOutTime && !pass.childReturnTime) {
         qr = pass.childReturnPass;
         title = isVisit ? 'Student Return QR' : 'Child Return QR';
-      } else if (needsExit && pass.childExitApprovedAt) {
+      } else if (isVisit && pass.entryTime && (!request.wantsShortOuting || pass.childReturnTime)) {
+        qr = pass;
+        title = 'Visit QR';
+      } else if (needsExit && pass.childExitApprovedAt && !pass.childExitPass?.usedAt) {
         qr = pass.childExitPass;
         title = isVisit ? 'Student Exit QR' : 'Child Exit QR';
       } else if (!pass.entryTime) {
@@ -393,6 +397,7 @@ const RequestManagement = () => {
               <option value="pending">{translateLabel("Pending")}</option>
               <option value="approved">{translateLabel("Approved")}</option>
               <option value="rejected">{translateLabel("Rejected")}</option>
+              <option value="completed">{translateLabel("Completed")}</option>
               <option value="cancelled">{translateLabel("Cancelled")}</option>
             </Form.Select>
             <label><span className="visually-hidden">{translateLabel("Academic year")}</span>

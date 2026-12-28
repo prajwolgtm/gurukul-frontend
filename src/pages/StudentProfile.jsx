@@ -19,6 +19,7 @@ import {
 } from 'react-bootstrap';
 import studentProfileAPI, { downloadProfilePdf } from '../api/studentProfile';
 import GateHistory from '../components/GateHistory';
+import { examMarksAPI } from '../api/exams';
 import studentsAPI from '../api/students';
 import { useAuth } from '../store/auth';
 import { getLeaveRequests, getVisitRequests } from '../api/requests';
@@ -163,8 +164,8 @@ const StudentProfile = () => {
   };
 
   useEffect(() => {
-    if (profile && !loading && hash === '#student-notes') {
-      document.getElementById('student-notes')?.scrollIntoView({ block: 'start' });
+    if (profile && !loading && ['#student-notes', '#student-requests'].includes(hash)) {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
     }
   }, [hash, profile, loading]);
 
@@ -173,34 +174,23 @@ const StudentProfile = () => {
     
     setRequestsLoading(true);
     try {
-      const studentAdmissionNo = profile.student.admissionNo;
-      const studentId = profile.student.id || profile.student._id;
-
-      // Fetch all leave requests and filter by student
-      const leaveRes = await getLeaveRequests();
-      if (leaveRes.success) {
-        const allLeaveRequests = leaveRes.data || leaveRes.leaveRequests || [];
-        // Filter requests for this student
-        const studentLeaveRequests = allLeaveRequests.filter(req => {
-          const reqStudentId = req.student?.studentId || req.student?.admissionNo;
-          const reqStudentObjId = req.student?.id || req.student?._id;
-          return reqStudentId === studentAdmissionNo || reqStudentObjId === studentId;
-        });
-        setLeaveRequests(studentLeaveRequests);
-      }
-
-      // Fetch all visit requests and filter by student
-      const visitRes = await getVisitRequests();
-      if (visitRes.success) {
-        const allVisitRequests = visitRes.data || visitRes.visitRequests || [];
-        // Filter requests for this student
-        const studentVisitRequests = allVisitRequests.filter(req => {
-          const reqStudentId = req.student?.studentId || req.student?.admissionNo;
-          const reqStudentObjId = req.student?.id || req.student?._id;
-          return reqStudentId === studentAdmissionNo || reqStudentObjId === studentId;
-        });
-        setVisitRequests(studentVisitRequests);
-      }
+      const id = profile.student.id || profile.student._id;
+      const loadAll = async getRequests => {
+        const rows = [];
+        let page = 1;
+        let hasMore;
+        do {
+          const result = await getRequests({ studentId: id, limit: 100, page });
+          if (!result.success) throw new Error('Unable to load student requests');
+          rows.push(...(result.data || []));
+          hasMore = result.pagination?.hasMore;
+          page += 1;
+        } while (hasMore);
+        return rows;
+      };
+      const [leaves, visits] = await Promise.all([loadAll(getLeaveRequests), loadAll(getVisitRequests)]);
+      setLeaveRequests(leaves);
+      setVisitRequests(visits);
     } catch (err) {
       console.error('Error loading requests:', err);
     } finally {
@@ -298,6 +288,20 @@ const StudentProfile = () => {
     () => profile?.attendance?.recent?.slice(0, 7) || [],
     [profile]
   );
+
+  const [examPdfError, setExamPdfError] = useState('');
+  const [examPdfLoading, setExamPdfLoading] = useState(false);
+  async function downloadExamReports() {
+    setExamPdfError('');
+    setExamPdfLoading(true);
+    try {
+      await examMarksAPI.downloadStudentMarksheet(studentId);
+    } catch {
+      setExamPdfError('No published report cards are available to download.');
+    } finally {
+      setExamPdfLoading(false);
+    }
+  }
 
   const examsRecent = useMemo(
     () => profile?.exams?.recent?.slice(0, 8) || [],
@@ -949,6 +953,14 @@ const StudentProfile = () => {
               <strong>{translateLabel("Exam Performance")}</strong>
               <span>{examsRecent.length}{" " + translateLabel("recent records")}</span>
             </Card.Header>
+            {user?.role === 'Teacher' && (
+              <div className="px-3 pt-3">
+                <Button size="sm" variant="outline-primary" onClick={downloadExamReports} disabled={examPdfLoading}>
+                  <Download size={16} />{' ' + translateLabel(examPdfLoading ? 'Loading…' : 'Download published report cards')}
+                </Button>
+                {examPdfError && <p className="text-danger mt-2 mb-0" role="alert">{translateLabel(examPdfError)}</p>}
+              </div>
+            )}
             <Card.Body className="p-0">
               {examsRecent.length === 0 ? (
                 <div className="p-3 text-muted small">{translateLabel("No exam records yet.")}</div>

@@ -90,7 +90,7 @@ const ParentDashboard = () => {
 
   const getLeaveQRStage = (req) => {
     const pass = req.qrPass || {};
-    if (pass.childReturnTime) {
+    if (req.status === 'completed' || pass.gateStatus === 'completed' || pass.childReturnTime) {
       return { label: 'Leave Completed', qrData: null, validUntil: pass.childReturnPass?.validUntil || pass.validUntil, isComplete: true };
     }
     if (pass.blockedReturnAt && (!pass.returnOverrideAt || new Date(pass.childReturnPass?.validUntil) <= new Date())) {
@@ -105,7 +105,7 @@ const ParentDashboard = () => {
         gateStatus: pass.gateStatus
       };
     }
-    if (pass.childExitApprovedAt && pass.childExitPass?.qrData) {
+    if (!pass.childOutTime && pass.childExitApprovedAt && !pass.childExitPass?.usedAt && pass.childExitPass?.qrData) {
       return {
         label: 'Show Child Exit QR',
         qrLabel: 'Child Exit Pass',
@@ -114,6 +114,7 @@ const ParentDashboard = () => {
         gateStatus: pass.gateStatus
       };
     }
+    if (pass.childOutTime) return { waiting: true, label: 'Waiting for student return QR' };
     if (pass.entryTime) {
       return {
         label: 'Waiting for Child Exit Approval',
@@ -135,20 +136,28 @@ const ParentDashboard = () => {
 
   const getVisitQRStage = (req) => {
     const pass = req.qrPass || {};
-    if (!req.wantsShortOuting) {
+    if (req.status === 'completed' || pass.gateStatus === 'completed' || (pass.exitTime && (!pass.childOutTime || pass.childReturnTime))) return { isComplete: true };
+    if (!req.wantsShortOuting || pass.childReturnTime) {
       return { label: 'Show QR Pass', title: 'Visit Pass', qrData: pass.qrData, validUntil: pass.validUntil };
     }
     if (pass.childOutTime && !pass.childReturnTime && pass.childReturnPass?.qrData) {
       return { label: 'Show Student Return QR', title: 'Student Return Pass', qrData: pass.childReturnPass.qrData, validUntil: pass.childReturnPass.validUntil };
     }
-    if (pass.childExitApprovedAt && !pass.childOutTime && pass.childExitPass?.qrData) {
+    if (pass.childExitApprovedAt && !pass.childOutTime && !pass.childExitPass?.usedAt && pass.childExitPass?.qrData) {
       return { label: 'Show Student Exit QR', title: 'Student Exit Pass', qrData: pass.childExitPass.qrData, validUntil: pass.childExitPass.validUntil };
     }
+    if (pass.childOutTime) return { waiting: true, label: 'Waiting for student return QR' };
     if (pass.entryTime && !pass.childExitApprovedAt) {
       return { waiting: true, label: 'Waiting for student outing approval' };
     }
     return { label: 'Show Visit QR Pass', title: 'Visit Pass', qrData: pass.qrData, validUntil: pass.validUntil };
   };
+
+  const selectedQRRequest = selectedQR && (selectedQR.type === 'leave' ? leaveRequests : visitRequests)
+    .find(request => request.requestId === selectedQR.requestId);
+  const selectedQRStage = selectedQRRequest?.status === 'approved'
+    ? (selectedQR.type === 'leave' ? getLeaveQRStage(selectedQRRequest) : getVisitQRStage(selectedQRRequest))
+    : null;
 
   const loadData = useCallback(async (background = false) => {
     if (!background) {
@@ -592,10 +601,11 @@ const ParentDashboard = () => {
                                 if (stage.waiting) {
                                   return (
                                     <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-700">
-                                      {translateLabel("Parent entry recorded. Please wait for staff to approve child exit.")}
+                                      {translateLabel(stage.label === "Waiting for student return QR" ? stage.label : "Parent entry recorded. Please wait for staff to approve child exit.")}
                                     </div>
                                   );
                                 }
+                                if (!stage.qrData) return null;
                                 return (
                                   <button
                                     onClick={() => {
@@ -844,7 +854,7 @@ const ParentDashboard = () => {
       </Modal>
 
       {/* QR Code Modal */}
-      {showQRModal && selectedQR && (
+      {showQRModal && selectedQR && selectedQRStage?.qrData === selectedQR.qrData && (
         <Modal show onHide={() => setShowQRModal(false)} centered scrollable className="family-modal">
           <Modal.Header closeLabel={translateLabel("Close")} closeButton>
             <Modal.Title>{selectedQR.title || (selectedQR.type === 'leave' ? translateLabel("Leave Pass") : translateLabel("Visit Pass"))}</Modal.Title>
