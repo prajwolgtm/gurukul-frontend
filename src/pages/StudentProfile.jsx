@@ -465,6 +465,9 @@ const StudentProfile = () => {
             <span>{profile.student.academic?.currentStandard || profile.student.academic?.admittedToStandard || translateLabel("No standard")}</span>
             <span>{translateLabel("Joined") + " "}{formatDate(profile.student.academic?.dateOfAdmission)}</span>
             <span>{translateLabel("DOB") + " "}{profile.student.dateOfBirth ? new Date(profile.student.dateOfBirth).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : translateLabel("Not recorded")}</span>
+            <span>{profile.assignedTeachers?.length
+              ? translateLabel(profile.assignedTeachers.length === 1 ? "Assigned teacher · {names}" : "Assigned teachers · {names}", { names: profile.assignedTeachers.join(', ') })
+              : translateLabel("No teacher assigned")}</span>
           </div>
           {canManageProfile && <div className="d-flex flex-wrap gap-2 mt-3">
             <Button as="label" variant="outline-secondary" className="profile-upload" disabled={photoSaving}>
