@@ -54,6 +54,7 @@ export default function CustomAudienceBuilder({
   customStudents,
   knownStudents = [],
   previewStudents = [],
+  searchStudents,
   onRulesChange,
   onStudentsChange
 }) {
@@ -126,7 +127,9 @@ export default function CustomAudienceBuilder({
     setNotice('');
     setCustomStudentSearchLoading(true);
     try {
-      const response = await studentsAPI.getStudents({ search, status: 'active', page: 1, limit: 20 });
+      const response = searchStudents
+        ? await searchStudents(search)
+        : await studentsAPI.getStudents({ search, status: 'active', page: 1, limit: 20 });
       const students = response.students || response.data?.students || [];
       setCustomStudentResults(students);
       setStudentCache(prev => ({ ...prev, ...Object.fromEntries(students.map(student => [getStudentId(student), student])) }));
@@ -376,9 +379,10 @@ export default function CustomAudienceBuilder({
                       <Button type="button"
                         variant={selected ? 'success' : 'outline-primary'}
                         size="sm"
+                        disabled={student.alreadyAssigned}
                         onClick={() => selected ? removeCustomStudent(studentId) : addCustomStudent(student)}
                       >
-                        {selected ? translateLabel("Added") : translateLabel("Add")}
+                        {translateLabel(student.alreadyAssigned ? "Already assigned" : selected ? "Added" : "Add")}
                       </Button>
                     </div>
                   );

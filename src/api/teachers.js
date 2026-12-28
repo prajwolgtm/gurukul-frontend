@@ -54,6 +54,21 @@ export const teachersAPI = {
     return response.data;
   },
 
+  getMyStudents: async (signal) => {
+    const response = await api.get('/teachers/my-students', { signal });
+    return response.data;
+  },
+
+  searchAudienceStudents: async (id, search) => {
+    const response = await api.get(`/teachers/${id}/student-audience/search`, { params: { search } });
+    return response.data;
+  },
+
+  previewStudentAudience: async (id, audience) => {
+    const response = await api.post(`/teachers/${id}/student-audience/preview`, audience);
+    return response.data;
+  },
+
   updateStudentAudience: async (id, audience) => {
     const response = await api.put(`/teachers/${id}/student-audience`, audience);
     return response.data;

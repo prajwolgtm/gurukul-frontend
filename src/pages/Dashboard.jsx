@@ -10,6 +10,7 @@ import { getNavigation } from '../components/RoleBasedNav';
 import TodayAttendance from '../components/TodayAttendance';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import api from '../api/client';
+import teachersAPI from '../api/teachers';
 import { useLanguage } from '../i18n/language';
 import './dashboard.css';
 
@@ -45,6 +46,59 @@ function Panel({ title, href, link = 'View all', children }) {
 
 function Empty({ icon: Icon, children }) {
   return <div className="overview-empty"><Icon size={24}/>{children}</div>;
+}
+
+function MyStudents({ userId }) {
+  const { t } = useLanguage();
+  const [students, setStudents] = useState(null);
+  const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStudents(null);
+    setError(false);
+    teachersAPI.getMyStudents(controller.signal).then(data => {
+      if (!controller.signal.aborted) setStudents(data.students);
+    }).catch(() => {
+      if (!controller.signal.aborted) setError(true);
+    });
+    return () => controller.abort();
+  }, [userId, retry]);
+
+  return (
+    <Panel title="My Students">
+      {error ? (
+        <div className="overview-error" role="alert">
+          {t('Unable to load assigned students.')}
+          <button type="button" onClick={() => setRetry(value => value + 1)}>{t('Try again')}</button>
+        </div>
+      ) : !students ? (
+        <div role="status">{t('Loading…')}</div>
+      ) : students.length === 0 ? (
+        <Empty icon={GraduationCap}>{t('No students assigned yet')}</Empty>
+      ) : (
+        <div className="table-responsive">
+          <table className="table align-middle mb-0">
+            <thead><tr>
+              <th scope="col">{t('Student')}</th>
+              <th scope="col">{t('Admission')}</th>
+              <th scope="col">{t('Veda')}</th>
+              <th scope="col">{t('Standard')}</th>
+            </tr></thead>
+            <tbody>{students.map(student => (
+              <tr key={student._id}>
+                <td><Link to={`/students/${student._id}/profile`}>{student.fullName}</Link></td>
+                <td>{student.admissionNo || '—'}</td>
+                <td>{student.department?.name || '—'}</td>
+                <td>{student.currentStandard || '—'}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
 }
 
 function Departments({ departments = [], href }) {
@@ -198,6 +252,7 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      {user?.role === ROLES.TEACHER && <MyStudents userId={user.id || user._id} />}
       {[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER].includes(user?.role) &&
         <TodayAttendance canOpenProfiles={user.role !== ROLES.CARETAKER} />}
       {error ? (

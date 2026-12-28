@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Spinner } from 'react-bootstrap';
 import CustomAudienceBuilder from '../components/CustomAudienceBuilder';
-import examsAPI from '../api/exams';
 import teachersAPI from '../api/teachers';
 import { useLanguage } from '../i18n/language';
 
@@ -9,6 +8,7 @@ export default function TeacherStudentAudience({ teacherId, departments }) {
   const { t } = useLanguage();
   const [audience, setAudience] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [blocked, setBlocked] = useState([]);
   const [assigned, setAssigned] = useState([]);
   const [busy, setBusy] = useState('load');
   const [notice, setNotice] = useState(null);
@@ -31,6 +31,7 @@ export default function TeacherStudentAudience({ teacherId, departments }) {
   function updateAudience(update) {
     setAudience(prev => ({ ...prev, ...update }));
     setPreview(null);
+    setBlocked([]);
     setDirty(true);
     setNotice(null);
   }
@@ -39,7 +40,9 @@ export default function TeacherStudentAudience({ teacherId, departments }) {
     setBusy('preview');
     setNotice(null);
     try {
-      setPreview(await examsAPI.previewStudents({ selectionType: 'custom', ...audience }));
+      const data = await teachersAPI.previewStudentAudience(teacherId, audience);
+      setPreview(data);
+      setBlocked(data.blockedStudents || []);
     } catch {
       setNotice({ variant: 'danger', label: 'Unable to preview assigned students.' });
     } finally {
@@ -56,6 +59,7 @@ export default function TeacherStudentAudience({ teacherId, departments }) {
       setNotice({ variant: 'success', label: 'Student assignments saved.' });
       setAudience({ audienceCriteria: data.audienceCriteria, customStudents: data.customStudents });
       setAssigned(data.students);
+      setBlocked(data.blockedStudents || []);
       setPreview(null);
     } catch {
       setNotice({ variant: 'danger', label: 'Unable to save student assignments.' });
@@ -76,6 +80,7 @@ export default function TeacherStudentAudience({ teacherId, departments }) {
         customAudienceRules={audience.audienceCriteria}
         customStudents={audience.customStudents}
         knownStudents={assigned}
+        searchStudents={search => teachersAPI.searchAudienceStudents(teacherId, search)}
         onRulesChange={audienceCriteria => updateAudience({ audienceCriteria })}
         onStudentsChange={customStudents => updateAudience({ customStudents })}
       />
@@ -93,6 +98,16 @@ export default function TeacherStudentAudience({ teacherId, departments }) {
           <strong>{t('Matching students')} ({preview.totalStudents})</strong>
           {!!preview.students?.length && <p className="mb-0">{preview.students.map(student => student.fullName).join(' · ')}</p>}
         </div>
+      )}
+      {blocked.length > 0 && (
+        <details open className="selected-students-panel">
+          <summary>{t('Already assigned')} ({blocked.length})</summary>
+          <ul className="mt-2 mb-0">
+            {blocked.map(student => (
+              <li key={student._id}>{[student.fullName, student.admissionNo].filter(Boolean).join(' · ')}</li>
+            ))}
+          </ul>
+        </details>
       )}
       <details className="selected-students-panel">
         <summary>{t('Assigned students')} ({assigned.length})</summary>

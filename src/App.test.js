@@ -5,14 +5,19 @@ import UserAccounts from './pages/UserAccounts';
 import Dashboard from './pages/Dashboard';
 import { currentItem, getNavigation } from './components/RoleBasedNav';
 import { ROLES } from './utils/roles';
+import { useAuth } from './store/auth';
 import api from './api/client';
 import { LanguageProvider, LanguageSelect } from './i18n/language';
 
 jest.mock('./api/client', () => ({ get: jest.fn(), patch: jest.fn() }));
 jest.mock('./store/auth', () => ({
   ...jest.requireActual('./store/auth'),
-  useAuth: () => ({ user: { fullName: 'Test Admin', role: 'Admin' } })
+  useAuth: jest.fn(() => ({ user: { fullName: 'Test Admin', role: 'Admin' } }))
 }));
+
+beforeEach(() => {
+  useAuth.mockReturnValue({ user: { fullName: 'Test Admin', role: ROLES.ADMIN } });
+});
 
 test('staff and parent sign-in show the correct credentials', async () => {
   window.history.pushState({}, '', '/login');
@@ -105,4 +110,26 @@ test('the directory confirms role changes and sends the account’s current role
   expect(api.patch).toHaveBeenCalledWith('/account-management/directory/example-account/role', {
     currentRole: 'Security', role: 'Teacher'
   });
+});
+
+test('the teacher dashboard shows the signed-in teacher’s roster', async () => {
+  useAuth.mockReturnValue({ user: { id: 'teacher-1', fullName: 'Sample Teacher', role: ROLES.TEACHER } });
+  api.get.mockImplementation(async path => {
+    const year = '2026-2027';
+    if (path === '/teachers/my-students') return { data: { students: [
+      { _id: 'sample-student', fullName: 'Assigned Sample Student', admissionNo: '1/2026' }
+    ] } };
+    if (path === '/academic-year/current') return { data: { success: true, data: { academicYear: year } } };
+    if (path === '/academic-year/list') return { data: { success: true, data: [{ value: year, isCurrent: true }] } };
+    return { data: { success: true, data: { statistics: {} } } };
+  });
+  try {
+    render(<MemoryRouter><Dashboard /></MemoryRouter>);
+    const panel = screen.getByRole('heading', { name: 'My Students' }).parentElement.parentElement;
+    const student = await within(panel).findByRole('link', { name: 'Assigned Sample Student' });
+    expect(student).toHaveAttribute('href', '/students/sample-student/profile');
+    expect(within(panel).getAllByRole('row')).toHaveLength(2);
+  } finally {
+    useAuth.mockReturnValue({ user: { fullName: 'Test Admin', role: ROLES.ADMIN } });
+  }
 });
