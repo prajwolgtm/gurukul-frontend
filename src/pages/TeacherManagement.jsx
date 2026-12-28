@@ -3,7 +3,7 @@ import { Archive, ListChecks, Pencil, Plus, RefreshCw, Search, SlidersHorizontal
 import './people.css';
 import TouchMultiSelect from '../components/TouchMultiSelect';
 import TeacherStudentAudience from './TeacherStudentAudience';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
   Badge, Alert, Spinner, Tabs, Tab, Pagination
@@ -27,6 +27,8 @@ const TeacherManagement = () => {
   // Form states
   const [showModal, setShowModal] = useState(false);
   const [showAssignmentModal, setShowAssignmentModal] = useState(false);
+  const originalTeacherDetails = useRef(null);
+  const [formError, setFormError] = useState(null);
   const [profileTab, setProfileTab] = useState('basic');
   const [editingTeacher, setEditingTeacher] = useState(null);
   const [assigningTeacher, setAssigningTeacher] = useState(null);
@@ -180,6 +182,7 @@ const TeacherManagement = () => {
 
   const handleFormChange = (e) => {
     const { name, value } = e.target;
+    if (formError) setFormError(null);
     
     if (name.startsWith('emergencyContact.')) {
       const field = name.split('.')[1];
@@ -246,13 +249,15 @@ const TeacherManagement = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError(null);
     
     try {
       setLoading(true);
       
       if (editingTeacher) {
-        const details = { ...formData };
-        delete details.role;
+        const details = Object.fromEntries(Object.entries(formData).filter(([field, value]) =>
+          field !== 'role' && field !== 'password' && JSON.stringify(value) !== JSON.stringify(originalTeacherDetails.current?.[field])
+        ));
         await teachersAPI.updateTeacher(editingTeacher._id, details);
         setMessage({ type: 'success', text: 'Teacher updated successfully!' });
       } else {
@@ -264,11 +269,9 @@ const TeacherManagement = () => {
       resetForm();
       loadTeachers();
     } catch (error) {
-      console.error('❌ Error saving teacher:', error);
-      setMessage({
-        type: 'danger',
-        text: error.response?.data?.message || 'Error saving teacher'
-      });
+      const { field, message } = error.response?.data || {};
+      setFormError({ field, message: message || 'Error saving teacher' });
+      if (field === 'email') setProfileTab('basic');
     } finally {
       setLoading(false);
     }
@@ -296,9 +299,10 @@ const TeacherManagement = () => {
   };
 
   const handleEdit = (teacher) => {
+    setFormError(null);
     setProfileTab('basic');
     setEditingTeacher(teacher);
-    setFormData({
+    const details = {
       fullName: teacher.user?.fullName || '',
       email: teacher.user?.email || '',
       phone: teacher.user?.phone || '',
@@ -336,7 +340,9 @@ const TeacherManagement = () => {
         ifscCode: teacher.bankDetails?.ifscCode || ''
       },
       remarks: teacher.remarks || ''
-    });
+    };
+    originalTeacherDetails.current = details;
+    setFormData(details);
     setShowModal(true);
   };
 
@@ -440,6 +446,8 @@ const TeacherManagement = () => {
   };
 
   const resetForm = () => {
+    setFormError(null);
+    originalTeacherDetails.current = null;
     setFormData({
       fullName: '',
       email: '',
@@ -780,6 +788,7 @@ const TeacherManagement = () => {
           else handleSubmit(event);
         }}>
           <Modal.Body>
+            {formError && formError.field !== 'email' && <Alert variant="danger">{translateLabel(formError.message)}</Alert>}
             <Tabs activeKey={profileTab} onSelect={setProfileTab} className="mb-3">
               {/* Basic Information Tab */}
               <Tab eventKey="basic" title={translateLabel("Basic Info")}>
@@ -837,7 +846,12 @@ const TeacherManagement = () => {
                         value={formData.email}
                         onChange={handleFormChange}
                         required
+                        isInvalid={formError?.field === 'email'}
                       />
+                      {formError?.field === 'email' && <Form.Control.Feedback type="invalid" role="alert">
+                        {translateLabel(formError.message)}
+                      </Form.Control.Feedback>}
+                      {editingTeacher && <Form.Text>{translateLabel("This is the teacher’s sign-in email.")}</Form.Text>}
                     </Form.Group>
                   </Col>
                   <Col md={6}>
