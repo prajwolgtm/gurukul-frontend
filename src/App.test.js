@@ -57,13 +57,18 @@ test('the dashboard reports actual department totals and switches request summar
     if (path === '/academic-year/current') return { data: { success: true, data: { academicYear: year } } };
     if (path === '/academic-year/list') return { data: { success: true, data: [{ value: year, isCurrent: true }] } };
     return { data: { success: true, data: { statistics: {
-      students: { byDepartment: [{ department: 'Rigveda', count: 52 }, { department: 'Samaveda', count: 31 }] },
+      students: { byDepartment: [{ department: 'Rigveda', count: 52, shakhas: [{ id: 'shakala', name: 'Shakala', count: 40 }] }, { department: 'Samaveda', count: 31 }] },
       requests: { leave: { total: 16, pending: 13, approved: 3 }, visit: { total: 14, pending: 11, rejected: 3 } }
     } } } };
   });
   localStorage.removeItem('gurukul-language');
   const { unmount } = render(<LanguageProvider><LanguageSelect /><MemoryRouter><Dashboard /></MemoryRouter></LanguageProvider>);
   expect(await screen.findByText('83')).toBeVisible();
+  const rigvedaSummary = screen.getByText('Rigveda').closest('summary');
+  fireEvent.click(rigvedaSummary);
+  const rigveda = within(rigvedaSummary.closest('details'));
+  expect(rigveda.getByText('Shakala')).toBeVisible();
+  expect(rigveda.getByRole('list', { name: 'Shakhas' })).toHaveTextContent('40');
   expect(screen.getByText('No results published yet')).toBeVisible();
   const attendance = within(screen.getByRole('group', { name: 'Choose attendance list' }));
   fireEvent.click(attendance.getByRole('button', { name: /Sick/ }));
@@ -122,7 +127,11 @@ test('the teacher dashboard shows the signed-in teacher’s roster', async () =>
     ] } };
     if (path === '/academic-year/current') return { data: { success: true, data: { academicYear: year } } };
     if (path === '/academic-year/list') return { data: { success: true, data: [{ value: year, isCurrent: true }] } };
-    return { data: { success: true, data: { statistics: { students: { total: 1, active: 1 } } } } };
+    return { data: { success: true, data: {
+      statistics: { students: { total: 1, active: 1 } },
+      pendingMarks: [{ examId: 'exam-1', examName: 'Term Exam', subjectId: 'subject-1', subjectName: 'Sanskrit',
+        students: [{ _id: 'sample-student', fullName: 'Assigned Sample Student', admissionNo: '1/2026' }] }]
+    } } };
   });
   try {
     render(<MemoryRouter><Dashboard /></MemoryRouter>);
@@ -134,6 +143,11 @@ test('the teacher dashboard shows the signed-in teacher’s roster', async () =>
     expect(statistics.getByText('Assigned students')).toBeVisible();
     expect(statistics.getByText('1')).toBeVisible();
     expect(statistics.queryByText('Teachers')).not.toBeInTheDocument();
+    const pending = within(screen.getByRole('heading', { name: 'Pending marks entry' }).closest('section'));
+    fireEvent.click(pending.getByText('Term Exam').closest('summary'));
+    expect(pending.getByText('1 pending')).toBeVisible();
+    expect(pending.getByText('Assigned Sample Student')).toBeVisible();
+    expect(pending.getByRole('link', { name: 'Enter marks' })).toHaveAttribute('href', '/exams?exam=exam-1&subject=subject-1');
   } finally {
     useAuth.mockReturnValue({ user: { fullName: 'Test Admin', role: ROLES.ADMIN } });
   }

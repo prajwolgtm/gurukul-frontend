@@ -24,7 +24,7 @@ jest.mock('../api/academicYear', () => ({
 }));
 jest.mock('../api/exams', () => ({
   __esModule: true,
-  default: { getSubjects: jest.fn(), getExams: jest.fn(), getExam: jest.fn() },
+  default: { getSubjects: jest.fn(), getExams: jest.fn(), getExam: jest.fn(), deleteExam: jest.fn() },
   examMarksAPI: { getExamMarks: jest.fn(), bulkSaveSubjectMarks: jest.fn() }
 }));
 
@@ -48,7 +48,11 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   examsAPI.getExams.mockResolvedValue({ exams: [exam], total: 1 });
   examsAPI.getExam.mockResolvedValue({ exam: { ...exam, instructions: 'Bring a pencil.', remarks: 'Check attendance before grading.' }, eligibleStudents });
   examMarksAPI.getExamMarks.mockResolvedValue({ examMarks: [] });
-  examMarksAPI.bulkSaveSubjectMarks.mockResolvedValue({ success: true });
+  examMarksAPI.bulkSaveSubjectMarks.mockImplementation(async (_exam, _subject, rows) => ({
+    success: true, results: { success: rows.map(row => ({
+      student: row.student, subjectMark: { subject: 'subject-1', marksObtained: Number(row.marksObtained) }
+    })), errors: [] }
+  }));
 
   render(<MemoryRouter><ExamManagement /></MemoryRouter>);
   fireEvent.click(await screen.findByTitle('Manage marks'));
@@ -80,8 +84,15 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   fireEvent.change(dialog.getByLabelText('Search Students'), { target: { value: 'zoya' } });
   expect(order()).toEqual(['2/2026']);
 
-  fireEvent.click(dialog.getByRole('button', { name: 'Save Subject Marks' }));
   await waitFor(() => expect(examMarksAPI.bulkSaveSubjectMarks).toHaveBeenCalledWith('exam-1', 'subject-1', [
     expect.objectContaining({ student: 'karan', marksObtained: '78' })
-  ]));
+  ]), { timeout: 3500 });
+  expect(await dialog.findByText('Marks saved')).toBeVisible();
+  const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+  fireEvent.click(dialog.getAllByRole('button', { name: 'Close', exact: true }).at(-1));
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  fireEvent.click(screen.getByTitle('Delete exam'));
+  expect(confirm).toHaveBeenCalledWith('Permanently delete Sample Exam?');
+  expect(examsAPI.deleteExam).not.toHaveBeenCalled();
+  confirm.mockRestore();
 });

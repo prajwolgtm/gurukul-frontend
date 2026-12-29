@@ -201,8 +201,8 @@ const DepartmentManagement = () => {
     setShowBatchModal(true);
   };
 
-  const handleDeleteDepartment = async (deptId) => {
-    if (!window.confirm(translateLabel('Are you sure you want to delete this department? This action cannot be undone.'))) {
+  const handleDeleteDepartment = async (department) => {
+    if (!window.confirm(translateLabel('Permanently delete department {name}?', { name: department.name }))) {
       return;
     }
     
@@ -210,7 +210,7 @@ const DepartmentManagement = () => {
     setSuccess('');
     setLoading(true);
     try {
-      const response = await deleteDepartment(deptId);
+      const response = await deleteDepartment(department.id || department._id);
       if (response.success) {
         setSuccess('Department deleted successfully!');
         await loadDepartments();
@@ -226,7 +226,7 @@ const DepartmentManagement = () => {
   };
 
   const handleDeleteBatch = async (batch) => {
-    if (!window.confirm(translateLabel('Are you sure you want to delete this batch? This action cannot be undone.'))) {
+    if (!window.confirm(translateLabel('Permanently delete batch {name}?', { name: batch.name }))) {
       return;
     }
     
@@ -489,7 +489,7 @@ const DepartmentManagement = () => {
                               <Button 
                                 variant="outline-danger" 
                                 size="sm" 
-                                onClick={() => handleDeleteDepartment(dept.id || dept._id)}
+                                onClick={() => handleDeleteDepartment(dept)}
                               >
                                 {translateLabel("Delete")}
                               </Button>

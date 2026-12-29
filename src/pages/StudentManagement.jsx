@@ -509,14 +509,14 @@ const StudentManagement = () => {
     setShowModal(true);
   };
 
-  const handleDelete = async (studentId) => {
-    if (!window.confirm(translateLabel('Are you sure you want to delete this student?'))) {
+  const handleDelete = async (student) => {
+    if (!window.confirm(translateLabel('Deactivate {name}?', { name: student.fullName }))) {
       return;
     }
 
     try {
       setLoading(true);
-      await studentsAPI.deleteStudent(studentId);
+      await studentsAPI.deleteStudent(student._id);
       setMessage({ type: 'success', text: 'Student deleted successfully!' });
       loadStudents();
     } catch (error) {
@@ -830,7 +830,7 @@ const StudentManagement = () => {
                               )}
                               {canManage && canDelete && (
                                 <button type="button" title={translateLabel("Delete student")} className="directory-danger"
-                                  aria-label={translateLabel("Delete {0}", { 0: student.fullName })} onClick={() => handleDelete(student._id)}>
+                                  aria-label={translateLabel("Delete {0}", { 0: student.fullName })} onClick={() => handleDelete(student)}>
                                   <Trash2 size={16} /><span>{translateLabel("Delete")}</span>
                                 </button>
                               )}

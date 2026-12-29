@@ -197,3 +197,14 @@ a.overview-stat:hover .overview-stat-top > svg { color: var(--app-primary); }
   .today-attendance-list li { display: block; }
   .today-attendance-list li > span { display: block; margin-top: 4px; }
 }
+
+
+.overview-department-row details, .overview-pending-marks details { width: 100%; min-width: 0; }
+.overview-department-row summary, .overview-pending-marks summary { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.overview-department-row summary::before, .overview-pending-marks summary::before {
+  content: ''; width: 7px; height: 7px; flex: none; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg);
+}
+.overview-department-row details[open] summary::before, .overview-pending-marks details[open] summary::before { transform: rotate(45deg); }
+.overview-department-row details ul, .overview-pending-marks details ul { margin: 8px 0 2px 18px; }
+.overview-department-row details li, .overview-pending-marks details li { padding: 6px 0; font-size: .83rem; }
+.overview-pending-marks details a { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 18px; }

@@ -684,12 +684,12 @@ const ClassManagement = () => {
     }
   };
 
-  const handleDeleteClass = async (classId) => {
-    if (!window.confirm(translateLabel('Are you sure you want to delete this class?'))) return;
+  const handleDeleteClass = async (classItem) => {
+    if (!window.confirm(translateLabel('Delete class {name}?', { name: classItem.className }))) return;
     
     setLoading(true);
     try {
-      const response = await api.delete(`/classes/${classId}`);
+      const response = await api.delete(`/classes/${classItem._id}`);
       if (response.data.success) {
         setSuccess('Class deleted successfully!');
         loadClasses();
@@ -1135,7 +1135,7 @@ const ClassManagement = () => {
                                   <Dropdown.Divider />
                                   <Dropdown.Item 
                                     className="text-danger"
-                                    onClick={() => handleDeleteClass(classItem._id)}
+                                    onClick={() => handleDeleteClass(classItem)}
                                   >
                                     {translateLabel("Delete Class")}
                                   </Dropdown.Item>

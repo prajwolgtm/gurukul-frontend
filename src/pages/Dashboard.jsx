@@ -122,15 +122,49 @@ function Departments({ departments = [], href }) {
           <div className="overview-chart" style={{ background: 'conic-gradient(' + ring + ')' }}>
             <div><strong>{format(total)}</strong><span>{t('Active students')}</span></div>
           </div>
-          <ul>{segments.map(({ department, color, count }, index) => (
-            <li key={department || index}>
-              <i style={{ background: color }}/>
-              <span>{t(department || 'Unassigned')}</span>
-              <strong>{format(count)}</strong>
-              <small>{Math.round(count / total * 100)}%</small>
+          <ul>{segments.map(({ _id, department, color, count, shakhas = [] }, index) => (
+            <li className="overview-department-row" key={_id || department || index}>
+              <details>
+                <summary>
+                  <i style={{ background: color }}/>
+                  <span>{t(department || 'Unassigned')}</span>
+                  <strong>{format(count)}</strong>
+                  <small>{Math.round(count / total * 100)}%</small>
+                </summary>
+                <ul aria-label={t('Shakhas')}>{shakhas.map(shakha => (
+                  <li key={shakha.id || 'unassigned'}>
+                    <span>{shakha.name || t(shakha.id ? 'Unknown Shakha' : 'No Shakha assigned')}</span>
+                    <strong>{format(shakha.count)}</strong>
+                  </li>
+                ))}</ul>
+              </details>
             </li>
           ))}</ul>
         </div>
+      )}
+    </Panel>
+  );
+}
+
+function PendingMarks({ entries = [] }) {
+  const { t, format } = useLanguage();
+  return (
+    <Panel title="Pending marks entry">
+      {!entries.length ? <Empty icon={ClipboardCheck}>{t('No pending marks for your assigned students')}</Empty> : (
+        <ul className="overview-pending-marks">{entries.map(entry => (
+          <li key={entry.examId + ':' + entry.subjectId}>
+            <details>
+              <summary>
+                <span><b>{entry.examName}</b><br />{entry.subjectName}</span>
+                <strong>{t('{count} pending', { count: format(entry.students.length) })}</strong>
+              </summary>
+              <ul>{entry.students.map(student => (
+                <li key={student._id}><span>{student.fullName}</span><span>{student.admissionNo}</span></li>
+              ))}</ul>
+              <Link to={'/exams?' + new URLSearchParams({ exam: entry.examId, subject: entry.subjectId })}>{t('Enter marks')}<ArrowRight size={15}/></Link>
+            </details>
+          </li>
+        ))}</ul>
       )}
     </Panel>
   );
@@ -268,6 +302,7 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
+          {teacher && <PendingMarks entries={dashboard?.pendingMarks} />}
           <section className="overview-stats" aria-label={t(teacher ? 'Assigned student statistics' : 'School statistics')}>
             <Stat icon={GraduationCap} label={t(teacher ? 'Assigned students' : 'Active students')} tone="green" href={route('/students')} value={format(teacher ? stats.students?.total : stats.students?.active)}/>
             {!teacher && <Stat icon={Contact} label={t('Teachers')} tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail={t('Active teaching staff')}/>}

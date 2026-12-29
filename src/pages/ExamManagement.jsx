@@ -1,12 +1,12 @@
 import { useLanguage as usePageLanguage } from '../i18n/language';
 import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, ChevronDown, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal,
   Badge, Alert, Spinner, Tabs, Tab, Pagination, ListGroup
 } from 'react-bootstrap';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../store/auth';
 import { ROLES } from '../utils/roles';
 import examsAPI, { examMarksAPI } from '../api/exams';
@@ -32,6 +32,9 @@ const ExamManagement = () => {
   const { t: translateLabel } = usePageLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pendingExamId = searchParams.get('exam');
+  const pendingSubjectId = searchParams.get('subject');
   const [loading, setLoading] = useState(false);
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
@@ -64,6 +67,13 @@ const ExamManagement = () => {
   const [marksStandard, setMarksStandard] = useState('');
   const [marksSort, setMarksSort] = useState(defaultMarksSort);
   const [savingSubjectMarks, setSavingSubjectMarks] = useState(false);
+  const [marksReady, setMarksReady] = useState(false);
+  const [marksSaveStatus, setMarksSaveStatus] = useState('');
+  const [marksEditVersion, setMarksEditVersion] = useState(0);
+  const dirtyMarks = useRef(new Map());
+  const savingMarks = useRef(false);
+  const marksSaveFailed = useRef(false);
+  const openingMarksFromLink = useRef(false);
   const [marksFormData, setMarksFormData] = useState({
     isPresent: true,
     absentReason: '',
@@ -307,10 +317,10 @@ const ExamManagement = () => {
         internalRemarks: existingSubjectMark?.internalRemarks || existingSubjectMark?.remarks || '',
         teacherRemarks: existingSubjectMark?.teacherRemarks || '',
         absentReason: existingSubjectMark?.absentReason || '',
-        isPresent: existingSubjectMark?.isPresent ?? existingMark?.isPresent ?? true
+        isPresent: existingSubjectMark?.isPresent ?? true
       };
     });
-    setSubjectMarksGrid(nextGrid);
+    setSubjectMarksGrid({ ...nextGrid, ...Object.fromEntries(dirtyMarks.current) });
   };
 
   const getResultSummary = () => {
@@ -453,25 +463,36 @@ const ExamManagement = () => {
       const response = await examsAPI.getExam(examId);
       setEligibleStudents(response.eligibleStudents || []);
       setSelectedExam(response.exam);
+      return true;
     } catch (error) {
       console.error('❌ Error loading eligible students:', error);
       setEligibleStudents([]);
+      return false;
     }
   };
 
-  const loadExamMarks = async (examId) => {
+  const loadExamMarks = async (examId, preferredSubject) => {
     try {
-      const response = await examMarksAPI.getExamMarks(examId);
-      setExamMarks(response.examMarks || []);
+      const response = await examMarksAPI.getExamMarks(examId, { limit: 100 });
+      const allMarks = [...(response.examMarks || [])];
+      for (let page = 2; page <= (response.pagination?.totalPages || 1); page++) {
+        const next = await examMarksAPI.getExamMarks(examId, { page, limit: 100 });
+        allMarks.push(...(next.examMarks || []));
+      }
+      setExamMarks(allMarks);
       if (response.exam?.subjects) {
         setSelectedExam(current => current ? { ...current, subjects: response.exam.subjects } : current);
-        setSelectedSubjectForEntry(current => response.exam.subjects.some(item => getSubjectId(item)?.toString() === current?.toString())
-          ? current
-          : getSubjectId(response.exam.subjects[0]) || '');
+        setSelectedSubjectForEntry(current => {
+          const requested = preferredSubject || current;
+          return response.exam.subjects.some(item => getSubjectId(item)?.toString() === requested?.toString())
+            ? requested
+            : getSubjectId(response.exam.subjects[0]) || '';
+        });
       }
+      return true;
     } catch (error) {
       console.error('❌ Error loading exam marks:', error);
-      setExamMarks([]);
+      return false;
     }
   };
 
@@ -834,14 +855,14 @@ const ExamManagement = () => {
     }
   };
 
-  const handleDelete = async (examId) => {
-    if (!window.confirm(translateLabel('Are you sure you want to delete this exam?'))) {
+  const handleDelete = async (exam) => {
+    if (!window.confirm(translateLabel('Permanently delete {name}?', { name: exam.name }))) {
       return;
     }
 
     try {
       setLoading(true);
-      await examsAPI.deleteExam(examId);
+      await examsAPI.deleteExam(exam._id);
       setMessage({ type: 'success', text: 'Exam deleted successfully!' });
       loadExams();
     } catch (error) {
@@ -855,81 +876,172 @@ const ExamManagement = () => {
     }
   };
 
-  const handleManageMarks = async (exam) => {
+  const handleManageMarks = async (exam, preferredSubject) => {
     setMarksTab('subject-entry');
     setMobileMarksIndex(0);
     setSelectedExam(exam);
-    const firstSubjectId = getSubjectId(exam.subjects?.[0]) || '';
-    setSelectedSubjectForEntry(firstSubjectId);
+    setSelectedSubjectForEntry(preferredSubject || getSubjectId(exam.subjects?.[0]) || '');
     setMarksSearch('');
     setMarksStandard('');
     setMarksSort(defaultMarksSort);
-    await loadEligibleStudents(exam._id);
-    await loadExamMarks(exam._id);
+    setMarksSaveStatus('');
+    dirtyMarks.current.clear();
+    marksSaveFailed.current = false;
+    setMarksReady(false);
+    setExamMarks([]);
+    setMessage({ type: '', text: '' });
+    const rosterLoaded = await loadEligibleStudents(exam._id);
+    const marksLoaded = rosterLoaded && await loadExamMarks(exam._id, preferredSubject);
+    setMarksReady(marksLoaded);
+    if (!marksLoaded) setMessage({ type: 'danger', text: translateLabel('Unable to load marks. Close and reopen marks entry to try again.') });
     setShowMarksModal(true);
   };
 
+  useEffect(() => {
+    if (!pendingExamId || openingMarksFromLink.current) return;
+    openingMarksFromLink.current = true;
+    handleManageMarks({ _id: pendingExamId }, pendingSubjectId).finally(() => {
+      const next = new URLSearchParams(searchParams);
+      next.delete('exam');
+      next.delete('subject');
+      setSearchParams(next, { replace: true });
+      openingMarksFromLink.current = false;
+    });
+    // Opening a dashboard link is driven by its query parameters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingExamId, pendingSubjectId]);
+
+  const updateSubjectRow = (studentId, update) => {
+    const previous = dirtyMarks.current.get(studentId) || subjectMarksGrid[studentId] || { divisionMarks: [], isPresent: true };
+    const row = update(previous);
+    dirtyMarks.current.set(studentId, row);
+    marksSaveFailed.current = false;
+    setSubjectMarksGrid(grid => ({ ...grid, [studentId]: row }));
+    setMarksSaveStatus('pending');
+    setMarksEditVersion(version => version + 1);
+  };
+
   const handleSubjectGridChange = (studentId, field, value) => {
-    setSubjectMarksGrid(prev => ({
-      ...prev,
-      [studentId]: {
-        ...(prev[studentId] || { marksObtained: '', divisionMarks: [], internalRemarks: '', teacherRemarks: '', absentReason: '', isPresent: true }),
-        [field]: field === 'isPresent' ? value === true || value === 'true' : value
-      }
+    updateSubjectRow(studentId, row => ({
+      ...row, [field]: field === 'isPresent' ? value === true || value === 'true' : value
     }));
   };
 
   const handleDivisionGridChange = (studentId, divisionIndex, value) => {
-    setSubjectMarksGrid(prev => {
-      const row = prev[studentId] || { divisionMarks: [], isPresent: true };
-      const divisionMarks = [...(row.divisionMarks || [])];
+    updateSubjectRow(studentId, row => {
+      const divisionMarks = [...row.divisionMarks];
       divisionMarks[divisionIndex] = { ...divisionMarks[divisionIndex], marksObtained: value };
-      return { ...prev, [studentId]: { ...row, divisionMarks } };
+      return { ...row, divisionMarks };
     });
   };
 
+  const validMark = (value, max) => value !== '' && value != null &&
+    Number.isFinite(Number(value)) && Number(value) >= 0 && Number(value) <= max;
+
   const handleSaveSubjectMarks = async () => {
-    if (!selectedExam || !selectedSubjectForEntry) return;
+    if (!dirtyMarks.current.size) return true;
+    if (savingMarks.current || !selectedExam || !selectedSubjectForEntry || !canEditSelectedSubject) return false;
 
+    const snapshot = new Map(dirtyMarks.current);
+    const ready = [...snapshot].filter(([, row]) => row.isPresent === false || (
+      selectedSubjectConfig?.useDivisions
+        ? selectedSubjectConfig.divisions.length > 0 && selectedSubjectConfig.divisions.every((division, index) =>
+          validMark(row.divisionMarks?.[index]?.marksObtained, division.maxMarks ?? 10)) &&
+          row.divisionMarks.reduce((sum, mark) => sum + Number(mark.marksObtained), 0) <= selectedSubjectMaxMarks
+        : validMark(row.marksObtained, selectedSubjectMaxMarks)
+    ));
+    if (!ready.length) {
+      setMarksSaveStatus('incomplete');
+      return false;
+    }
+
+    savingMarks.current = true;
+    setSavingSubjectMarks(true);
+    setMarksSaveStatus('saving');
     try {
-      setSavingSubjectMarks(true);
-      const marksRows = eligibleStudents
-        .map(student => {
-          const row = subjectMarksGrid[student._id] || {};
-          const marksObtained = selectedSubjectConfig?.useDivisions
-            ? (row.divisionMarks || []).reduce((sum, mark) => sum + Number(mark.marksObtained || 0), 0)
-            : row.marksObtained;
-          return {
-            student: student._id,
-            marksObtained,
-            divisionMarks: row.divisionMarks,
-            internalRemarks: row.internalRemarks,
-            teacherRemarks: row.teacherRemarks,
-            absentReason: row.absentReason,
-            isPresent: row.isPresent !== false
-          };
-        })
-        .filter(row => row.isPresent === false || (selectedSubjectConfig?.useDivisions
-          ? row.divisionMarks?.some(mark => mark.marksObtained !== '' && mark.marksObtained !== null && mark.marksObtained !== undefined)
-          : row.marksObtained !== '' && row.marksObtained !== null && row.marksObtained !== undefined));
-
-      if (marksRows.length === 0) {
-        setMessage({ type: 'warning', text: 'Enter marks for at least one student before saving.' });
-        return;
+      const response = await examMarksAPI.bulkSaveSubjectMarks(selectedExam._id, selectedSubjectForEntry,
+        ready.map(([student, row]) => ({ ...row, student }))
+      );
+      for (const { student } of response.results?.success || []) {
+        if (dirtyMarks.current.get(student) === snapshot.get(student)) dirtyMarks.current.delete(student);
       }
-
-      const response = await examMarksAPI.bulkSaveSubjectMarks(selectedExam._id, selectedSubjectForEntry, marksRows);
-      setMessage({ type: response.results?.errors?.length ? 'warning' : 'success', text: response.message || 'Subject marks saved.' });
-      await loadExamMarks(selectedExam._id);
+      if (!response.success || response.results?.errors?.length || response.results?.success?.length !== ready.length) {
+        marksSaveFailed.current = true;
+        setMarksSaveStatus('error');
+      } else {
+        const moreEdits = [...dirtyMarks.current].some(([student, row]) => snapshot.get(student) !== row);
+        setMarksSaveStatus(moreEdits ? 'pending' : dirtyMarks.current.size ? 'incomplete' : 'saved');
+      }
+      const saved = response.results?.success || [];
+      if (saved.length && saved.every(entry => entry.subjectMark)) {
+        setExamMarks(previous => {
+          const updated = new Map(previous.map(entry => [String(entry.student?._id || entry.student), entry]));
+          for (const entry of saved) {
+            const existing = updated.get(entry.student);
+            updated.set(entry.student, {
+              ...existing,
+              _id: entry.marksId || existing?._id || entry.student,
+              student: existing?.student || eligibleStudents.find(student => student._id === entry.student),
+              overallPercentage: entry.overallPercentage,
+              isPassed: entry.isPassed,
+              subjectMarks: [
+                ...(existing?.subjectMarks || []).filter(mark => String(mark.subject?._id || mark.subject) !== String(selectedSubjectForEntry)),
+                { ...entry.subjectMark, subject: selectedSubjectConfig.subject }
+              ]
+            });
+          }
+          return [...updated.values()];
+        });
+      } else if (saved.length) {
+        await loadExamMarks(selectedExam._id);
+      }
+      return dirtyMarks.current.size === 0;
     } catch (error) {
-      console.error('❌ Error saving subject marks:', error);
-      setMessage({
-        type: 'danger',
-        text: error.response?.data?.message || 'Error saving subject marks'
-      });
+      marksSaveFailed.current = true;
+      setMarksSaveStatus('error');
+      return false;
     } finally {
+      savingMarks.current = false;
       setSavingSubjectMarks(false);
     }
+  };
+
+  useEffect(() => {
+    if (!showMarksModal || savingSubjectMarks || !dirtyMarks.current.size || marksSaveFailed.current) return;
+    const timer = setTimeout(handleSaveSubjectMarks, 750);
+    return () => clearTimeout(timer);
+    // Only user edits and completion of an in-flight save should schedule autosave.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marksEditVersion, savingSubjectMarks, showMarksModal]);
+
+  useEffect(() => {
+    if (!showMarksModal) return;
+    const warnUnsaved = event => {
+      if (!dirtyMarks.current.size) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', warnUnsaved);
+    return () => window.removeEventListener('beforeunload', warnUnsaved);
+  }, [showMarksModal]);
+
+  const finishMarksEdits = async () => {
+    if (savingMarks.current) return false;
+    if (await handleSaveSubjectMarks()) return true;
+    if (!window.confirm(translateLabel('Some marks are unsaved. Discard these changes?'))) return false;
+    dirtyMarks.current.clear();
+    marksSaveFailed.current = false;
+    return true;
+  };
+
+  const closeMarksModal = async () => {
+    if (await finishMarksEdits()) setShowMarksModal(false);
+  };
+
+  const changeMarksSubject = async (subjectId) => {
+    if (!(await finishMarksEdits())) return;
+    setMarksSaveStatus('');
+    setSelectedSubjectForEntry(subjectId);
   };
 
   const handleMarksFormChange = (e) => {
@@ -1097,7 +1209,8 @@ const ExamManagement = () => {
   const selectedSubjectPermission = selectedSubjectConfig?.teacherAccess?.find(link =>
     (link.teacher?._id || link.teacher)?.toString() === (user?._id || user?.id)?.toString()
   )?.permission;
-  const canEditSelectedSubject = [ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role) || selectedSubjectPermission === 'edit';
+  const canEditSelectedSubject = marksReady && !!selectedSubjectConfig && !selectedExam?.resultsPublished &&
+    ([ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role) || selectedSubjectPermission === 'edit');
   const selectedSubjectMaxMarks = selectedSubjectConfig?.maxMarks || 100;
   const marksStandards = useMemo(() => marksStandardOptions(eligibleStudents), [eligibleStudents]);
   const filteredEligibleStudents = useMemo(() => getMarksRoster(eligibleStudents, marksSearch, marksStandard, marksSort),
@@ -1356,7 +1469,7 @@ const ExamManagement = () => {
                                 <Button
                                   variant="outline-danger"
                                   size="sm"
-                                  onClick={() => handleDelete(exam._id)}
+                                  onClick={() => handleDelete(exam)}
                                 >
                                   {translateLabel("Delete")}
                                 </Button>
@@ -1495,7 +1608,7 @@ const ExamManagement = () => {
                                   <Button
                                     variant="outline-danger"
                                     size="sm"
-                                    onClick={() => handleDelete(exam._id)}
+                                    onClick={() => handleDelete(exam)}
                                     title={translateLabel("Delete exam")}
                                   >
 	                                    {translateLabel("Delete")}
@@ -2348,7 +2461,7 @@ const ExamManagement = () => {
       </Modal>
 
       {/* Manage Marks Modal */}
-      <Modal show={showMarksModal} onHide={() => setShowMarksModal(false)} size="xl" fullscreen="sm-down" scrollable>
+      <Modal show={showMarksModal} onHide={closeMarksModal} size="xl" fullscreen="sm-down" scrollable>
         <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>
             {translateLabel("Manage Marks -") + " "}{selectedExam?.name}
@@ -2467,7 +2580,7 @@ const ExamManagement = () => {
                         <Form.Select
                           id="marks-entry-subject"
                           value={selectedSubjectForEntry}
-                          onChange={(e) => setSelectedSubjectForEntry(e.target.value)}
+                          onChange={(e) => changeMarksSubject(e.target.value)} disabled={savingSubjectMarks}
                         >
                           {selectedExam?.subjects?.map(subjectConfig => {
                             const subjectId = getSubjectId(subjectConfig);
@@ -2583,11 +2696,17 @@ const ExamManagement = () => {
           </Tabs>
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShowMarksModal(false)}>
+          <Button variant="secondary" onClick={closeMarksModal} disabled={savingSubjectMarks}>
             {translateLabel("Close")}
           </Button>
+          {canEditSelectedSubject && <span role="status" className="me-auto small">
+            {translateLabel({
+              pending: 'Waiting to save marks…', saving: 'Saving marks…', saved: 'Marks saved',
+              incomplete: 'Complete the marks row to save it.', error: 'Some marks could not be saved. Try Save Subject Marks.'
+            }[marksSaveStatus] || 'Marks save automatically')}
+          </span>}
           {marksTab === 'subject-entry' && canEditSelectedSubject && (
-            <Button onClick={handleSaveSubjectMarks} disabled={savingSubjectMarks || !selectedSubjectForEntry}>
+            <Button onClick={handleSaveSubjectMarks} disabled={savingSubjectMarks || !dirtyMarks.current.size}>
               {savingSubjectMarks ? translateLabel("Saving...") : translateLabel("Save Subject Marks")}
             </Button>
           )}
