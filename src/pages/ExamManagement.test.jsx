@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { useAuth } from '../store/auth';
 import ExamManagement from './ExamManagement';
 import examsAPI, { examMarksAPI } from '../api/exams';
 import academicAPI from '../api/academic';
@@ -7,7 +8,7 @@ import teachersAPI from '../api/teachers';
 import { getCurrentAcademicYear, getAcademicYearList } from '../api/academicYear';
 
 jest.mock('../store/auth', () => ({
-  useAuth: () => ({ user: { _id: 'admin', role: 'Admin' } })
+  useAuth: jest.fn()
 }));
 jest.mock('../api/academic', () => ({
   getDepartments: jest.fn()
@@ -29,6 +30,7 @@ jest.mock('../api/exams', () => ({
 }));
 
 test('marks entry sorts admission numbers newest first, filters by standard and preserves edits', async () => {
+  useAuth.mockReturnValue({ user: { _id: 'admin', role: 'Admin' } });
   const subject = { subject: { _id: 'subject-1', name: 'Sanskrit' }, maxMarks: 100 };
   const exam = {
     _id: 'exam-1', name: 'Sample Exam', status: 'scheduled', examType: 'unit',
@@ -104,4 +106,34 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   expect(studentDialog.queryByRole('spinbutton', { name: 'Marks for Zoya Test' })).not.toBeInTheDocument();
   fireEvent.change(studentDialog.getByLabelText('Search Students'), { target: { value: '' } });
   expect(studentDialog.getByRole('spinbutton', { name: 'Marks for Zoya Test' })).toBeVisible();
+});
+
+test('teacher marks entry shows the assigned subject name and skips the selector for one editable subject', async () => {
+  useAuth.mockReturnValue({ user: { id: 'teacher-1', role: 'Teacher' } });
+  const edit = { teacher: 'teacher-1', permission: 'edit' };
+  const view = { teacher: 'teacher-1', permission: 'view' };
+  const subjects = [
+    { subject: { _id: 'unassigned', name: 'Unassigned subject' }, maxMarks: 100 },
+    { subject: { _id: 'view-only', name: 'Read-only subject' }, maxMarks: 100, teacherAccess: [view] },
+    { subject: { _id: 'editable', name: 'Krishna Yajurveda' }, maxMarks: 100, teacherAccess: [edit] }
+  ];
+  const exam = { _id: 'exam-1', name: 'Sample Exam', status: 'ongoing', subjects };
+  examsAPI.getSubjects.mockResolvedValue({ subjects: [] });
+  academicAPI.getDepartments.mockResolvedValue({ departments: [] });
+  teachersAPI.getTeachers.mockResolvedValue({ teachers: [] });
+  getCurrentAcademicYear.mockResolvedValue({ success: true, data: { academicYear: '2026-2027' } });
+  getAcademicYearList.mockResolvedValue({ success: true, data: [{ value: '2026-2027', isCurrent: true }] });
+  examsAPI.getExams.mockResolvedValue({ exams: [exam], total: 1 });
+  examsAPI.getExam.mockResolvedValue({ exam, eligibleStudents: [{ _id: 'student-1', fullName: 'Sample Student' }] });
+  examMarksAPI.getExamMarks.mockResolvedValue({
+    examMarks: [], exam: { subjects: subjects.map(config => ({ ...config, subject: config.subject._id })) }
+  });
+
+  render(<MemoryRouter initialEntries={['/exams?exam=exam-1&subject=view-only']}><ExamManagement /></MemoryRouter>);
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByText('Krishna Yajurveda (100 marks)')).toBeVisible();
+  expect(dialog.queryByLabelText('Subject')).not.toBeInTheDocument();
+  expect(dialog.queryByText(/Read-only subject|Unassigned subject|Result Overview/)).not.toBeInTheDocument();
+  expect(dialog.getByRole('spinbutton', { name: 'Marks for Sample Student' })).toBeEnabled();
+  expect(examMarksAPI.getExamMarks).toHaveBeenCalledWith('exam-1', { limit: 100, entryOnly: true });
 });

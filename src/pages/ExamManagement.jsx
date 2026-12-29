@@ -139,6 +139,7 @@ const ExamManagement = () => {
   });
 
   // Check permissions
+  const isTeacher = user?.role === ROLES.TEACHER;
   const canManage = ![ROLES.PARENT, ROLES.OFFICE_STAFF].includes(user?.role);
   const canCreate = [ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL, ROLES.HOD].includes(user?.role);
   const canDelete = [ROLES.ADMIN, ROLES.COORDINATOR].includes(user?.role);
@@ -225,10 +226,14 @@ const ExamManagement = () => {
   const getSubjectId = (subjectConfig) => subjectConfig?.subject?._id || subjectConfig?.subject;
 
   const getSubjectName = (subjectConfig) => (
-    subjectConfig?.subject?.name ||
+    subjectConfig?.subject?.name || subjectConfig?.subjectName ||
     subjects.find(subject => subject._id === getSubjectId(subjectConfig))?.name ||
     'Subject'
   );
+
+  const getSubjectPermission = config => config?.teacherAccess?.find(link =>
+    (link.teacher?._id || link.teacher)?.toString() === (user?._id || user?.id)?.toString()
+  )?.permission;
 
   const toggleArrayValue = (field, value) => {
     setExamFormData(prev => {
@@ -468,7 +473,7 @@ const ExamManagement = () => {
       const student = studentId && students.find(item => String(item._id) === studentId);
       if (student) setMarksSearch(student.admissionNo || student.fullName);
       setSelectedExam(response.exam);
-      return true;
+      return response.exam;
     } catch (error) {
       console.error('❌ Error loading eligible students:', error);
       setEligibleStudents([]);
@@ -476,24 +481,29 @@ const ExamManagement = () => {
     }
   };
 
-  const loadExamMarks = async (examId, preferredSubject) => {
+  const loadExamMarks = async (exam, preferredSubject) => {
     try {
-      const response = await examMarksAPI.getExamMarks(examId, { limit: 100 });
+      const options = { limit: 100, ...(isTeacher && { entryOnly: true }) };
+      const response = await examMarksAPI.getExamMarks(exam._id, options);
       const allMarks = [...(response.examMarks || [])];
       for (let page = 2; page <= (response.pagination?.totalPages || 1); page++) {
-        const next = await examMarksAPI.getExamMarks(examId, { page, limit: 100 });
+        const next = await examMarksAPI.getExamMarks(exam._id, { ...options, page });
         allMarks.push(...(next.examMarks || []));
       }
       setExamMarks(allMarks);
-      if (response.exam?.subjects) {
-        setSelectedExam(current => current ? { ...current, subjects: response.exam.subjects } : current);
-        setSelectedSubjectForEntry(current => {
-          const requested = preferredSubject || current;
-          return response.exam.subjects.some(item => getSubjectId(item)?.toString() === requested?.toString())
-            ? requested
-            : getSubjectId(response.exam.subjects[0]) || '';
+      const configs = response.exam?.subjects || exam.subjects || [];
+      const entrySubjects = (isTeacher ? configs.filter(config => getSubjectPermission(config) === 'edit') : configs)
+        .filter(config => getSubjectId(config))
+        .map(config => {
+          const original = exam.subjects?.find(subject => String(getSubjectId(subject)) === String(getSubjectId(config)));
+          return { ...config, subject: config.subject?.name ? config.subject : original?.subject || config.subject };
         });
-      }
+      setSelectedExam(current => current ? { ...current, subjects: entrySubjects } : current);
+      setSelectedSubjectForEntry(current => {
+        const requested = preferredSubject || current;
+        return entrySubjects.some(item => String(getSubjectId(item)) === String(requested))
+          ? requested : getSubjectId(entrySubjects[0]) || '';
+      });
       return true;
     } catch (error) {
       console.error('❌ Error loading exam marks:', error);
@@ -896,8 +906,8 @@ const ExamManagement = () => {
     setMarksReady(false);
     setExamMarks([]);
     setMessage({ type: '', text: '' });
-    const rosterLoaded = await loadEligibleStudents(exam._id, preferredStudent);
-    const marksLoaded = rosterLoaded && await loadExamMarks(exam._id, preferredSubject);
+    const loadedExam = await loadEligibleStudents(exam._id, preferredStudent);
+    const marksLoaded = !!loadedExam && await loadExamMarks(loadedExam, preferredSubject);
     setMarksReady(marksLoaded);
     if (!marksLoaded) setMessage({ type: 'danger', text: translateLabel('Unable to load marks. Close and reopen marks entry to try again.') });
     setShowMarksModal(true);
@@ -1000,7 +1010,7 @@ const ExamManagement = () => {
           return [...updated.values()];
         });
       } else if (saved.length) {
-        await loadExamMarks(selectedExam._id);
+        await loadExamMarks(selectedExam);
       }
       return dirtyMarks.current.size === 0;
     } catch (error) {
@@ -1152,7 +1162,7 @@ const ExamManagement = () => {
       setShowMarksEntryModal(false);
       
       // Reload marks
-      await loadExamMarks(selectedExam._id);
+      await loadExamMarks(selectedExam);
       
     } catch (error) {
       console.error('❌ Error saving marks:', error);
@@ -1213,9 +1223,7 @@ const ExamManagement = () => {
 
   const resultSummary = getResultSummary();
   const selectedSubjectConfig = selectedExam?.subjects?.find(subjectConfig => getSubjectId(subjectConfig)?.toString() === selectedSubjectForEntry?.toString());
-  const selectedSubjectPermission = selectedSubjectConfig?.teacherAccess?.find(link =>
-    (link.teacher?._id || link.teacher)?.toString() === (user?._id || user?.id)?.toString()
-  )?.permission;
+  const selectedSubjectPermission = getSubjectPermission(selectedSubjectConfig);
   const canEditSelectedSubject = marksReady && !!selectedSubjectConfig && !selectedExam?.resultsPublished &&
     ([ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role) || selectedSubjectPermission === 'edit');
   const selectedSubjectMaxMarks = selectedSubjectConfig?.maxMarks || 100;
@@ -2478,7 +2486,7 @@ const ExamManagement = () => {
         </Modal.Header>
         <Modal.Body>
           {showMarksModal && message.text && <Alert variant={message.type} onClose={() => setMessage({ type: '', text: '' })} dismissible>{message.text}</Alert>}
-          <div className="marks-summary-grid mb-3">
+          {!isTeacher && <div className="marks-summary-grid mb-3">
             <div className="marks-summary-card">
               <span>{translateLabel("Total Students")}</span>
               <strong>{resultSummary.totalStudents}</strong>
@@ -2495,7 +2503,7 @@ const ExamManagement = () => {
               <span>{translateLabel("Average")}</span>
               <strong>{resultSummary.average.toFixed(1)}%</strong>
             </div>
-          </div>
+          </div>}
 
           <details key={selectedExam?._id} className="marks-exam-details mb-3">
             <summary>
@@ -2515,8 +2523,8 @@ const ExamManagement = () => {
             </dl>
           </details>
 
-          <Tabs activeKey={marksTab} onSelect={key => setMarksTab(key)} className="mb-3">
-            <Tab eventKey="overview" title={translateLabel("Result Overview")}>
+          <Tabs activeKey={marksTab} onSelect={key => setMarksTab(key)} className={isTeacher ? "d-none" : "mb-3"}>
+            {!isTeacher && <Tab eventKey="overview" title={translateLabel("Result Overview")}>
               <Row className="g-3">
                 <Col lg={7}>
                   <Card>
@@ -2577,14 +2585,24 @@ const ExamManagement = () => {
                   </Card>
                 </Col>
               </Row>
-            </Tab>
+            </Tab>}
 
-            <Tab eventKey="subject-entry" title={translateLabel("Marks Entry")}>
-              <Card className="marks-entry-panel">
+            <Tab eventKey="subject-entry" title={isTeacher ? null : translateLabel("Marks Entry")}>
+              {isTeacher && (!marksReady || !selectedSubjectConfig) ? (
+                marksReady && <p className="text-muted">{translateLabel("You have no subjects assigned for marks entry in this exam.")}</p>
+              ) : <Card className="marks-entry-panel">
                 <Card.Body>
                   <Row className="g-3 align-items-end mb-3">
                     <Col md={4}>
                       <Form.Group>
+                        {isTeacher && selectedExam?.subjects?.length === 1 ? (
+                          <>
+                            <span className="form-label d-block">{translateLabel("Subject")}</span>
+                            <div className="form-control-plaintext fw-semibold">
+                              {getSubjectName(selectedSubjectConfig)} ({selectedSubjectMaxMarks}{" " + translateLabel("marks")})
+                            </div>
+                          </>
+                        ) : <>
                         <Form.Label htmlFor="marks-entry-subject">{translateLabel("Subject")}</Form.Label>
                         <Form.Select
                           id="marks-entry-subject"
@@ -2600,6 +2618,7 @@ const ExamManagement = () => {
                             );
                           })}
                         </Form.Select>
+                        </>}
                       </Form.Group>
                     </Col>
                     <Col md={4}>
@@ -2699,7 +2718,7 @@ const ExamManagement = () => {
                     </Table>
                   </div>
                 </Card.Body>
-              </Card>
+              </Card>}
             </Tab>
 
           </Tabs>
