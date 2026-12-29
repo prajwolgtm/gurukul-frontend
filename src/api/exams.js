@@ -32,8 +32,8 @@ export const examsAPI = {
     return response.data;
   },
 
-  getExam: async (id) => {
-    const response = await api.get(`/exam-management/${id}`);
+  getExam: async (id, params) => {
+    const response = await api.get(`/exam-management/${id}`, { params });
     return response.data;
   },
 

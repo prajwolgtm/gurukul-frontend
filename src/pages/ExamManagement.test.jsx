@@ -135,5 +135,6 @@ test('teacher marks entry shows the assigned subject name and skips the selector
   expect(dialog.queryByLabelText('Subject')).not.toBeInTheDocument();
   expect(dialog.queryByText(/Read-only subject|Unassigned subject|Result Overview/)).not.toBeInTheDocument();
   expect(dialog.getByRole('spinbutton', { name: 'Marks for Sample Student' })).toBeEnabled();
+  expect(examsAPI.getExam).toHaveBeenCalledWith('exam-1', { entryOnly: true });
   expect(examMarksAPI.getExamMarks).toHaveBeenCalledWith('exam-1', { limit: 100, entryOnly: true });
 });

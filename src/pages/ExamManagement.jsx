@@ -467,7 +467,7 @@ const ExamManagement = () => {
 
   const loadEligibleStudents = async (examId, studentId) => {
     try {
-      const response = await examsAPI.getExam(examId);
+      const response = await examsAPI.getExam(examId, isTeacher ? { entryOnly: true } : undefined);
       const students = response.eligibleStudents || [];
       setEligibleStudents(students);
       const student = studentId && students.find(item => String(item._id) === studentId);
