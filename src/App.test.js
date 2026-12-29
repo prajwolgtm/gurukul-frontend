@@ -144,9 +144,10 @@ test('the teacher dashboard shows the signed-in teacher’s roster', async () =>
     expect(statistics.getByText('1')).toBeVisible();
     expect(statistics.queryByText('Teachers')).not.toBeInTheDocument();
     const pending = within(screen.getByRole('heading', { name: 'Pending marks entry' }).closest('section'));
-    fireEvent.click(pending.getByText('Term Exam').closest('summary'));
     expect(pending.getByText('1 pending')).toBeVisible();
-    expect(pending.getByText('Assigned Sample Student')).toBeVisible();
+    const pendingStudent = pending.getByRole('link', { name: 'Assigned Sample Student' });
+    expect(pendingStudent).toBeVisible();
+    expect(pendingStudent).toHaveAttribute('href', '/exams?exam=exam-1&subject=subject-1&student=sample-student');
     expect(pending.getByRole('link', { name: 'Enter marks' })).toHaveAttribute('href', '/exams?exam=exam-1&subject=subject-1');
   } finally {
     useAuth.mockReturnValue({ user: { fullName: 'Test Admin', role: ROLES.ADMIN } });

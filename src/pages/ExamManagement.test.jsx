@@ -54,7 +54,7 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
     })), errors: [] }
   }));
 
-  render(<MemoryRouter><ExamManagement /></MemoryRouter>);
+  const { unmount } = render(<MemoryRouter><ExamManagement /></MemoryRouter>);
   fireEvent.click(await screen.findByTitle('Manage marks'));
   const dialog = within(await screen.findByRole('dialog'));
   const admission = dialog.getByRole('columnheader', { name: 'Admission' });
@@ -95,4 +95,13 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   expect(confirm).toHaveBeenCalledWith('Permanently delete Sample Exam?');
   expect(examsAPI.deleteExam).not.toHaveBeenCalled();
   confirm.mockRestore();
+
+  unmount();
+  render(<MemoryRouter initialEntries={['/exams?exam=exam-1&subject=subject-1&student=karan']}><ExamManagement /></MemoryRouter>);
+  const studentDialog = within(await screen.findByRole('dialog'));
+  expect(studentDialog.getByLabelText('Search Students')).toHaveValue('12/2025');
+  expect(studentDialog.getByRole('spinbutton', { name: 'Marks for Karan Test' })).toBeVisible();
+  expect(studentDialog.queryByRole('spinbutton', { name: 'Marks for Zoya Test' })).not.toBeInTheDocument();
+  fireEvent.change(studentDialog.getByLabelText('Search Students'), { target: { value: '' } });
+  expect(studentDialog.getByRole('spinbutton', { name: 'Marks for Zoya Test' })).toBeVisible();
 });

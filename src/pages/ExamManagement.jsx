@@ -35,6 +35,7 @@ const ExamManagement = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const pendingExamId = searchParams.get('exam');
   const pendingSubjectId = searchParams.get('subject');
+  const pendingStudentId = searchParams.get('student');
   const [loading, setLoading] = useState(false);
   const [exams, setExams] = useState([]);
   const [subjects, setSubjects] = useState([]);
@@ -64,6 +65,7 @@ const ExamManagement = () => {
   const [selectedSubjectForEntry, setSelectedSubjectForEntry] = useState('');
   const [subjectMarksGrid, setSubjectMarksGrid] = useState({});
   const [marksSearch, setMarksSearch] = useState('');
+  const [marksStudentId, setMarksStudentId] = useState('');
   const [marksStandard, setMarksStandard] = useState('');
   const [marksSort, setMarksSort] = useState(defaultMarksSort);
   const [savingSubjectMarks, setSavingSubjectMarks] = useState(false);
@@ -458,10 +460,13 @@ const ExamManagement = () => {
     }
   };
 
-  const loadEligibleStudents = async (examId) => {
+  const loadEligibleStudents = async (examId, studentId) => {
     try {
       const response = await examsAPI.getExam(examId);
-      setEligibleStudents(response.eligibleStudents || []);
+      const students = response.eligibleStudents || [];
+      setEligibleStudents(students);
+      const student = studentId && students.find(item => String(item._id) === studentId);
+      if (student) setMarksSearch(student.admissionNo || student.fullName);
       setSelectedExam(response.exam);
       return true;
     } catch (error) {
@@ -876,12 +881,13 @@ const ExamManagement = () => {
     }
   };
 
-  const handleManageMarks = async (exam, preferredSubject) => {
+  const handleManageMarks = async (exam, preferredSubject, preferredStudent) => {
     setMarksTab('subject-entry');
     setMobileMarksIndex(0);
     setSelectedExam(exam);
     setSelectedSubjectForEntry(preferredSubject || getSubjectId(exam.subjects?.[0]) || '');
     setMarksSearch('');
+    setMarksStudentId(preferredStudent || '');
     setMarksStandard('');
     setMarksSort(defaultMarksSort);
     setMarksSaveStatus('');
@@ -890,7 +896,7 @@ const ExamManagement = () => {
     setMarksReady(false);
     setExamMarks([]);
     setMessage({ type: '', text: '' });
-    const rosterLoaded = await loadEligibleStudents(exam._id);
+    const rosterLoaded = await loadEligibleStudents(exam._id, preferredStudent);
     const marksLoaded = rosterLoaded && await loadExamMarks(exam._id, preferredSubject);
     setMarksReady(marksLoaded);
     if (!marksLoaded) setMessage({ type: 'danger', text: translateLabel('Unable to load marks. Close and reopen marks entry to try again.') });
@@ -900,16 +906,17 @@ const ExamManagement = () => {
   useEffect(() => {
     if (!pendingExamId || openingMarksFromLink.current) return;
     openingMarksFromLink.current = true;
-    handleManageMarks({ _id: pendingExamId }, pendingSubjectId).finally(() => {
+    handleManageMarks({ _id: pendingExamId }, pendingSubjectId, pendingStudentId).finally(() => {
       const next = new URLSearchParams(searchParams);
       next.delete('exam');
       next.delete('subject');
+      next.delete('student');
       setSearchParams(next, { replace: true });
       openingMarksFromLink.current = false;
     });
     // Opening a dashboard link is driven by its query parameters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingExamId, pendingSubjectId]);
+  }, [pendingExamId, pendingSubjectId, pendingStudentId]);
 
   const updateSubjectRow = (studentId, update) => {
     const previous = dirtyMarks.current.get(studentId) || subjectMarksGrid[studentId] || { divisionMarks: [], isPresent: true };
@@ -1213,8 +1220,10 @@ const ExamManagement = () => {
     ([ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL].includes(user?.role) || selectedSubjectPermission === 'edit');
   const selectedSubjectMaxMarks = selectedSubjectConfig?.maxMarks || 100;
   const marksStandards = useMemo(() => marksStandardOptions(eligibleStudents), [eligibleStudents]);
-  const filteredEligibleStudents = useMemo(() => getMarksRoster(eligibleStudents, marksSearch, marksStandard, marksSort),
-    [eligibleStudents, marksSearch, marksStandard, marksSort]);
+  const filteredEligibleStudents = useMemo(() => getMarksRoster(
+    marksStudentId ? eligibleStudents.filter(student => String(student._id) === marksStudentId) : eligibleStudents,
+    marksStudentId ? '' : marksSearch, marksStandard, marksSort
+  ), [eligibleStudents, marksSearch, marksStudentId, marksStandard, marksSort]);
   const changeMarksSort = key => {
     setMarksSort(previous => ({
       key,
@@ -2599,7 +2608,7 @@ const ExamManagement = () => {
                         <Form.Control
                           id="marks-entry-search"
                           value={marksSearch}
-                          onChange={(e) => { setMarksSearch(e.target.value); setMobileMarksIndex(0); }}
+                          onChange={(e) => { setMarksStudentId(''); setMarksSearch(e.target.value); setMobileMarksIndex(0); }}
                           placeholder={translateLabel("Name or admission no...")}
                         />
                       </Form.Group>

@@ -199,12 +199,21 @@ a.overview-stat:hover .overview-stat-top > svg { color: var(--app-primary); }
 }
 
 
-.overview-department-row details, .overview-pending-marks details { width: 100%; min-width: 0; }
-.overview-department-row summary, .overview-pending-marks summary { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.overview-department-row summary::before, .overview-pending-marks summary::before {
+.overview-department-row details { width: 100%; min-width: 0; }
+.overview-department-row summary { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+.overview-department-row summary::before {
   content: ''; width: 7px; height: 7px; flex: none; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(-45deg);
 }
-.overview-department-row details[open] summary::before, .overview-pending-marks details[open] summary::before { transform: rotate(45deg); }
-.overview-department-row details ul, .overview-pending-marks details ul { margin: 8px 0 2px 18px; }
-.overview-department-row details li, .overview-pending-marks details li { padding: 6px 0; font-size: .83rem; }
-.overview-pending-marks details a { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 18px; }
+.overview-department-row details[open] summary::before { transform: rotate(45deg); }
+.overview-department-row details ul { margin: 8px 0 2px 18px; }
+.overview-department-row details li { padding: 6px 0; font-size: .83rem; }
+.overview-pending-group { width: 100%; min-width: 0; }
+.overview-pending-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.overview-pending-heading h3 { margin: 0; font-size: .96rem; font-weight: 650; }
+.overview-pending-heading h3 span { display: block; margin-top: 3px; font-size: .82rem; font-weight: 400; }
+.overview-pending-heading strong { white-space: nowrap; }
+.overview-pending-group ul { margin: 9px 0 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--app-border-soft); }
+.overview-pending-group ul li { justify-content: space-between; padding: 7px 0; }
+.overview-pending-group a { display: inline-flex; align-items: center; gap: 6px; }
+.overview-pending-group a svg { flex: none; }
+.overview-pending-subject-link { margin-top: 8px; }

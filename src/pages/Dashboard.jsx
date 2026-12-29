@@ -151,20 +151,28 @@ function PendingMarks({ entries = [] }) {
   return (
     <Panel title="Pending marks entry">
       {!entries.length ? <Empty icon={ClipboardCheck}>{t('No pending marks for your assigned students')}</Empty> : (
-        <ul className="overview-pending-marks">{entries.map(entry => (
-          <li key={entry.examId + ':' + entry.subjectId}>
-            <details>
-              <summary>
-                <span><b>{entry.examName}</b><br />{entry.subjectName}</span>
-                <strong>{t('{count} pending', { count: format(entry.students.length) })}</strong>
-              </summary>
-              <ul>{entry.students.map(student => (
-                <li key={student._id}><span>{student.fullName}</span><span>{student.admissionNo}</span></li>
-              ))}</ul>
-              <Link to={'/exams?' + new URLSearchParams({ exam: entry.examId, subject: entry.subjectId })}>{t('Enter marks')}<ArrowRight size={15}/></Link>
-            </details>
-          </li>
-        ))}</ul>
+        <ul className="overview-pending-marks">{entries.map(entry => {
+          const marksUrl = (studentId) => '/exams?' + new URLSearchParams({
+            exam: entry.examId, subject: entry.subjectId, ...(studentId && { student: studentId })
+          });
+          return (
+            <li key={entry.examId + ':' + entry.subjectId}>
+              <div className="overview-pending-group">
+                <div className="overview-pending-heading">
+                  <h3>{entry.examName}<span>{entry.subjectName}</span></h3>
+                  <strong>{t('{count} pending', { count: format(entry.students.length) })}</strong>
+                </div>
+                <ul>{entry.students.map(student => (
+                  <li key={student._id}>
+                    <Link to={marksUrl(student._id)}>{student.fullName}<ArrowUpRight size={14} aria-hidden="true" /></Link>
+                    <span>{student.admissionNo}</span>
+                  </li>
+                ))}</ul>
+                <Link className="overview-pending-subject-link" to={marksUrl()}>{t('Enter marks')}<ArrowRight size={15} aria-hidden="true" /></Link>
+              </div>
+            </li>
+          );
+        })}</ul>
       )}
     </Panel>
   );
@@ -287,6 +295,7 @@ export default function Dashboard() {
           </div>
         </div>
       </section>
+      {teacher && !loading && !error && <PendingMarks entries={dashboard?.pendingMarks} />}
       {teacher && <MyStudents userId={user.id || user._id} />}
       {[ROLES.ADMIN, ROLES.PRINCIPAL, ROLES.CARETAKER, ROLES.TEACHER].includes(user?.role) &&
         <TodayAttendance canOpenProfiles={user.role !== ROLES.CARETAKER} />}
@@ -302,7 +311,6 @@ export default function Dashboard() {
         </div>
       ) : (
         <>
-          {teacher && <PendingMarks entries={dashboard?.pendingMarks} />}
           <section className="overview-stats" aria-label={t(teacher ? 'Assigned student statistics' : 'School statistics')}>
             <Stat icon={GraduationCap} label={t(teacher ? 'Assigned students' : 'Active students')} tone="green" href={route('/students')} value={format(teacher ? stats.students?.total : stats.students?.active)}/>
             {!teacher && <Stat icon={Contact} label={t('Teachers')} tone="blue" href={route('/teachers')} value={format(stats.teachers?.total)} detail={t('Active teaching staff')}/>}
