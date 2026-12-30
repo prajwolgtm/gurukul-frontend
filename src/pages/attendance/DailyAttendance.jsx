@@ -1,10 +1,11 @@
 import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { CalendarDays, ClipboardCheck, ListChecks, Search, Users } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from '../AcademicUI';
-import React, { useCallback, useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../../store/auth';
 import { ROLES } from '../../utils/roles';
 import api from '../../api/client';
+import { compareAdmissionNumbers } from '../../utils/admissionOrder';
 
 const DailyAttendance = () => {
   const { t: translateLabel } = usePageLanguage();
@@ -29,6 +30,9 @@ const DailyAttendance = () => {
   const [studentAttendanceForm, setStudentAttendanceForm] = useState({});
   const [selectedSession, setSelectedSession] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
+  const [shakhaFilter, setShakhaFilter] = useState('');
+  const [admissionOrder, setAdmissionOrder] = useState('asc');
   const [showSessionMarkingModal, setShowSessionMarkingModal] = useState(false);
   const [sessionMarkingData, setSessionMarkingData] = useState({});
 
@@ -234,9 +238,32 @@ const DailyAttendance = () => {
   };
 
   const canManageAttendance = user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.CARETAKER;
+  const { departments, shakhas } = useMemo(() => {
+    const departments = new Map();
+    const shakhas = new Map();
+    for (const { student } of students) {
+      const department = student?.department;
+      if (department?._id) departments.set(department._id, department.name);
+      if (departmentFilter && department?._id !== departmentFilter) continue;
+      for (const shakha of student?.subDepartments || []) {
+        if (shakha?._id) shakhas.set(shakha._id, shakha.name);
+      }
+    }
+    const byName = ([, a], [, b]) => a.localeCompare(b);
+    return { departments: [...departments].sort(byName), shakhas: [...shakhas].sort(byName) };
+  }, [students, departmentFilter]);
+
+  const orderedStudents = useMemo(() => [...students].sort((a, b) =>
+    compareAdmissionNumbers(a.student?.admissionNo, b.student?.admissionNo, admissionOrder) ||
+    (a.student?.fullName || '').localeCompare(b.student?.fullName || '')
+  ), [students, admissionOrder]);
+
   const search = studentSearch.trim().toLowerCase();
-  const visibleStudents = students.filter(({ student }) =>
-    !search || [student?.fullName, student?.admissionNo].some(value => String(value || '').toLowerCase().includes(search))
+  const filterActive = Boolean(search || departmentFilter || shakhaFilter);
+  const visibleStudents = orderedStudents.filter(({ student }) =>
+    (!departmentFilter || student?.department?._id === departmentFilter) &&
+    (!shakhaFilter || student?.subDepartments?.some(shakha => shakha?._id === shakhaFilter)) &&
+    (!search || [student?.fullName, student?.admissionNo].some(value => String(value || '').toLowerCase().includes(search)))
   );
   const quickSession = sessions.find(session => session.key === selectedSession) || sessions[0];
 
@@ -315,12 +342,41 @@ const DailyAttendance = () => {
           <div className="hostel-toolbar">
             <div>
               <h2>{translateLabel("Student register")}</h2>
-              <span>{visibleStudents.length}{studentSearch && translateLabel(" of {0}", { 0: students.length })}{" " + translateLabel("students ·") + " "}{sessions.length}{" " + translateLabel("sessions")}</span>
+              <span role="status">{visibleStudents.length}{filterActive && translateLabel(" of {0}", { 0: students.length })}{" " + translateLabel("students ·") + " "}{sessions.length}{" " + translateLabel("sessions")}</span>
             </div>
-            <div className="academic-search">
-              <Search size={17} aria-hidden="true" />
-              <input id="hostel-attendance-search" type="search" className="form-control" value={studentSearch}
-                aria-label={translateLabel("Find student")} onChange={event => setStudentSearch(event.target.value)} placeholder={translateLabel("Name or admission number")} />
+            <div className="hostel-register-filters">
+              <div>
+                <label className="form-label" htmlFor="hostel-attendance-search">{translateLabel("Find student")}</label>
+                <div className="academic-search">
+                  <Search size={17} aria-hidden="true" />
+                  <input id="hostel-attendance-search" type="search" className="form-control" value={studentSearch}
+                    onChange={event => setStudentSearch(event.target.value)} placeholder={translateLabel("Name or admission number")} />
+                </div>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="hostel-department">{translateLabel("Department")}</label>
+                <select id="hostel-department" className="form-select" value={departmentFilter}
+                  onChange={event => { setDepartmentFilter(event.target.value); setShakhaFilter(''); }}>
+                  <option value="">{translateLabel("All Vedas")}</option>
+                  {departments.map(([id, name]) => <option key={id} value={id}>{translateLabel(name)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="hostel-shakha">{translateLabel("Shakha")}</label>
+                <select id="hostel-shakha" className="form-select" value={shakhaFilter}
+                  onChange={event => setShakhaFilter(event.target.value)}>
+                  <option value="">{translateLabel("All Shakhas")}</option>
+                  {shakhas.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="form-label" htmlFor="hostel-admission-order">{translateLabel("Sort by admission number")}</label>
+                <select id="hostel-admission-order" className="form-select" value={admissionOrder}
+                  onChange={event => setAdmissionOrder(event.target.value)}>
+                  <option value="asc">{translateLabel("Ascending")}</option>
+                  <option value="desc">{translateLabel("Descending")}</option>
+                </select>
+              </div>
             </div>
           </div>
           <div>
@@ -714,7 +770,7 @@ const DailyAttendance = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {students.map((student, index) => {
+                    {orderedStudents.map((student, index) => {
                       const currentStatus = student.sessions?.[selectedSession]?.status || 'Present';
                       return (
                         <tr key={student.student?._id || student._id || index} className="hover:bg-slate-50">

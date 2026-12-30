@@ -223,6 +223,15 @@
 }
 .hostel-toolbar > div > h2 { font: inherit; font-weight: 650; font-size: 1.1rem; margin: 0; }
 .hostel-toolbar > div > span { font-size: .82rem; color: var(--academic-muted); }
+.hostel-register-filters {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.hostel-register-filters .form-label { margin-bottom: 5px; }
+.hostel-register-filters .academic-search { width: 100%; min-width: 0; }
 .hostel-grid {
   max-height: max(22rem, 58vh);
   overflow: auto;
