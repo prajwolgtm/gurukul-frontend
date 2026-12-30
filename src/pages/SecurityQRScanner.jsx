@@ -1,10 +1,11 @@
 import { useLanguage as usePageLanguage } from '../i18n/language';
 import { useState, useRef, useEffect } from 'react';
-import { Camera, CircleCheck, CircleX, History, Image, Keyboard, RefreshCw, ScanLine, Users, X } from 'lucide-react';
+import { Camera, History, Image, Keyboard, RefreshCw, ScanLine, Users, X } from 'lucide-react';
 import '../family.css';
 import { Html5Qrcode } from 'html5-qrcode';
 import api from '../api/client';
 import GateRegister from '../components/GateRegister';
+import GateScanResult from '../components/GateScanResult';
 
 const isSecureCameraContext = () => {
   if (typeof window === 'undefined') return true;
@@ -309,31 +310,23 @@ const SecurityQRScanner = () => {
   const verifyQRCode = async (qrData, action = 'entry') => {
     setLoading(true);
     setError('');
+    const showScanResult = data => setResult({
+      ...data,
+      scanAction: action,
+      request: data.request ? { ...data.request, qrData } : null
+    });
     try {
-      const response = await api.post('/requests/verify-qr', {
-        qrData,
-        action
-      });
-      
-      if (response.data.success) {
-        const nextResult = {
-          ...response.data,
-          request: response.data.request
-            ? { ...response.data.request, qrData }
-            : response.data.request
-        };
-        setResult(nextResult);
+      const { data } = await api.post('/requests/verify-qr', { qrData, action });
+      showScanResult(data);
+      if (data.success) {
         setRegisterRevision(value => value + 1);
         loadInsideVisitors();
         stopScanning();
-      } else {
-        setError(response.data.message || 'Verification failed');
-        setResult(null);
       }
     } catch (err) {
-      if (err.response?.data?.code === 'LATE_RETURN_BLOCKED') setRegisterRevision(value => value + 1);
-      setError(err.response?.data?.message || 'Error verifying QR code');
-      setResult(null);
+      const data = err.response?.data;
+      if (data?.code === 'LATE_RETURN_BLOCKED') setRegisterRevision(value => value + 1);
+      showScanResult(data || { success: false, message: 'Unable to verify the pass. Check the connection and scan again.' });
     } finally {
       setLoading(false);
     }
@@ -360,37 +353,16 @@ const SecurityQRScanner = () => {
       const response = await api.get(`/requests/verify-qr/${requestId}`);
       
       if (response.data.success && response.data.request) {
-        // Transform GET response to match POST verification response structure
-        const transformedResult = {
-          success: true,
-          valid: true,
-          message: 'Request found and verified',
-          request: {
-            requestId: response.data.request.requestId,
-            type: response.data.request.type,
-            student: response.data.request.student,
-            parent: response.data.request.parent,
-            qrData: null, // Not available from GET endpoint
-            visitDetails: response.data.request.type === 'visit' ? {
-              visitType: response.data.details.visitType,
-              approvedDate: response.data.details.approvedDate,
-              approvedStartTime: response.data.details.approvedStartTime,
-              approvedEndTime: response.data.details.approvedEndTime,
-              approvedVenue: response.data.details.approvedVenue,
-              entryTime: response.data.request.qrPass?.entryTime,
-              exitTime: response.data.request.qrPass?.exitTime
-            } : null,
-            leaveDetails: response.data.request.type === 'leave' ? {
-              leaveType: response.data.details.leaveType,
-              startDate: response.data.details.startDate,
-              endDate: response.data.details.endDate,
-              reason: response.data.details.reason
-            } : null
-          },
-          manual: true
-        };
-        
-        setResult(transformedResult);
+        const { summary, request, details } = response.data;
+        setResult({
+          manual: true,
+          request: summary || {
+            ...request,
+            qrData: null,
+            visitDetails: request.type === 'visit' ? details : null,
+            leaveDetails: request.type === 'leave' ? details : null
+          }
+        });
       } else {
         setError(response.data.message || 'Request verification failed');
       }
@@ -618,171 +590,8 @@ const SecurityQRScanner = () => {
           </div>
         )}
 
-        {result && (
-          <div className="family-panel scanner-block">
-            <div className="scanner-header">
-              <h2 className="text-2xl font-bold text-slate-800">
-                {result.valid ? <><CircleCheck size={20} />{" " + translateLabel("Verification successful")}</> : <><CircleX size={20} />{" " + translateLabel("Verification failed")}</>}
-              </h2>
-              <button
-                onClick={reset}
-                className="btn btn-outline-secondary"
-              >
-                {translateLabel("Scan Another")}
-              </button>
-            </div>
-
-            {result.valid && result.request && (
-              <div className="space-y-4">
-                <div className={result.request.redAlert ? 'alert alert-danger' : 'bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-xl'}>
-                  <p className="font-semibold mb-2">{translateLabel(result.message)}</p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div>
-                      <p className="font-medium text-slate-700">{translateLabel("Request ID:")}</p>
-                      <p className="text-slate-800">{result.request.requestId}</p>
-                    </div>
-                    <div>
-                      <p className="font-medium text-slate-700">{translateLabel("Type:")}</p>
-                      <p className="text-slate-800 capitalize">{result.request.type}</p>
-                    </div>
-                    {result.request.student && (
-                      <>
-                        <div>
-                          <p className="font-medium text-slate-700">{translateLabel("Student:")}</p>
-                          <p className="text-slate-800">{result.request.student.name}</p>
-                        </div>
-                        <div>
-                          <p className="font-medium text-slate-700">{translateLabel("Admission No:")}</p>
-                          <p className="text-slate-800">{result.request.student.admissionNo}</p>
-                        </div>
-                      </>
-                    )}
-                    <div>
-                      <p className="font-medium text-slate-700">{translateLabel("Parent:")}</p>
-                      <p className="text-slate-800">{result.request.parent?.name || translateLabel("N/A")}</p>
-                    </div>
-                    <div>
-                      <p className="font-medium text-slate-700">{translateLabel("Phone:")}</p>
-                      <p className="text-slate-800">{result.request.parent?.phone || translateLabel("N/A")}</p>
-                    </div>
-                  </div>
-                </div>
-
-                {result.request.type === 'visit' && result.request.visitDetails && (
-                  <div className="bg-slate-50 rounded-xl p-4">
-                    <h3 className="font-semibold text-slate-800 mb-3">{translateLabel("Visit Details")}</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <p className="font-medium text-slate-600">{translateLabel("Date:")}</p>
-                        <p className="text-slate-800">
-                          {new Date(result.request.visitDetails.approvedDate).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-600">{translateLabel("Time:")}</p>
-                        <p className="text-slate-800">
-                          {result.request.visitDetails.approvedStartTime} - {result.request.visitDetails.approvedEndTime}
-                        </p>
-                      </div>
-                      {result.request.visitDetails.approvedVenue && (
-                        <div>
-                          <p className="font-medium text-slate-600">{translateLabel("Venue:")}</p>
-                          <p className="text-slate-800">{result.request.visitDetails.approvedVenue}</p>
-                        </div>
-                      )}
-                      {result.request.visitDetails.entryTime && (
-                        <div>
-                          <p className="font-medium text-emerald-600">{translateLabel("Entry Time:")}</p>
-                          <p className="text-emerald-800">
-                            {new Date(result.request.visitDetails.entryTime).toLocaleString()}
-                          </p>
-                        </div>
-                      )}
-                      {result.request.visitDetails.exitTime && (
-                        <div>
-                          <p className="font-medium text-amber-600">{translateLabel("Exit Time:")}</p>
-                          <p className="text-amber-800">
-                            {new Date(result.request.visitDetails.exitTime).toLocaleString()}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    
-                    {!result.request.visitDetails.exitTime && (
-                      <div className="mt-4">
-                        {!result.request.qrData && result.manual && (
-                          <div className="mb-3 p-3 bg-amber-50 border-l-4 border-amber-500 text-amber-800 text-sm rounded">
-                            <strong>{translateLabel("Note:")}</strong>{" " + translateLabel("To record entry/exit, please scan the actual QR code from the parent's phone, not just lookup by request ID.")}
-                          </div>
-                        )}
-                        <div className="flex gap-3">
-                          {!result.request.visitDetails.entryTime && (
-                            <button
-                              onClick={() => {
-                                if (result.request.qrData) {
-                                  verifyQRCode(result.request.qrData, 'entry');
-                                } else {
-                                  setError('Please scan the QR code to record entry. QR data is required for verification.');
-                                }
-                              }}
-                              disabled={loading || !result.request.qrData}
-                              className="flex-1 px-4 py-2 bg-emerald-600 text-white rounded-lg font-semibold hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {translateLabel("Record Entry")}
-                            </button>
-                          )}
-                          {result.request.visitDetails.entryTime && (
-                            <button
-                              onClick={() => {
-                                if (result.request.qrData) {
-                                  verifyQRCode(result.request.qrData, 'exit');
-                                } else {
-                                  setError('Please scan the QR code to record exit. QR data is required for verification.');
-                                }
-                              }}
-                              disabled={loading || !result.request.qrData}
-                              className="flex-1 px-4 py-2 bg-amber-600 text-white rounded-lg font-semibold hover:bg-amber-700 disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                              {translateLabel("Record Exit")}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {result.request.type === 'leave' && result.request.leaveDetails && (
-                  <div className="bg-slate-50 rounded-xl p-4">
-                    <h3 className="font-semibold text-slate-800 mb-3">{translateLabel("Leave Details")}</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <p className="font-medium text-slate-600">{translateLabel("Leave Type:")}</p>
-                        <p className="text-slate-800 capitalize">{result.request.leaveDetails.leaveType.replace('_', ' ')}</p>
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-600">{translateLabel("Start Date:")}</p>
-                        <p className="text-slate-800">
-                          {new Date(result.request.leaveDetails.startDate).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-600">{translateLabel("End Date:")}</p>
-                        <p className="text-slate-800">
-                          {new Date(result.request.leaveDetails.endDate).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div>
-                        <p className="font-medium text-slate-600">{translateLabel("Reason:")}</p>
-                        <p className="text-slate-800">{result.request.leaveDetails.reason}</p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+        {result && <GateScanResult result={result} loading={loading} onReset={reset}
+          onVisitorExit={code => verifyQRCode(code, 'exit')} />}
 
         {loading && (
           <div className="family-empty" role="status">
