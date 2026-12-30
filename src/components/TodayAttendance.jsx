@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarOff, HeartPulse, UserMinus } from 'lucide-react';
+import { CalendarOff, ChevronRight, HeartPulse, UserMinus } from 'lucide-react';
 import api from '../api/client';
 import { useLanguage } from '../i18n/language';
 
@@ -18,6 +18,50 @@ function rowDetails(row, category, t, date) {
     return t('Approved leave · {start} to {end}', { start: date(row.approvedLeave.start), end: date(row.approvedLeave.end) });
   }
   return row.sessions.map(key => t(sessionLabel(key))).join(', ');
+}
+
+function StudentIdentity({ student, canOpenProfiles }) {
+  return (
+    <div>
+      {canOpenProfiles ? <Link to={'/students/' + student.id + '/profile'}>{student.name}</Link> : <b>{student.name}</b>}
+      <small>{student.admissionNo}</small>
+    </div>
+  );
+}
+
+function AbsencesBySession({ students, sessionOrder = [], canOpenProfiles }) {
+  const { t, format } = useLanguage();
+  const groups = new Map();
+  for (const student of students) {
+    for (const key of new Set(student.sessions || [])) {
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(student);
+    }
+  }
+  const keys = [...new Set([...sessionOrder, ...groups.keys()])].filter(key => groups.has(key));
+
+  return (
+    <div className="today-absence-sessions">
+      {keys.map(key => {
+        const label = t(sessionLabel(key));
+        const absent = groups.get(key);
+        return (
+          <details key={key} className="today-absence-session">
+            <summary>
+              <ChevronRight size={16} aria-hidden="true" />
+              <span>{label}</span>
+              <strong>{t('{count} absent', { count: format(absent.length) })}</strong>
+            </summary>
+            <ul aria-label={label}>
+              {absent.map(student => (
+                <li key={student.id}><StudentIdentity student={student} canOpenProfiles={canOpenProfiles} /></li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
+    </div>
+  );
 }
 
 export default function TodayAttendance({ canOpenProfiles }) {
@@ -76,14 +120,13 @@ export default function TodayAttendance({ canOpenProfiles }) {
             <h3>{t(current.label)}</h3>
             {selected === 'sick' && <p>{t('Sick entries stay here until staff mark the student well in their profile.')}</p>}
             {selected !== 'sick' && !data.hasAttendance && <p>{t('Hostel attendance has not been recorded today.')}</p>}
-            {students.length === 0 ? <p className="mb-0">{t(current.empty)}</p> : (
+            {students.length === 0 ? <p className="mb-0">{t(current.empty)}</p> : selected === 'absent' ? (
+              <AbsencesBySession students={students} sessionOrder={data.sessionOrder} canOpenProfiles={canOpenProfiles} />
+            ) : (
               <ul aria-label={t(current.label)}>
                 {students.map(student => (
                   <li key={student.id}>
-                    <div>
-                      {canOpenProfiles ? <Link to={'/students/' + student.id + '/profile'}>{student.name}</Link> : <b>{student.name}</b>}
-                      <small>{student.admissionNo}</small>
-                    </div>
+                    <StudentIdentity student={student} canOpenProfiles={canOpenProfiles} />
                     <span>{rowDetails(student, selected, t, date)}</span>
                   </li>
                 ))}
