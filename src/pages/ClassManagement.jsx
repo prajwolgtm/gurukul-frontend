@@ -2,6 +2,8 @@ import { useLanguage as usePageLanguage } from '../i18n/language';
 import { BookOpen, CalendarDays, Plus, Search } from 'lucide-react';
 import { AcademicHeader, AcademicEmpty } from './AcademicUI';
 import TouchMultiSelect from '../components/TouchMultiSelect';
+import CustomAudienceBuilder, { STANDARD_OPTIONS } from '../components/CustomAudienceBuilder';
+import OptionTileGrid from '../components/OptionTileGrid';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal, Badge,
@@ -17,21 +19,34 @@ import studentsAPI from '../api/students';
 import classesAPI from '../api/classes';
 // Removed old attendance imports - using simplified API
 
-// Standard options
-const STANDARD_OPTIONS = [
-  'Pratham 1st Year',
-  'Pratham 2nd Year',
-  'Pratham 3rd Year',
-  'Pravesh 1st Year',
-  'Pravesh 2nd Year',
-  'Moola 1st Year',
-  'Moola 2nd Year',
-  'B.A. 1st Year',
-  'B.A. 2nd Year',
-  'B.A. 3rd Year',
-  'M.A. 1st Year',
-  'M.A. 2nd Year'
+const audienceModes = [
+  ['department', 'Entire Veda', 'One or more Vedas'],
+  ['departmentStandard', 'Veda + Standard', 'One Veda, one class level'],
+  ['subDepartment', 'Shakha(s)', 'One Veda, multiple Shakhas'],
+  ['batch', 'Batch(es)', 'One Veda, multiple batches'],
+  ['standard', 'Standard(s)', 'Across Vedas by standard'],
+  ['custom', 'Custom Audience', 'Mix rules and manual students']
 ];
+
+const emptyClassAudience = {
+  selectionType: 'department', targetDepartment: '', targetDepartments: [],
+  targetSubDepartments: [], targetBatches: [], targetStandards: [],
+  targetDepartmentStandard: '', customStudents: [], audienceCriteria: []
+};
+
+function classAudiencePayload(form) {
+  const { selectionType, targetDepartment, targetDepartments, targetSubDepartments,
+    targetBatches, targetStandards, targetDepartmentStandard, customStudents, audienceCriteria } = form;
+  return {
+    selectionType,
+    ...(selectionType === 'department' && { targetDepartments }),
+    ...(selectionType === 'departmentStandard' && { department: targetDepartment, targetDepartmentStandard }),
+    ...(selectionType === 'subDepartment' && { department: targetDepartment, subDepartments: targetSubDepartments }),
+    ...(selectionType === 'batch' && { department: targetDepartment, batches: targetBatches }),
+    ...(selectionType === 'standard' && { targetStandards }),
+    ...(selectionType === 'custom' && { customStudents, audienceCriteria })
+  };
+}
 
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const startTime = ({ schedule }) => schedule.startTime || schedule.sessionStartTime || '';
@@ -121,6 +136,9 @@ const ClassManagement = () => {
 
   // Modals
   const [showCreateClass, setShowCreateClass] = useState(false);
+  const [audiencePreview, setAudiencePreview] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [createError, setCreateError] = useState('');
   const [showEditClass, setShowEditClass] = useState(false);
   const [showClassDetails, setShowClassDetails] = useState(false);
   const [showMarkAttendance, setShowMarkAttendance] = useState(false);
@@ -156,12 +174,7 @@ const ClassManagement = () => {
     className: '',
     subject: '',
     description: '',
-    // Student selection - same as exam
-    selectionType: 'department',
-    targetDepartment: '',
-    targetSubDepartments: [],
-    targetBatches: [],
-    customStudents: [],
+    ...emptyClassAudience,
     // Class-specific fields
     schedule: {
       dayOfWeek: [],
@@ -411,8 +424,32 @@ const ClassManagement = () => {
     }
   };
 
+  const audiencePayload = classAudiencePayload(classForm);
+  const audienceKey = JSON.stringify(audiencePayload);
+  const currentPreview = audiencePreview?.key === audienceKey ? audiencePreview : null;
+  const setAudienceField = (name, value) => setClassForm(previous => ({ ...previous, [name]: value }));
+  const toggleAudienceOption = (name, value) => setClassForm(previous => {
+    const selected = previous[name];
+    const next = selected.includes(value) ? selected.filter(id => id !== value) : [...selected.filter(id => id !== '__all__'), value];
+    return { ...previous, [name]: value === '__all__' && !selected.includes(value) ? ['__all__'] : next };
+  });
+
+  const previewClassAudience = async () => {
+    setPreviewLoading(true);
+    setAudiencePreview(null);
+    try {
+      const { data } = await api.post('/classes/preview-students', audiencePayload);
+      setAudiencePreview({ ...data, key: audienceKey });
+    } catch (error) {
+      setAudiencePreview({ key: audienceKey, error: error.response?.data?.message || 'Could not preview students' });
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   const handleCreateClass = async (e) => {
     e.preventDefault();
+    setCreateError('');
     setLoading(true);
     try {
       // Prepare class data - same structure as exam
@@ -420,43 +457,13 @@ const ClassManagement = () => {
         className: classForm.className,
         subject: classForm.subject,
         description: classForm.description,
-        // Student selection - same as exam (backend will fetch students based on these)
-        selectionType: classForm.selectionType,
-        department: classForm.selectionType === 'department' ? classForm.targetDepartment : 
-                    (classForm.selectionType === 'subDepartment' || classForm.selectionType === 'batch') ? classForm.targetDepartment : undefined,
-        subDepartments: classForm.selectionType === 'subDepartment' ? classForm.targetSubDepartments : undefined,
-        batches: classForm.selectionType === 'batch' ? classForm.targetBatches : undefined,
-        customStudents: classForm.selectionType === 'custom' ? classForm.customStudents : undefined,
+        ...classAudiencePayload(classForm),
         // Class-specific fields
         schedule: classForm.schedule,
         academicInfo: classForm.academicInfo,
         classTeacher: classForm.classTeacher || user.id,
         createdBy: user.id
       };
-      
-      console.log('📤 Sending class creation data:', {
-        selectionType: classData.selectionType,
-        department: classData.department,
-        subDepartments: classData.subDepartments,
-        batches: classData.batches
-      });
-      
-      // Validate selection criteria
-      if (classForm.selectionType === 'department' && !classForm.targetDepartment) {
-        setError('Please select a department');
-        setLoading(false);
-        return;
-      }
-      if (classForm.selectionType === 'subDepartment' && (!classForm.targetDepartment || !classForm.targetSubDepartments || classForm.targetSubDepartments.length === 0)) {
-        setError('Please select a department and at least one sub-department');
-        setLoading(false);
-        return;
-      }
-      if (classForm.selectionType === 'batch' && (!classForm.targetDepartment || !classForm.targetBatches || classForm.targetBatches.length === 0)) {
-        setError('Please select a department and at least one batch');
-        setLoading(false);
-        return;
-      }
       
       const response = await api.post('/classes', classData);
       if (response.data.success) {
@@ -466,10 +473,10 @@ const ClassManagement = () => {
         resetForm();
         loadClasses();
       } else {
-        setError(response.data.message || 'Failed to create class');
+        setCreateError(response.data.message || 'Failed to create class');
       }
     } catch (error) {
-      setError('Failed to create class: ' + error.message);
+      setCreateError(error.response?.data?.message || 'Failed to create class');
     } finally {
       setLoading(false);
     }
@@ -705,15 +712,13 @@ const ClassManagement = () => {
 
 
   const resetForm = () => {
+    setAudiencePreview(null);
+    setCreateError('');
     setClassForm({
       className: '',
       subject: '',
       description: '',
-      selectionType: 'department',
-      targetDepartment: '',
-      targetSubDepartments: [],
-      targetBatches: [],
-      customStudents: [],
+      ...emptyClassAudience,
       schedule: {
         dayOfWeek: [],
         startTime: '',
@@ -723,7 +728,7 @@ const ClassManagement = () => {
         building: ''
       },
       academicInfo: {
-        academicYear: '2024-2025',
+        academicYear: currentAcademicYear,
         standard: '',
         term: 'annual'
       },
@@ -946,8 +951,8 @@ const ClassManagement = () => {
               </Button>
             )}
             {/* Create Class - Available to admins, principals, and HODs */}
-            {(user?.role === ROLES.ADMIN || user?.role === ROLES.PRINCIPAL || user?.role === ROLES.HOD) && (
-              <Button variant="primary" onClick={() => setShowCreateClass(true)}>
+            {canCreate && (
+              <Button variant="primary" onClick={() => { resetForm(); setShowCreateClass(true); }}>
                 <Plus size={16} aria-hidden="true" />{" " + translateLabel("Create class")}
               </Button>
             )}
@@ -1321,7 +1326,7 @@ const ClassManagement = () => {
       </Tabs>
 
       {/* Create Class Modal */}
-      <Modal show={showCreateClass} onHide={() => setShowCreateClass(false)} size="lg">
+      <Modal show={showCreateClass} onHide={() => setShowCreateClass(false)} size="xl" fullscreen="sm-down">
         <Modal.Header closeLabel={translateLabel("Close")} closeButton>
           <Modal.Title>{translateLabel("Create New Class")}</Modal.Title>
         </Modal.Header>
@@ -1557,116 +1562,92 @@ const ClassManagement = () => {
             
             <hr />
             <h6 className="mb-3">{translateLabel("Student Selection")}</h6>
-            <Form.Group className="mb-3">
-              <Form.Label>{translateLabel("Selection Type *")}</Form.Label>
-              <Form.Select
-                name="selectionType"
-                value={classForm.selectionType}
-                onChange={handleClassFormChange}
-                required
-              >
-                <option value="department">{translateLabel("Entire Department")}</option>
-                <option value="subDepartment">{translateLabel("Sub-Department(s)")}</option>
-                <option value="batch">{translateLabel("Batch(es)")}</option>
-                <option value="custom">{translateLabel("Custom Student Selection")}</option>
-              </Form.Select>
-            </Form.Group>
+            {createError && <Alert variant="danger">{translateLabel(createError)}</Alert>}
+            <div className="selection-mode-grid mb-3">
+              {audienceModes.map(([mode, label, detail]) => (
+                <button type="button" key={mode}
+                  aria-pressed={classForm.selectionType === mode}
+                  className={`selection-mode-card ${classForm.selectionType === mode ? 'selected' : ''}`}
+                  onClick={() => setClassForm(previous => ({ ...previous, ...emptyClassAudience, selectionType: mode }))}>
+                  <strong>{translateLabel(label)}</strong>
+                  <span>{translateLabel(detail)}</span>
+                </button>
+              ))}
+            </div>
 
             {classForm.selectionType === 'department' && (
-              <Form.Group className="mb-3">
-                <Form.Label>{translateLabel("Department *")}</Form.Label>
-                <Form.Select
-                  name="targetDepartment"
-                  value={classForm.targetDepartment}
-                  onChange={handleClassFormChange}
-                  required
-                >
-                  <option value="">{translateLabel("Select Department")}</option>
-                  {departments.map(dept => (
-                    <option key={dept._id} value={dept._id}>
-                      {dept.name} ({dept.code})
-                    </option>
-                  ))}
+              <OptionTileGrid items={[{ value: '__all__', name: 'All Vedas' }, ...departments]}
+                selected={classForm.targetDepartments} onToggle={id => toggleAudienceOption('targetDepartments', id)}
+                getLabel={item => translateLabel(item.name)} />
+            )}
+            {['departmentStandard', 'subDepartment', 'batch'].includes(classForm.selectionType) && (
+              <Form.Group className="mb-3" controlId="class-audience-veda">
+                <Form.Label>{translateLabel("Veda")}</Form.Label>
+                <Form.Select value={classForm.targetDepartment} onChange={event => {
+                  const selected = event.target.value;
+                  setClassForm(previous => ({
+                    ...previous, targetDepartment: selected, targetSubDepartments: [], targetBatches: []
+                  }));
+                }}>
+                  <option value="">{translateLabel("Select Veda")}</option>
+                  {departments.map(dept => <option key={dept._id} value={dept._id}>{dept.name}</option>)}
                 </Form.Select>
               </Form.Group>
             )}
-
-            {classForm.selectionType === 'subDepartment' && (
-              <>
-                <Form.Group className="mb-3">
-                  <Form.Label>{translateLabel("Department *")}</Form.Label>
-                  <Form.Select
-                    name="targetDepartment"
-                    value={classForm.targetDepartment}
-                    onChange={handleClassFormChange}
-                    required
-                  >
-                    <option value="">{translateLabel("Select Department")}</option>
-                    {departments.map(dept => (
-                      <option key={dept._id} value={dept._id}>
-                        {dept.name} ({dept.code})
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-                <Form.Group className="mb-3">
-                  <TouchMultiSelect label={translateLabel("Shakhas *")} value={classForm.targetSubDepartments} disabled={!classForm.targetDepartment}
-                    onChange={selected => setClassForm(previous => ({ ...previous, targetSubDepartments: selected }))}>
-                    {subDepartments.map(subDept => (
-                      <option key={subDept._id} value={subDept._id}>
-                        {subDept.name} ({subDept.code})
-                  </option>
-                ))}
-                  </TouchMultiSelect>
-            </Form.Group>
-              </>
-            )}
-            
-            {classForm.selectionType === 'batch' && (
-              <>
-            <Form.Group className="mb-3">
-                  <Form.Label>{translateLabel("Department *")}</Form.Label>
-                  <Form.Select
-                    name="targetDepartment"
-                    value={classForm.targetDepartment}
-                    onChange={handleClassFormChange}
-                    required
-                  >
-                    <option value="">{translateLabel("Select Department")}</option>
-                    {departments.map(dept => (
-                      <option key={dept._id} value={dept._id}>
-                        {dept.name} ({dept.code})
-                      </option>
-                    ))}
-                  </Form.Select>
-                </Form.Group>
-                <Form.Group className="mb-3">
-                  <TouchMultiSelect label={translateLabel("Batches *")} value={classForm.targetBatches} disabled={!classForm.targetDepartment}
-                    onChange={selected => setClassForm(previous => ({ ...previous, targetBatches: selected }))}>
-                    {batches.map(batch => (
-                      <option key={batch._id} value={batch._id}>
-                        {batch.name} ({batch.code}) - {batch.academicYear}
-                      </option>
-                    ))}
-                  </TouchMultiSelect>
-                </Form.Group>
-              </>
-            )}
-
-            {classForm.selectionType === 'custom' && (
-              <Form.Group className="mb-3">
-                <Form.Label>{translateLabel("Custom Students")}</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  placeholder={translateLabel("Custom student selection will be implemented with a student picker component")}
-                  disabled
-                />
-              <Form.Text className="text-muted">
-                  {translateLabel("Custom student selection feature coming soon")}
-                </Form.Text>
+            {classForm.selectionType === 'departmentStandard' && (
+              <Form.Group className="mb-3" controlId="class-audience-standard">
+                <Form.Label>{translateLabel("Standard")}</Form.Label>
+                <Form.Select value={classForm.targetDepartmentStandard}
+                  onChange={event => setAudienceField('targetDepartmentStandard', event.target.value)}>
+                  <option value="">{translateLabel("Select Standard")}</option>
+                  {STANDARD_OPTIONS.map(standard => <option key={standard}>{standard}</option>)}
+                </Form.Select>
               </Form.Group>
             )}
+            {classForm.selectionType === 'subDepartment' && classForm.targetDepartment && (
+              <OptionTileGrid items={subDepartments} selected={classForm.targetSubDepartments}
+                onToggle={id => toggleAudienceOption('targetSubDepartments', id)} getLabel={item => item.name} />
+            )}
+            {classForm.selectionType === 'batch' && classForm.targetDepartment && (
+              <OptionTileGrid items={batches} selected={classForm.targetBatches}
+                onToggle={id => toggleAudienceOption('targetBatches', id)}
+                getLabel={item => item.name} getMeta={item => item.academicYear} />
+            )}
+            {classForm.selectionType === 'standard' && (
+              <OptionTileGrid items={STANDARD_OPTIONS.map(standard => ({ value: standard, name: standard }))}
+                selected={classForm.targetStandards} onToggle={value => toggleAudienceOption('targetStandards', value)}
+                getLabel={item => item.name} />
+            )}
+            {classForm.selectionType === 'custom' && (
+              <CustomAudienceBuilder description="Mix Veda, Shakha, Batch, Standard, and manually selected students in one class."
+                departments={departments}
+                customAudienceRules={classForm.audienceCriteria}
+                customStudents={classForm.customStudents}
+                onRulesChange={rules => setAudienceField('audienceCriteria', rules)}
+                onStudentsChange={students => setAudienceField('customStudents', students)} />
+            )}
+            <Card className="exam-audience-preview mt-3">
+              <Card.Body>
+                <Button variant="outline-primary" type="button" disabled={previewLoading} onClick={previewClassAudience}>
+                  {translateLabel(previewLoading ? 'Checking...' : 'Preview Students')}
+                </Button>
+                {currentPreview?.error && <p role="alert" className="text-danger mt-2 mb-0">{translateLabel(currentPreview.error)}</p>}
+                {currentPreview?.success && (
+                  <div className="exam-preview-results" role="status">
+                    <div className="exam-preview-count">
+                      <strong>{currentPreview.totalStudents}</strong><span>{translateLabel("students matched")}</span>
+                    </div>
+                    {currentPreview.students.length > 0 && <div className="exam-preview-list">
+                      {currentPreview.students.map(student => (
+                        <div className="exam-preview-student" key={student._id}>
+                          <strong>{student.fullName}</strong><small>{student.admissionNo}</small>
+                        </div>
+                      ))}
+                    </div>}
+                  </div>
+                )}
+              </Card.Body>
+            </Card>
 
             <hr />
             <h6 className="mb-3">{translateLabel("Teacher Assignment")}</h6>
@@ -1681,7 +1662,7 @@ const ClassManagement = () => {
               >
                 <option value="">{translateLabel("Select Teacher")}</option>
                 {teachers.map(teacher => {
-                  const teacherId = teacher._id || teacher.user?._id || teacher.id;
+                  const teacherId = teacher.user?._id || teacher.user || teacher._id || teacher.id;
                   const teacherName = teacher.user?.fullName || teacher.fullName || teacher.personalInfo?.fullName || teacher.email;
                   return (
                     <option key={teacherId} value={teacherId}>

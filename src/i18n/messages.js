@@ -1,5 +1,7 @@
 // English labels are the default. Record names are translated only for known Veda department labels.
 export default {
+  'Mix Veda, Shakha, Batch, Standard, and manually selected students in one class.': ['एक कक्षा में वेद, शाखा, बैच, स्तर और अलग से चुने गए विद्यार्थियों को मिलाएँ।', 'ಒಂದೇ ತರಗತಿಯಲ್ಲಿ ವೇದ, ಶಾಖೆ, ಬ್ಯಾಚ್, ಹಂತ ಮತ್ತು ಪ್ರತ್ಯೇಕವಾಗಿ ಆಯ್ದ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಿ.'],
+  'Choose a valid class student selection.': ['कक्षा के लिए विद्यार्थियों का मान्य चयन करें।', 'ತರಗತಿಗೆ ಮಾನ್ಯವಾದ ವಿದ್ಯಾರ್ಥಿಗಳ ಆಯ್ಕೆಯನ್ನು ಮಾಡಿ.'],
   'Language': ['भाषा', 'ಭಾಷೆ'],
   'Dashboard': ['डैशबोर्ड', 'ಡ್ಯಾಶ್‌ಬೋರ್ಡ್'],
   'Workspace': ['कार्य क्षेत्र', 'ಕಾರ್ಯಸ್ಥಳ'],
