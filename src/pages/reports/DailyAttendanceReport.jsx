@@ -5,13 +5,21 @@ import { useEffect, useState } from 'react';
 import { Card, Row, Col, Spinner, Alert, Badge, Button, Form, Table } from 'react-bootstrap';
 import api from '../../api/client';
 
+const todayInIndia = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+
 const DailyAttendanceReport = () => {
   const { t: translateLabel } = usePageLanguage();
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState(todayInIndia);
+  const [reportMode, setReportMode] = useState('day');
+  const [startDate, setStartDate] = useState(todayInIndia);
+  const [endDate, setEndDate] = useState(todayInIndia);
   const [attendanceData, setAttendanceData] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [downloading, setDownloading] = useState(false);
+  const range = reportMode === 'range';
+  const validPeriod = range ? startDate && endDate && startDate <= endDate : Boolean(selectedDate);
+  const recordedRows = (attendanceData?.attendanceRecords || []).filter(record => record._id);
 
   const loadAttendance = async () => {
     if (!selectedDate) {
@@ -37,60 +45,35 @@ const DailyAttendanceReport = () => {
   };
 
   useEffect(() => {
-    if (selectedDate) {
-      loadAttendance();
-    }
-  }, [selectedDate]);
+    if (selectedDate && !range) loadAttendance();
+  }, [selectedDate, range]);
 
-  const handleDownloadPDF = async () => {
-    if (!selectedDate) {
-      setError('Please select a date');
-      return;
-    }
-
+  const downloadReport = async format => {
+    if (!validPeriod) return;
     setDownloading(true);
+    setError('');
     try {
-      const response = await api.get(`/attendance/report/daily/${selectedDate}/pdf`, {
-        responseType: 'blob'
+      const path = range ? 'range' : selectedDate;
+      const { data } = await api.get(`/attendance/report/daily/${path}/${format}`, {
+        responseType: 'blob',
+        params: range ? { startDate, endDate } : undefined
       });
-      
-      // Create blob link to download
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const periodName = range ? `${startDate}_to_${endDate}` : selectedDate;
+      const url = window.URL.createObjectURL(data);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `daily_attendance_${selectedDate}.pdf`);
+      link.download = `daily_attendance_${periodName}.${format === 'excel' ? 'xlsx' : 'pdf'}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
-    } catch (e) {
-      setError(e?.response?.data?.message || e.message || 'Failed to download PDF');
-    } finally {
-      setDownloading(false);
-    }
-  };
-
-  const handleDownloadExcel = async () => {
-    if (!selectedDate) {
-      setError('Please select a date');
-      return;
-    }
-
-    setDownloading(true);
-    try {
-      const response = await api.get(`/attendance/report/daily/${selectedDate}/excel`, {
-        responseType: 'blob'
-      });
-      
-      // Create blob link to download
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', `daily_attendance_${selectedDate}.xlsx`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (e) {
-      setError(e?.response?.data?.message || e.message || 'Failed to download Excel');
+      setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      const payload = error.response?.data;
+      let message = payload?.message;
+      if (payload instanceof Blob) {
+        try { message = JSON.parse(await payload.text()).message; } catch { /* Fall back to the generic download error. */ }
+      }
+      setError(message || 'Could not download the attendance report.');
     } finally {
       setDownloading(false);
     }
@@ -103,8 +86,8 @@ const DailyAttendanceReport = () => {
       'Sick': { bg: 'warning', text: 'Sick' },
       'Leave': { bg: 'info', text: 'Leave' }
     };
-    const statusInfo = statusMap[status] || { bg: 'secondary', text: status || 'N/A' };
-    return <Badge bg={statusInfo.bg}>{statusInfo.text}</Badge>;
+    const statusInfo = statusMap[status] || { bg: 'secondary', text: status || 'Unrecorded' };
+    return <Badge bg={statusInfo.bg}>{translateLabel(statusInfo.text)}</Badge>;
   };
 
   const getOverallStatusBadge = (status) => {
@@ -120,20 +103,20 @@ const DailyAttendanceReport = () => {
 
   return (
     <div className="academic-page">
-      <AcademicHeader title={translateLabel("Daily attendance")} description={translateLabel("Review session records or export the register for a specific day.")}>
+      <AcademicHeader title={translateLabel("Daily attendance")} description={translateLabel("Review a daily register or download attendance for a date range.")}>
             <Button
               variant="outline-primary"
               size="sm"
-              onClick={handleDownloadPDF}
-              disabled={!attendanceData || downloading}
+              onClick={() => downloadReport('pdf')}
+              disabled={!validPeriod || downloading}
             >
               {downloading ? <Spinner size="sm" /> : <><FileDown size={16} aria-hidden="true" />{" " + translateLabel("Download PDF")}</>}
             </Button>
             <Button
               variant="outline-success"
               size="sm"
-              onClick={handleDownloadExcel}
-              disabled={!attendanceData || downloading}
+              onClick={() => downloadReport('excel')}
+              disabled={!validPeriod || downloading}
             >
               {downloading ? <Spinner size="sm" /> : <><Sheet size={16} aria-hidden="true" />{" " + translateLabel("Download Excel")}</>}
             </Button>
@@ -142,22 +125,55 @@ const DailyAttendanceReport = () => {
         <Card.Body>
           <Row className="g-3 align-items-end">
             <Col md={4}>
-              <Form.Group controlId="daily-report-date">
-                <Form.Label>{translateLabel("Attendance date")}</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  max={new Date().toISOString().split('T')[0]}
-                />
+              <Form.Group controlId="daily-report-mode">
+                <Form.Label>{translateLabel("Report period")}</Form.Label>
+                <Form.Select value={reportMode} disabled={downloading} onChange={event => {
+                  const mode = event.target.value;
+                  if (mode === 'range' && selectedDate) {
+                    setStartDate(selectedDate);
+                    setEndDate(selectedDate);
+                  }
+                  setReportMode(mode);
+                  setError('');
+                }}>
+                  <option value="day">{translateLabel("Single day")}</option>
+                  <option value="range">{translateLabel("Custom date range")}</option>
+                </Form.Select>
               </Form.Group>
             </Col>
-            <Col md={8}>
-              <Button variant="primary" onClick={loadAttendance} disabled={loading}>
-                {loading ? <><Spinner size="sm" className="me-2" />{translateLabel("Loading...")}</> : translateLabel("Refresh")}
-              </Button>
-            </Col>
+            {range ? <>
+              <Col md={4}>
+                <Form.Group controlId="daily-report-start">
+                  <Form.Label>{translateLabel("From date")}</Form.Label>
+                  <Form.Control type="date" value={startDate} max={endDate || todayInIndia()} disabled={downloading}
+                    onChange={event => setStartDate(event.target.value)} />
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Form.Group controlId="daily-report-end">
+                  <Form.Label>{translateLabel("To date")}</Form.Label>
+                  <Form.Control type="date" value={endDate} min={startDate} max={todayInIndia()} disabled={downloading}
+                    onChange={event => setEndDate(event.target.value)} />
+                </Form.Group>
+              </Col>
+            </> : <>
+              <Col md={4}>
+                <Form.Group controlId="daily-report-date">
+                  <Form.Label>{translateLabel("Attendance date")}</Form.Label>
+                  <Form.Control type="date" value={selectedDate} max={todayInIndia()}
+                    onChange={event => setSelectedDate(event.target.value)} />
+                </Form.Group>
+              </Col>
+              <Col md={4}>
+                <Button variant="primary" onClick={loadAttendance} disabled={loading}>
+                  {loading ? <Spinner size="sm" /> : translateLabel("Refresh")}
+                </Button>
+              </Col>
+            </>}
           </Row>
+          {range && <p className="small text-muted mt-3 mb-0">{translateLabel(validPeriod
+            ? 'Downloads include all recorded attendance between the two dates.'
+            : 'Choose valid attendance dates in order.')}</p>}
         </Card.Body>
       </Card>
 
@@ -167,14 +183,14 @@ const DailyAttendanceReport = () => {
         </Alert>
       )}
 
-      {loading && (
+      {!range && loading && (
         <div className="text-center my-4">
           <Spinner animation="border" />
           <p className="mt-2 text-muted">{translateLabel("Loading attendance data...")}</p>
         </div>
       )}
 
-      {attendanceData && !loading && (
+      {!range && attendanceData && !loading && (
         <>
           {/* Summary Cards */}
           <Row className="g-3 mb-3">
@@ -216,14 +232,14 @@ const DailyAttendanceReport = () => {
                 <Card.Body>
                   <div className="text-muted small">{translateLabel("Average Attendance")}</div>
                   <h4 className="mb-0">
-                    {attendanceData.attendanceRecords?.length > 0
+                    {recordedRows.length > 0
                       ? Math.round(
-                          attendanceData.attendanceRecords.reduce(
+                          recordedRows.reduce(
                             (sum, record) => sum + (record.statistics?.attendancePercentage || 0),
                             0
-                          ) / attendanceData.attendanceRecords.length
-                        )
-                      : 0}%
+                          ) / recordedRows.length
+                        ) + '%'
+                      : '—'}
                   </h4>
                 </Card.Body>
               </Card>
@@ -279,7 +295,7 @@ const DailyAttendanceReport = () => {
                           <td style={{ position: 'sticky', left: '50px', zIndex: 6, backgroundColor: idx % 2 === 0 ? '#fff' : '#f8f9fa', minWidth: '100px', whiteSpace: 'nowrap', padding: '8px' }}>{record.student?.admissionNo || translateLabel("N/A")}</td>
                           <td style={{ position: 'sticky', left: '150px', zIndex: 6, backgroundColor: idx % 2 === 0 ? '#fff' : '#f8f9fa', minWidth: '150px', whiteSpace: 'nowrap', padding: '8px' }}>{record.student?.fullName || translateLabel("Unknown Student")}</td>
                           {attendanceData.sessions?.map((session, sidx) => {
-                            const sessionStatus = record.sessions?.[session.key]?.status || 'Present';
+                            const sessionStatus = record.sessions?.[session.key]?.status;
                             return (
                               <td key={sidx} className="text-center" style={{ minWidth: '100px', whiteSpace: 'nowrap', padding: '8px' }}>
                                 {getStatusBadge(sessionStatus)}
@@ -288,29 +304,29 @@ const DailyAttendanceReport = () => {
                           })}
                           <td className="text-center" style={{ minWidth: '70px', whiteSpace: 'nowrap', padding: '8px' }}>
                             <Badge bg="success">
-                              {record.statistics?.presentCount || 0}
+                              {record._id ? record.statistics?.presentCount ?? 0 : '—'}
                             </Badge>
                           </td>
                           <td className="text-center" style={{ minWidth: '70px', whiteSpace: 'nowrap', padding: '8px' }}>
                             <Badge bg="danger">
-                              {record.statistics?.absentCount || 0}
+                              {record._id ? record.statistics?.absentCount ?? 0 : '—'}
                             </Badge>
                           </td>
                           <td className="text-center" style={{ minWidth: '70px', whiteSpace: 'nowrap', padding: '8px' }}>
                             <Badge bg="warning">
-                              {record.statistics?.sickCount || 0}
+                              {record._id ? record.statistics?.sickCount ?? 0 : '—'}
                             </Badge>
                           </td>
                           <td className="text-center" style={{ minWidth: '70px', whiteSpace: 'nowrap', padding: '8px' }}>
                             <Badge bg="info">
-                              {record.statistics?.leaveCount || 0}
+                              {record._id ? record.statistics?.leaveCount ?? 0 : '—'}
                             </Badge>
                           </td>
                           <td className="text-center" style={{ minWidth: '60px', whiteSpace: 'nowrap', padding: '8px' }}>
-                            <strong>{record.statistics?.attendancePercentage?.toFixed(1) || 0}%</strong>
+                            <strong>{record._id ? (record.statistics?.attendancePercentage?.toFixed(1) || '0') + '%' : '—'}</strong>
                           </td>
                           <td className="text-center" style={{ minWidth: '80px', whiteSpace: 'nowrap', padding: '8px' }}>
-                            {getOverallStatusBadge(record.overallStatus)}
+                            {getOverallStatusBadge(record._id ? record.overallStatus : translateLabel('Unrecorded'))}
                           </td>
                         </tr>
                       ))

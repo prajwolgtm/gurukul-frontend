@@ -1,5 +1,15 @@
 // English labels are the default. Record names are translated only for known Veda department labels.
 export default {
+  'Review a daily register or download attendance for a date range.': ['दैनिक पंजिका देखें या चुनी हुई तारीखों की उपस्थिति डाउनलोड करें।', 'ದೈನಂದಿನ ನೋಂದಣಿಯನ್ನು ನೋಡಿ ಅಥವಾ ಆಯ್ದ ದಿನಾಂಕಗಳ ಹಾಜರಾತಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ.'],
+  'Report period': ['रिपोर्ट की अवधि', 'ವರದಿ ಅವಧಿ'],
+  'Unrecorded': ['दर्ज नहीं', 'ದಾಖಲಾಗಿಲ್ಲ'],
+  'Single day': ['एक दिन', 'ಒಂದು ದಿನ'],
+  'Custom date range': ['तारीखों की अवधि चुनें', 'ದಿನಾಂಕಗಳ ಅವಧಿ ಆಯ್ಕೆಮಾಡಿ'],
+  'From date': ['आरंभ तारीख', 'ಆರಂಭ ದಿನಾಂಕ'],
+  'To date': ['अंतिम तारीख', 'ಅಂತಿಮ ದಿನಾಂಕ'],
+  'Downloads include all recorded attendance between the two dates.': ['डाउनलोड में दोनों तारीखों के बीच दर्ज पूरी उपस्थिति शामिल होगी।', 'ಎರಡೂ ದಿನಾಂಕಗಳ ನಡುವಿನ ಎಲ್ಲಾ ದಾಖಲಾದ ಹಾಜರಾತಿ ಡೌನ್‌ಲೋಡ್‌ನಲ್ಲಿ ಸೇರಿರುತ್ತದೆ.'],
+  'Choose valid attendance dates in order.': ['उपस्थिति की सही तारीखें क्रम से चुनें।', 'ಮಾನ್ಯ ಹಾಜರಾತಿ ದಿನಾಂಕಗಳನ್ನು ಕ್ರಮವಾಗಿ ಆಯ್ಕೆಮಾಡಿ.'],
+  'Could not download the attendance report.': ['उपस्थिति रिपोर्ट डाउनलोड नहीं हो सकी।', 'ಹಾಜರಾತಿ ವರದಿಯನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'],
   'Mix Veda, Shakha, Batch, Standard, and manually selected students in one class.': ['एक कक्षा में वेद, शाखा, बैच, स्तर और अलग से चुने गए विद्यार्थियों को मिलाएँ।', 'ಒಂದೇ ತರಗತಿಯಲ್ಲಿ ವೇದ, ಶಾಖೆ, ಬ್ಯಾಚ್, ಹಂತ ಮತ್ತು ಪ್ರತ್ಯೇಕವಾಗಿ ಆಯ್ದ ವಿದ್ಯಾರ್ಥಿಗಳನ್ನು ಸೇರಿಸಿ.'],
   'Choose a valid class student selection.': ['कक्षा के लिए विद्यार्थियों का मान्य चयन करें।', 'ತರಗತಿಗೆ ಮಾನ್ಯವಾದ ವಿದ್ಯಾರ್ಥಿಗಳ ಆಯ್ಕೆಯನ್ನು ಮಾಡಿ.'],
   'Language': ['भाषा', 'ಭಾಷೆ'],
