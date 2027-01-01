@@ -51,6 +51,7 @@
 
 .mobile-record-sort,
 .mobile-marks-pagination,
+.mobile-marks-bottom,
 .workspace-filter-toggle { display: none; }
 
 .workspace-overlay { z-index: 1050; }
@@ -234,6 +235,12 @@
   .mobile-record-sort select { flex: 1; min-width: 0; }
   .mobile-marks-pagination { justify-content: space-between; }
   .mobile-marks-pagination span { white-space: nowrap; }
+  .mobile-marks-bottom {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    overflow-wrap: anywhere;
+  }
   .modal .mobile-marks-table tbody tr[data-mobile-current="false"] { display: none; }
   .modal .mobile-marks-table td[data-label="Status"] .form-select { padding-inline-start: 0.65rem; }
   .modal .mobile-marks-table .division-mark-cell { text-align: start; }

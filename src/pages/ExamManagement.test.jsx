@@ -66,7 +66,12 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
     .map(row => within(row).getAllByRole('cell')[0].textContent);
   expect(order()).toEqual(['2/2026', '12/2025', '9/2025', '110/2024']);
 
-  fireEvent.change(dialog.getByRole('spinbutton', { name: 'Marks for Karan Test' }), { target: { value: '78' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Next student Karan Test' }));
+  const karanMarks = dialog.getByRole('spinbutton', { name: 'Marks for Karan Test' });
+  expect(karanMarks.closest('tr')).toHaveAttribute('data-mobile-current', 'true');
+  expect(within(karanMarks.closest('tr')).getByText('Karan Test')).toHaveFocus();
+  fireEvent.change(karanMarks, { target: { value: '78' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Next student Asha Test' }));
   const detailsToggle = dialog.getByText('Instructions & remarks');
   const details = detailsToggle.closest('details');
   expect(details).not.toHaveAttribute('open');
@@ -85,6 +90,7 @@ test('marks entry sorts admission numbers newest first, filters by standard and 
   expect(order()).toEqual(['9/2025', '2/2026']);
   fireEvent.change(dialog.getByLabelText('Search Students'), { target: { value: 'zoya' } });
   expect(order()).toEqual(['2/2026']);
+  expect(dialog.queryByRole('button', { name: /Next student/ })).not.toBeInTheDocument();
 
   await waitFor(() => expect(examMarksAPI.bulkSaveSubjectMarks).toHaveBeenCalledWith('exam-1', 'subject-1', [
     expect.objectContaining({ student: 'karan', marksObtained: '78' })

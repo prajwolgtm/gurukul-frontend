@@ -1,5 +1,5 @@
 import { useLanguage as usePageLanguage } from '../i18n/language';
-import { ArrowDown, ArrowUp, ArrowUpDown, BookOpen, ChevronDown, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, BookOpen, ChevronDown, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
@@ -57,6 +57,8 @@ const ExamManagement = () => {
   const [showMarksModal, setShowMarksModal] = useState(false);
   const [marksTab, setMarksTab] = useState('subject-entry');
   const [mobileMarksIndex, setMobileMarksIndex] = useState(0);
+  const mobileStudentHeading = useRef(null);
+  const scrollToNextStudent = useRef(false);
   const [showMarksEntryModal, setShowMarksEntryModal] = useState(false);
   const [editingExam, setEditingExam] = useState(null);
   const [selectedExam, setSelectedExam] = useState(null);
@@ -1232,6 +1234,17 @@ const ExamManagement = () => {
     marksStudentId ? eligibleStudents.filter(student => String(student._id) === marksStudentId) : eligibleStudents,
     marksStudentId ? '' : marksSearch, marksStandard, marksSort
   ), [eligibleStudents, marksSearch, marksStudentId, marksStandard, marksSort]);
+  const currentMarksIndex = Math.min(mobileMarksIndex, filteredEligibleStudents.length - 1);
+  const currentMarksStudent = filteredEligibleStudents[currentMarksIndex];
+  const nextMarksStudent = filteredEligibleStudents[currentMarksIndex + 1];
+
+  useEffect(() => {
+    if (!scrollToNextStudent.current) return;
+    scrollToNextStudent.current = false;
+    mobileStudentHeading.current?.focus({ preventScroll: true });
+    mobileStudentHeading.current?.scrollIntoView?.({ block: 'start' });
+  }, [currentMarksIndex]);
+
   const changeMarksSort = key => {
     setMarksSort(previous => ({
       key,
@@ -2657,9 +2670,9 @@ const ExamManagement = () => {
                         </Button>
                       </div>
                       <nav className="mobile-marks-pagination" aria-label={translateLabel("Marks entry students")}>
-                        <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(Math.max(0, mobileMarksIndex - 1))} disabled={mobileMarksIndex === 0}>{translateLabel("Previous")}</Button>
-                        <span aria-live="polite">{Math.min(mobileMarksIndex + 1, filteredEligibleStudents.length)} / {filteredEligibleStudents.length}</span>
-                        <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(mobileMarksIndex + 1)} disabled={mobileMarksIndex >= filteredEligibleStudents.length - 1}>{translateLabel("Next")}</Button>
+                        <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(currentMarksIndex - 1)} disabled={currentMarksIndex === 0}>{translateLabel("Previous")}</Button>
+                        <span aria-live="polite">{currentMarksIndex + 1} / {filteredEligibleStudents.length}</span>
+                        <Button variant="outline-secondary" size="sm" onClick={() => setMobileMarksIndex(currentMarksIndex + 1)} disabled={!nextMarksStudent}>{translateLabel("Next")}</Button>
                       </nav>
                     </>
                   )}
@@ -2683,10 +2696,10 @@ const ExamManagement = () => {
                       </thead>
                       <tbody>
                         {filteredEligibleStudents.map((student, studentIndex) => (
-                          <tr key={student._id} data-mobile-current={studentIndex === Math.min(mobileMarksIndex, filteredEligibleStudents.length - 1)}>
+                          <tr key={student._id} data-mobile-current={studentIndex === currentMarksIndex}>
                             <td data-label="Admission"><strong>{student.admissionNo}</strong></td>
                             <td data-primary="true" data-label="Student">
-                              <strong>{student.fullName}</strong>
+                              <strong ref={studentIndex === currentMarksIndex ? mobileStudentHeading : null} tabIndex={-1}>{student.fullName}</strong>
                               {student.currentStandard && <small className="d-block text-muted">{student.currentStandard}</small>}
                             </td>
                             <td data-label="Status">
@@ -2717,6 +2730,27 @@ const ExamManagement = () => {
                       </tbody>
                     </Table>
                   </div>
+                  {currentMarksStudent && (
+                    <div className="mobile-marks-bottom">
+                      <div className="d-flex justify-content-between gap-2 small">
+                        <strong>{currentMarksStudent.fullName}</strong>
+                        <span className="text-muted text-nowrap">{currentMarksIndex + 1} / {filteredEligibleStudents.length}</span>
+                      </div>
+                      {nextMarksStudent && (
+                        <Button type="button" variant="outline-primary" className="w-100 d-flex align-items-center justify-content-between gap-2 text-start"
+                          onClick={() => {
+                            scrollToNextStudent.current = true;
+                            setMobileMarksIndex(currentMarksIndex + 1);
+                          }}>
+                          <span>
+                            <small className="d-block">{translateLabel("Next student")}</small>
+                            <strong>{nextMarksStudent.fullName}</strong>
+                          </span>
+                          <ArrowRight size={18} className="flex-shrink-0" aria-hidden="true" />
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </Card.Body>
               </Card>}
             </Tab>
