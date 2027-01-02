@@ -9,7 +9,7 @@ import { useLanguage } from '../i18n/language';
 
 const sections = [
   ['Workspace', [
-    ['/', LayoutDashboard], ['/parent-dashboard', LayoutDashboard],
+    ['/', LayoutDashboard], ['/calendar', CalendarDays], ['/parent-dashboard', LayoutDashboard],
     ['/attendance', ClipboardCheck], ['/my-attendance', CalendarCheck],
     ['/requests', Inbox], ['/parent-dashboard?tab=requests', CalendarDays], ['/security-scanner', ScanLine]
   ]],
@@ -26,6 +26,7 @@ const sections = [
 const navItems = {
   [ROLES.ADMIN]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/attendance', label: 'Hostel attendance' },
     { to: '/departments', label: 'Departments' },
     { to: '/students', label: 'Students' },
@@ -44,6 +45,7 @@ const navItems = {
   ],
   [ROLES.COORDINATOR]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/departments', label: 'Departments' },
     { to: '/students', label: 'Students' },
     { to: '/teachers', label: 'Teachers' },
@@ -58,6 +60,7 @@ const navItems = {
   ],
   [ROLES.PRINCIPAL]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/attendance', label: 'Hostel attendance' },
     { to: '/departments', label: 'Departments' },
     { to: '/students', label: 'Students' },
@@ -73,6 +76,7 @@ const navItems = {
   ],
   [ROLES.HOD]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/departments', label: 'Department' },
     { to: '/students', label: 'Students' },
     { to: '/exams', label: 'Exams' },
@@ -84,6 +88,7 @@ const navItems = {
   ],
   [ROLES.TEACHER]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/my-attendance', label: 'My attendance' },
     { to: '/classes', label: 'Classes' },
     { to: '/subjects', label: 'Subjects' },
@@ -97,6 +102,7 @@ const navItems = {
   ],
   [ROLES.CARETAKER]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/attendance', label: 'Hostel attendance' },
     { to: '/students', label: 'Students' },
     { to: '/reports', label: 'Reports' },
@@ -107,6 +113,7 @@ const navItems = {
   ],
   [ROLES.OFFICE_STAFF]: [
     { to: '/', label: 'Dashboard' },
+    { to: '/calendar', label: 'Calendar' },
     { to: '/requests', label: 'Requests' },
     { to: '/students', label: 'Students' },
     { to: '/teachers', label: 'Teachers' },

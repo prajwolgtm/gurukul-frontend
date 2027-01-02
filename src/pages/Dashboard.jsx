@@ -288,6 +288,7 @@ export default function Dashboard() {
           <h1>{t('Namaste')}{name && ', ' + name}</h1>
           <div className="overview-actions">
             {attendance && <Link to={attendance}><ClipboardCheck size={17}/>{t(attendance === '/attendance' ? 'Hostel attendance' : 'Class attendance')}</Link>}
+            {route('/calendar') && <Link to="/calendar"><CalendarDays size={17}/>{t('Calendar')}</Link>}
             <div className="overview-year">
               <CalendarDays size={16}/>
               <AcademicYearFilter value={academicYear} onChange={setAcademicYear} compact showAllOption={false} />

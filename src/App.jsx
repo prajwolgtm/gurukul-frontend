@@ -18,6 +18,7 @@ import { ROLES } from './utils/roles';
 const Login = lazy(() => import('./pages/Login'));
 const StaffRegistration = lazy(() => import('./pages/StaffRegistration'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const GurukulCalendar = lazy(() => import('./pages/GurukulCalendar'));
 const DepartmentManagement = lazy(() => import('./pages/DepartmentManagement'));
 const RequestManagement = lazy(() => import('./pages/RequestManagement'));
 const DailyAttendance = lazy(() => import('./pages/attendance/DailyAttendance'));
@@ -69,6 +70,11 @@ function App() {
                 <Route index element={
                   <RoleBasedRoute allowedRoles={[ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL, ROLES.HOD, ROLES.TEACHER, ROLES.CARETAKER, ROLES.OFFICE_STAFF]}>
                     <Dashboard />
+                  </RoleBasedRoute>
+                } />
+                <Route path="calendar" element={
+                  <RoleBasedRoute allowedRoles={[ROLES.ADMIN, ROLES.COORDINATOR, ROLES.PRINCIPAL, ROLES.HOD, ROLES.TEACHER, ROLES.CARETAKER, ROLES.OFFICE_STAFF]}>
+                    <GurukulCalendar />
                   </RoleBasedRoute>
                 } />
                 <Route path="departments" element={<DepartmentManagement />} />
