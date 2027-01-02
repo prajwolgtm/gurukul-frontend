@@ -6,33 +6,18 @@ import { useAuth } from '../store/auth';
 import { useLanguage } from '../i18n/language';
 import { ROLES } from '../utils/roles';
 import { AcademicHeader } from './AcademicUI';
+import { asDate, dateKey, isSunday, monthGrid, todayInIndia } from '../utils/calendarDates';
 import './gurukul-calendar.css';
 
-const indiaDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit'
-});
-const asDate = value => new Date(value + 'T00:00:00Z');
-const keyOf = value => value.toISOString().slice(0, 10);
 const entryLabels = {
-  tithi: 'Tithi', holiday: 'Holiday', event: 'Event', task: 'Teacher task', birthday: 'Birthday'
+  tithi: 'Tithi', nakshatra: 'Nakshatra', holiday: 'Holiday', event: 'Event', task: 'Teacher task', birthday: 'Birthday'
 };
 const newEntry = date => ({ date, kind: 'event', title: '', details: '', noClasses: false, assignedTo: '' });
-
-function monthGrid(month) {
-  const first = asDate(month + '-01');
-  const offset = first.getUTCDay();
-  const last = new Date(first);
-  last.setUTCMonth(last.getUTCMonth() + 1, 0);
-  return Array.from({ length: Math.ceil((offset + last.getUTCDate()) / 7) * 7 }, (_, index) => {
-    const day = index - offset + 1;
-    return day >= 1 && day <= last.getUTCDate() ? month + '-' + String(day).padStart(2, '0') : '';
-  });
-}
 
 export default function GurukulCalendar() {
   const { user } = useAuth();
   const { t, locale } = useLanguage();
-  const today = indiaDate.format(new Date());
+  const today = todayInIndia();
   const [selected, setSelected] = useState(today);
   const month = selected.slice(0, 7);
   const year = month.slice(0, 4);
@@ -50,7 +35,7 @@ export default function GurukulCalendar() {
   const dateLabel = (key, options) => new Intl.DateTimeFormat(locale, {
     ...options, timeZone: 'UTC'
   }).format(asDate(key));
-  const formatTitle = item => item.kind === 'tithi' || item.weekly ? t(item.title) : item.title;
+  const formatTitle = item => ['tithi', 'nakshatra'].includes(item.kind) || item.weekly ? t(item.title) : item.title;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,7 +68,7 @@ export default function GurukulCalendar() {
     entriesByDay.get(entry.date).push(entry);
   }
   for (const date of days.filter(Boolean)) {
-    if (asDate(date).getUTCDay() !== 0) continue;
+    if (!isSunday(date)) continue;
     const entries = entriesByDay.get(date) || [];
     entriesByDay.set(date, [...entries, { _id: date, date, kind: 'holiday', title: 'Sunday holiday', noClasses: true, weekly: true }]);
   }
@@ -92,7 +77,7 @@ export default function GurukulCalendar() {
   function changeMonth(offset) {
     const target = asDate(month + '-01');
     target.setUTCMonth(target.getUTCMonth() + offset);
-    const key = keyOf(target);
+    const key = dateKey(target);
     setSelected(key.slice(0, 7) === today.slice(0, 7) ? today : key);
   }
 
@@ -182,15 +167,17 @@ export default function GurukulCalendar() {
               const entries = entriesByDay.get(date) || [];
               const dayTithis = entries.filter(item => item.kind === 'tithi');
               const tithi = dayTithis.find(item => item.noClasses || item.title === 'Ekadashi') || dayTithis[0];
-              const kinds = [...new Set(entries.filter(item => item.kind !== 'tithi').map(item => item.kind))];
+              const nakshatra = entries.find(item => item.kind === 'nakshatra');
+              const kinds = [...new Set(entries.filter(item => !['tithi', 'nakshatra'].includes(item.kind)).map(item => item.kind))];
               const off = entries.some(item => item.noClasses || item.kind === 'holiday');
               if (off && !kinds.includes('holiday')) kinds.unshift('holiday');
               return (
                 <button type="button" key={date} className="gurukul-calendar-day" onClick={() => chooseDate(date)}
                   aria-pressed={date === selected} aria-current={date === today ? 'date' : undefined}
-                  aria-label={[dateLabel(date, { dateStyle: 'full' }), tithi && formatTitle(tithi), off && t('No classes')].filter(Boolean).join(', ')}>
+                  aria-label={[dateLabel(date, { dateStyle: 'full' }), tithi && formatTitle(tithi), nakshatra && formatTitle(nakshatra), off && t('No classes')].filter(Boolean).join(', ')}>
                   <span className="gurukul-calendar-day-number">{dateLabel(date, { day: 'numeric' })}</span>
                   {tithi && <span className="gurukul-calendar-tithi">{formatTitle(tithi)}</span>}
+                  {nakshatra && <span className="gurukul-calendar-tithi gurukul-calendar-nakshatra">{formatTitle(nakshatra)}</span>}
                   {kinds.length > 0 && <span className="gurukul-calendar-markers" aria-hidden="true">
                     {kinds.map(kind => <i key={kind} data-kind={kind} />)}
                   </span>}
@@ -218,7 +205,7 @@ export default function GurukulCalendar() {
               {(item.noClasses || item.kind === 'holiday') && <span className="gurukul-calendar-no-class">{t('No classes')}</span>}
               {item.details && <p className="gurukul-calendar-entry-details">{item.details}</p>}
               {item.assignee && <p>{t('Assigned to {name}', { name: item.assignee })}</p>}
-              {canManage && !item.weekly && ['tithi', 'holiday', 'event'].includes(item.kind) &&
+              {canManage && !item.weekly && !item.calculated && ['tithi', 'nakshatra', 'holiday', 'event'].includes(item.kind) &&
                 <div className="gurukul-calendar-entry-actions">
                   <Button variant="outline-secondary" size="sm" onClick={() => edit(item)}>{t('Edit')}</Button>
                   <Button variant="outline-danger" size="sm" onClick={() => removeEntry(item)}>{t('Remove')}</Button>
@@ -243,7 +230,7 @@ export default function GurukulCalendar() {
                 setTeacherError(false);
                 setEditor({ ...editor, kind: event.target.value, noClasses: event.target.value === 'holiday' });
               }}>
-                {(editor._id ? ['event', 'tithi', 'holiday'] : ['event', 'tithi', 'holiday', 'task']).map(kind => (
+                {(editor._id ? ['event', 'tithi', 'nakshatra', 'holiday'] : ['event', 'tithi', 'nakshatra', 'holiday', 'task']).map(kind => (
                   <option key={kind} value={kind}>{t(entryLabels[kind])}</option>
                 ))}
               </Form.Select>
@@ -263,7 +250,7 @@ export default function GurukulCalendar() {
               <Form.Label>{t('Details')}</Form.Label>
               <Form.Control as="textarea" rows={3} maxLength={1000} required={editor.kind === 'task'} value={editor.details || ''} onChange={event => setEditor({ ...editor, details: event.target.value })} />
             </Form.Group>
-            {!['task', 'holiday'].includes(editor.kind) && <Form.Check id="calendar-no-classes" label={t('No classes')} checked={editor.noClasses} onChange={event => setEditor({ ...editor, noClasses: event.target.checked })} />}
+            {!['task', 'holiday', 'nakshatra'].includes(editor.kind) && <Form.Check id="calendar-no-classes" label={t('No classes')} checked={editor.noClasses} onChange={event => setEditor({ ...editor, noClasses: event.target.checked })} />}
           </Modal.Body>
           <Modal.Footer>
             <Button variant="outline-secondary" onClick={() => setEditor(null)} disabled={busy}>{t('Cancel')}</Button>

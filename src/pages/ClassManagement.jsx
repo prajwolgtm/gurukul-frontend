@@ -4,6 +4,8 @@ import { AcademicHeader, AcademicEmpty } from './AcademicUI';
 import TouchMultiSelect from '../components/TouchMultiSelect';
 import CustomAudienceBuilder, { STANDARD_OPTIONS } from '../components/CustomAudienceBuilder';
 import OptionTileGrid from '../components/OptionTileGrid';
+import ClassDatePicker from '../components/ClassDatePicker';
+import { addDays, asDate, todayInIndia } from '../utils/calendarDates';
 import React, { useState, useEffect } from 'react';
 import {
   Container, Row, Col, Card, Button, Form, Table, Modal, Badge,
@@ -49,45 +51,70 @@ function classAudiencePayload(form) {
 }
 
 const weekdays = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const startTime = ({ schedule }) => schedule.startTime || schedule.sessionStartTime || '';
+const startTime = ({ schedule }) => schedule?.startTime || schedule?.sessionStartTime || '';
 const classDays = schedule => {
   const days = schedule?.dayOfWeek?.length ? schedule.dayOfWeek : schedule?.days;
   return Array.isArray(days) ? days.map(day => String(day).toLowerCase()) : [];
 };
 
 function ClassWeek({ classes }) {
-  const { t: translateLabel } = usePageLanguage();
-  const today = weekdays[(new Date().getDay() + 6) % 7];
-  const groups = weekdays.map(day => ({
-    day,
-    items: classes.filter(({ schedule }) => classDays(schedule).includes(day))
-      .sort((a, b) => startTime(a).localeCompare(startTime(b)))
-  })).filter(group => group.items.length);
-  if (!groups.length) {
-    return <AcademicEmpty icon={CalendarDays} title={translateLabel("No scheduled classes")}>{translateLabel("Classes with assigned weekdays will appear here.")}</AcademicEmpty>;
-  }
+  const { t: translateLabel, locale } = usePageLanguage();
+  const today = todayInIndia();
+  const [weekDate, setWeekDate] = useState(today);
+  const monday = addDays(weekDate, -((asDate(weekDate).getUTCDay() + 6) % 7));
+  const formatDate = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const groups = weekdays.map((day, index) => {
+    const date = addDays(monday, index);
+    const items = classes.filter(({ schedule }) => Array.isArray(schedule?.sessionDates)
+      ? schedule.sessionDates.includes(date) : classDays(schedule).includes(day)
+    ).sort((a, b) => startTime(a).localeCompare(startTime(b)));
+    return { date, items };
+  }).filter(group => group.items.length);
+
   return (
-    <div className="academic-week">
-      {groups.map(({ day, items }) => (
-        <section className="academic-day" data-today={day === today} key={day}>
-          <h3>{day[0].toUpperCase() + day.slice(1)}{day === today && <span>{translateLabel("Today")}</span>}</h3>
-          {items.map(item => {
-            const schedule = item.schedule;
-            const times = [startTime(item), schedule.endTime || schedule.sessionEndTime].filter(Boolean);
-            const location = [schedule.room || schedule.venue?.room, schedule.building || schedule.venue?.building];
-            const teacher = item.classTeacher?.personalInfo?.fullName || item.classTeacher?.fullName;
-            return (
-              <div key={item._id}>
-                <span>{times.join(' – ') || translateLabel("Time pending")}</span>
-                <strong>{item.className}</strong>
-                <small>{[teacher, ...location].filter(Boolean).join(' · ')}</small>
-              </div>
-            );
-          })}
-        </section>
-      ))}
-    </div>
+    <>
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <Button variant="outline-secondary" size="sm" onClick={() => setWeekDate(addDays(weekDate, -7))}>{translateLabel("Previous week")}</Button>
+        <Form.Control className="w-auto" size="sm" type="date" aria-label={translateLabel("Choose a date to view its week")}
+          value={weekDate} onChange={event => { if (event.target.value) setWeekDate(event.target.value); }} />
+        <Button variant="outline-secondary" size="sm" onClick={() => setWeekDate(addDays(weekDate, 7))}>{translateLabel("Next week")}</Button>
+        <Button variant="outline-secondary" size="sm" onClick={() => setWeekDate(today)}>{translateLabel("Today")}</Button>
+      </div>
+      {!groups.length && <AcademicEmpty icon={CalendarDays} title={translateLabel("No scheduled classes")} />}
+      <div className="academic-week">
+        {groups.map(({ date, items }) => (
+          <section className="academic-day" data-today={date === today} key={date}>
+            <h3>{formatDate.format(asDate(date))}{date === today && <span>{translateLabel("Today")}</span>}</h3>
+            {items.map(item => {
+              const schedule = item.schedule;
+              const times = [startTime(item), schedule.endTime || schedule.sessionEndTime].filter(Boolean);
+              const location = [schedule.room || schedule.venue?.room, schedule.building || schedule.venue?.building];
+              const teacher = item.classTeacher?.personalInfo?.fullName || item.classTeacher?.fullName;
+              return (
+                <div key={item._id}>
+                  <span>{times.join(' – ') || translateLabel("Time pending")}</span>
+                  <strong>{item.className}</strong>
+                  <small>{[teacher, ...location].filter(Boolean).join(' · ')}</small>
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      </div>
+    </>
   );
+}
+
+function ClassScheduleDates({ dates }) {
+  const { t, locale } = usePageLanguage();
+  const dateLabel = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  if (!dates.length) return <p className="text-muted">{t('No class dates selected.')}</p>;
+  return <details className="mb-3">
+    <summary>{t('{count} class dates', { count: dates.length })}</summary>
+    <ul className="d-flex flex-wrap gap-2 list-unstyled mt-2 mb-0">
+      {dates.map(date => <li key={date} className="badge text-bg-light border">{dateLabel.format(asDate(date))}</li>)}
+    </ul>
+  </details>;
 }
 
 const ClassManagement = () => {
@@ -178,6 +205,7 @@ const ClassManagement = () => {
     // Class-specific fields
     schedule: {
       dayOfWeek: [],
+      sessionDates: [],
       startTime: '',
       endTime: '',
       duration: 0,
@@ -446,6 +474,10 @@ const ClassManagement = () => {
       setPreviewLoading(false);
     }
   };
+
+  const setClassDates = sessionDates => setClassForm(previous => ({
+    ...previous, schedule: { ...previous.schedule, sessionDates, dayOfWeek: [] }
+  }));
 
   const handleCreateClass = async (e) => {
     e.preventDefault();
@@ -721,6 +753,7 @@ const ClassManagement = () => {
       ...emptyClassAudience,
       schedule: {
         dayOfWeek: [],
+        sessionDates: [],
         startTime: '',
         endTime: '',
         duration: 0,
@@ -759,6 +792,7 @@ const ClassManagement = () => {
       customStudents: classData.customStudents || [],
       schedule: {
         dayOfWeek: Array.isArray(scheduleDayOfWeek) ? scheduleDayOfWeek : [],
+        sessionDates: Array.isArray(schedule.sessionDates) ? schedule.sessionDates : undefined,
         startTime: schedule.startTime || schedule.sessionStartTime || '',
         endTime: schedule.endTime || schedule.sessionEndTime || '',
         duration: schedule.duration || 0,
@@ -847,7 +881,9 @@ const ClassManagement = () => {
         }
         
         // Reset form
-        setAttendanceDate(new Date().toISOString().split('T')[0]);
+        const today = todayInIndia();
+        const dates = classData.schedule?.sessionDates;
+        setAttendanceDate(dates ? dates.filter(date => date <= today).at(-1) || '' : today);
         setAttendanceType('normal');
         setTeacherNotes('');
         setExistingAttendance(null);
@@ -1083,9 +1119,11 @@ const ClassManagement = () => {
                           <Badge bg="info">{classItem.students?.length || 0}{" " + translateLabel("students")}</Badge>
                         </td>
                         <td data-label="Schedule">
-                          {classDays(classItem.schedule).length > 0 ? (
+                          {(classItem.schedule?.sessionDates?.length || classDays(classItem.schedule).length) > 0 ? (
                             <div>
-                              <div>{classDays(classItem.schedule).map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')}</div>
+                              <div>{Array.isArray(classItem.schedule.sessionDates)
+                                ? translateLabel('{count} class dates', { count: classItem.schedule.sessionDates.length })
+                                : classDays(classItem.schedule).map(day => day.charAt(0).toUpperCase() + day.slice(1, 3)).join(', ')}</div>
                               <div className="text-muted small">
                                 {classItem.schedule.startTime || classItem.schedule.sessionStartTime || ''} - {classItem.schedule.endTime || classItem.schedule.sessionEndTime || ''}
                               </div>
@@ -1447,23 +1485,7 @@ const ClassManagement = () => {
 
             <hr />
             <h6 className="mb-3">{translateLabel("Schedule & Timing")}</h6>
-            <Form.Group className="mb-3">
-              <Form.Label>{translateLabel("Days of Week *")}</Form.Label>
-              <div className="d-flex flex-wrap gap-2">
-                {weekdays.map(day => (
-                  <Form.Check
-                    key={day}
-                    type="checkbox"
-                    id={`day-${day}`}
-                    label={day.charAt(0).toUpperCase() + day.slice(1)}
-                    checked={classForm.schedule.dayOfWeek.includes(day)}
-                    value={day}
-                    name="dayOfWeek"
-                    onChange={handleClassFormChange}
-                  />
-                ))}
-              </div>
-            </Form.Group>
+            <ClassDatePicker dates={classForm.schedule.sessionDates || []} onChange={setClassDates} />
             
             <Row>
               <Col md={4}>
@@ -1814,23 +1836,32 @@ const ClassManagement = () => {
 
             <hr />
             <h6 className="mb-3">{translateLabel("Schedule & Timing")}</h6>
-            <Form.Group className="mb-3">
-              <Form.Label>{translateLabel("Days of Week *")}</Form.Label>
-              <div className="d-flex flex-wrap gap-2">
-                {weekdays.map(day => (
-                <Form.Check
-                    key={day}
-                  type="checkbox"
-                    id={`edit-day-${day}`}
-                    label={day.charAt(0).toUpperCase() + day.slice(1)}
-                    checked={classForm.schedule.dayOfWeek.includes(day)}
-                    value={day}
-                    name="dayOfWeek"
-                    onChange={handleClassFormChange}
-                  />
-                ))}
-              </div>
-            </Form.Group>
+            {Array.isArray(classForm.schedule.sessionDates) ? (
+              <ClassDatePicker dates={classForm.schedule.sessionDates} onChange={setClassDates} />
+            ) : (
+              <>
+                <Form.Group className="mb-3">
+                  <Form.Label>{translateLabel("Days of Week *")}</Form.Label>
+                  <div className="d-flex flex-wrap gap-2">
+                    {weekdays.map(day => (
+                    <Form.Check
+                        key={day}
+                      type="checkbox"
+                        id={`edit-day-${day}`}
+                        label={day.charAt(0).toUpperCase() + day.slice(1)}
+                        checked={classForm.schedule.dayOfWeek.includes(day)}
+                        value={day}
+                        name="dayOfWeek"
+                        onChange={handleClassFormChange}
+                      />
+                    ))}
+                  </div>
+                </Form.Group>
+                <Button type="button" variant="outline-primary" className="mb-3" onClick={() => {
+                  if (window.confirm(translateLabel("Replace the weekly schedule with selected calendar dates?"))) setClassDates([]);
+                }}>{translateLabel("Use calendar dates")}</Button>
+              </>
+            )}
             
             <Row>
               <Col md={4}>
@@ -2102,13 +2133,15 @@ const ClassManagement = () => {
                   {selectedClass.schedule?.startTime || selectedClass.schedule?.sessionStartTime ? (
                     <div>
                       <p><strong>{translateLabel("Time:")}</strong> {selectedClass.schedule.startTime || selectedClass.schedule.sessionStartTime} - {selectedClass.schedule.endTime || selectedClass.schedule.sessionEndTime}</p>
-                      <p><strong>{translateLabel("Days:")}</strong> {(selectedClass.schedule.dayOfWeek || selectedClass.schedule.days || []).join(', ') || translateLabel("Not set")}</p>
+                      {!Array.isArray(selectedClass.schedule.sessionDates) &&
+                        <p><strong>{translateLabel("Days:")}</strong> {classDays(selectedClass.schedule).join(', ') || translateLabel("Not set")}</p>}
                       <p><strong>{translateLabel("Room:")}</strong> {selectedClass.schedule.room || selectedClass.schedule.venue?.room || translateLabel("Not set")}</p>
                       <p><strong>{translateLabel("Building:")}</strong> {selectedClass.schedule.building || selectedClass.schedule.venue?.building || translateLabel("Not set")}</p>
                     </div>
                   ) : (
                     <p className="text-muted">{translateLabel("No schedule set")}</p>
                   )}
+                  {Array.isArray(selectedClass.schedule?.sessionDates) && <ClassScheduleDates dates={selectedClass.schedule.sessionDates} />}
                 </Col>
               </Row>
               
@@ -2266,7 +2299,7 @@ const ClassManagement = () => {
                       }
                     }}
                     required
-                    max={new Date().toISOString().split('T')[0]}
+                    max={todayInIndia()}
                   />
                 </Form.Group>
               </Col>
