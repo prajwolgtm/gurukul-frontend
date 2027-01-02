@@ -1,5 +1,5 @@
 import { useLanguage as usePageLanguage } from '../i18n/language';
-import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, BookOpen, ChevronDown, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, BookOpen, Plus, RotateCw, SlidersHorizontal, FileText } from 'lucide-react';
 import { AcademicEmpty, AcademicHeader } from './AcademicUI';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
@@ -14,6 +14,7 @@ import academicAPI from '../api/academic';
 import teachersAPI from '../api/teachers';
 import CustomAudienceBuilder, { STANDARD_OPTIONS } from '../components/CustomAudienceBuilder';
 import OptionTileGrid from '../components/OptionTileGrid';
+import ExamInstructions from '../components/ExamInstructions';
 import AcademicYearFilter from '../components/AcademicYearFilter';
 import { defaultMarksSort, getMarksRoster, marksStandardOptions } from '../utils/marksRoster';
 
@@ -236,6 +237,8 @@ const ExamManagement = () => {
   const getSubjectPermission = config => config?.teacherAccess?.find(link =>
     (link.teacher?._id || link.teacher)?.toString() === (user?._id || user?.id)?.toString()
   )?.permission;
+
+  const canOpenMarksEntry = exam => !isTeacher || exam.subjects?.some(config => getSubjectPermission(config) === 'edit');
 
   const toggleArrayValue = (field, value) => {
     setExamFormData(prev => {
@@ -1488,13 +1491,13 @@ const ExamManagement = () => {
                               >
                                 {translateLabel("Edit")}
                               </Button>}
-                              <Button
+                              {canOpenMarksEntry(exam) && <Button
                                 variant="outline-success"
                                 size="sm"
                                 onClick={() => handleManageMarks(exam)}
                               >
                                 {translateLabel("Marks")}
-                              </Button>
+                              </Button>}
                               {canDelete && (
                                 <Button
                                   variant="outline-danger"
@@ -1626,14 +1629,14 @@ const ExamManagement = () => {
                                 >
 	                                  {translateLabel("Edit")}
                                 </Button>}
-                                <Button
+                                {canOpenMarksEntry(exam) && <Button
                                   variant="outline-success"
                                   size="sm"
                                   onClick={() => handleManageMarks(exam)}
                                   title={translateLabel("Manage marks")}
                                 >
 	                                  {translateLabel("Marks")}
-                                </Button>
+                                </Button>}
                                 {canDelete && (
                                   <Button
                                     variant="outline-danger"
@@ -2518,23 +2521,7 @@ const ExamManagement = () => {
             </div>
           </div>}
 
-          <details key={selectedExam?._id} className="marks-exam-details mb-3">
-            <summary>
-              <FileText size={17} aria-hidden="true" />
-              {translateLabel("Instructions & remarks")}
-              <ChevronDown className="marks-exam-chevron" size={16} aria-hidden="true" />
-            </summary>
-            <dl>
-              <div>
-                <dt>{translateLabel("Instructions")}</dt>
-                <dd>{selectedExam?.instructions?.trim() || translateLabel("No instructions added.")}</dd>
-              </div>
-              <div>
-                <dt>{translateLabel("Remarks")}</dt>
-                <dd>{selectedExam?.remarks?.trim() || translateLabel("No remarks added.")}</dd>
-              </div>
-            </dl>
-          </details>
+          <ExamInstructions key={selectedExam?._id} exam={selectedExam} />
 
           <Tabs activeKey={marksTab} onSelect={key => setMarksTab(key)} className={isTeacher ? "d-none" : "mb-3"}>
             {!isTeacher && <Tab eventKey="overview" title={translateLabel("Result Overview")}>

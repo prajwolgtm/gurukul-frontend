@@ -1,5 +1,12 @@
 // English labels are the default. Record names are translated only for known Veda department labels.
 export default {
+  'Marks pending': ["अंक दर्ज होना बाकी", "ಅಂಕ ನಮೂದು ಬಾಕಿ"],
+  'Absent entries': ["अनुपस्थिति प्रविष्टियाँ", "ಗೈರುಹಾಜರಿ ನಮೂದುಗಳು"],
+  'Exam marks progress': ["परीक्षा अंक दर्ज करने की प्रगति", "ಪರೀಕ್ಷಾ ಅಂಕಗಳ ನಮೂದು ಪ್ರಗತಿ"],
+  'Marks progress counts each student’s subjects separately.': ["अंकों की प्रगति में हर विद्यार्थी के विषय अलग-अलग गिने जाते हैं।", "ಅಂಕಗಳ ಪ್ರಗತಿಯಲ್ಲಿ ಪ್ರತಿ ವಿದ್ಯಾರ್ಥಿಯ ವಿಷಯಗಳನ್ನು ಪ್ರತ್ಯೇಕವಾಗಿ ಎಣಿಸಲಾಗುತ್ತದೆ."],
+  'Exam remarks': ["परीक्षा की टिप्पणियाँ", "ಪರೀಕ್ಷೆಯ ಟಿಪ್ಪಣಿಗಳು"],
+  'Assigned student PDFs': ["सौंपे गए विद्यार्थियों के PDF", "ನಿಯೋಜಿತ ವಿದ್ಯಾರ್ಥಿಗಳ PDF"],
+  'Not marked': ["दर्ज नहीं", "ನಮೂದಿಸಿಲ್ಲ"],
   'Nakshatra': ["नक्षत्र", "ನಕ್ಷತ್ರ"],
   'Ashwini': ["अश्विनी", "ಅಶ್ವಿನಿ"],
   'Bharani': ["भरणी", "ಭರಣಿ"],

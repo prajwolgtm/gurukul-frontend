@@ -144,3 +144,21 @@ test('teacher marks entry shows the assigned subject name and skips the selector
   expect(examsAPI.getExam).toHaveBeenCalledWith('exam-1', { entryOnly: true });
   expect(examMarksAPI.getExamMarks).toHaveBeenCalledWith('exam-1', { limit: 100, entryOnly: true });
 });
+
+test('a whole-exam viewer opens Results without a marks-entry action', async () => {
+  useAuth.mockReturnValue({ user: { id: 'viewer', role: 'Teacher' } });
+  const exam = {
+    _id: 'view-exam', name: 'Sample exam', status: 'ongoing', selectionType: 'department',
+    invigilators: [{ _id: 'viewer' }], subjects: [{ subject: { _id: 'veda', name: 'Veda' } }]
+  };
+  examsAPI.getSubjects.mockResolvedValue({ subjects: [] });
+  academicAPI.getDepartments.mockResolvedValue({ departments: [] });
+  teachersAPI.getTeachers.mockResolvedValue({ teachers: [] });
+  getCurrentAcademicYear.mockResolvedValue({ success: true, data: { academicYear: '2026-2027' } });
+  getAcademicYearList.mockResolvedValue({ success: true, data: [{ value: '2026-2027', isCurrent: true }] });
+  examsAPI.getExams.mockResolvedValue({ exams: [exam], total: 1 });
+  render(<MemoryRouter><ExamManagement /></MemoryRouter>);
+  expect(await screen.findByTitle('View exam results')).toBeVisible();
+  expect(screen.queryByTitle('Manage marks')).not.toBeInTheDocument();
+  expect(screen.queryByTitle('Edit exam')).not.toBeInTheDocument();
+});

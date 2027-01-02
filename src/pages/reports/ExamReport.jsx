@@ -1,6 +1,8 @@
 import { useLanguage as usePageLanguage } from '../../i18n/language';
 import { Download, Printer } from 'lucide-react';
 import { AcademicHeader } from '../AcademicUI';
+import ExamInstructions from '../../components/ExamInstructions';
+import ExamReportProgress from '../../components/ExamReportProgress';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card, Spinner, Alert, Table, Badge, Button, Dropdown, Modal } from 'react-bootstrap';
@@ -101,9 +103,9 @@ const ExamReport = () => {
   return (
     <div className="academic-page">
       <AcademicHeader className="print-hide" title={translateLabel("Exam results")}>
-          <Dropdown>
+          {report.canDownloadExamPdfs !== false && <Dropdown>
             <Dropdown.Toggle variant="outline-primary" size="sm">
-              <Download size={16} aria-hidden="true" />{" " + translateLabel("Download PDF")}
+              <Download size={16} aria-hidden="true" />{" " + translateLabel(report.wholeExamView ? "Assigned student PDFs" : "Download PDF")}
             </Dropdown.Toggle>
             <Dropdown.Menu>
               <Dropdown.Item onClick={() => examMarksAPI.downloadCompleteExamReport(id)}>
@@ -129,7 +131,7 @@ const ExamReport = () => {
                 </Dropdown.Item>
               )}
             </Dropdown.Menu>
-          </Dropdown>
+          </Dropdown>}
           <Button variant="outline-secondary" size="sm" onClick={handlePrint}>
             <Printer size={16} aria-hidden="true" />{" " + translateLabel("Print results")}
           </Button>
@@ -167,6 +169,10 @@ const ExamReport = () => {
         </Card.Body>
       </Card>
 
+      <ExamInstructions key={id} exam={report.exam} />
+
+      <ExamReportProgress stats={stats} />
+
       {report.results && (
         <Card>
           <Card.Header className="print-hide">{translateLabel("Detailed Results")}</Card.Header>
@@ -184,8 +190,8 @@ const ExamReport = () => {
                 </tr>
               </thead>
               <tbody>
-                {report.results.map((r, idx) => (
-                  <tr key={idx}>
+                {report.results.map(r => (
+                  <tr key={r.student.id}>
                     <td>{r.student.name} <div className="text-muted small">{r.student.studentId}</div></td>
                     <td>
                       {r.marks.subjectMarks && r.marks.subjectMarks.length > 0 ? (
@@ -194,7 +200,8 @@ const ExamReport = () => {
                             <div key={i} className={sm.status === 'Fail' ? 'bg-danger rounded px-1' : ''}>
                               <strong>{sm.name || sm.subjectName || sm.subject?.name || sm.subject || translateLabel("Subject")}</strong>{' '}
                               {sm.status === 'Absent' ? 'AB' : sm.marksObtained ?? '-'}/{sm.maxMarks ?? '-'}{' '}
-                              ({sm.status || translateLabel("Recorded")})
+                              ({translateLabel(sm.status || "Recorded")})
+                              {sm.teacherRemarks && <div className="text-muted text-break">{sm.teacherRemarks}</div>}
                             </div>
                           ))}
                         </div>
@@ -202,20 +209,20 @@ const ExamReport = () => {
                         <span className="text-muted">{translateLabel("No subject marks")}</span>
                       )}
                     </td>
-                    <td>{r.attendance}</td>
+                    <td>{translateLabel(r.attendance === 'unmarked' ? 'Not marked' : r.attendance)}</td>
                     <td>{r.marks.obtained ?? '-'}/{r.marks.total}</td>
                     <td>{r.marks.percentage == null ? '-' : `${r.marks.percentage.toFixed(2)}%`}</td>
                     <td>{r.result.grade || '-'}</td>
                   <td className="d-flex align-items-center gap-2">
-                    <span className={r.result.status === 'Fail' ? 'bg-danger rounded px-2 py-1 fw-bold' : ''}>{r.result.status}</span>
-                    <Button
+                    <span className={r.result.status === 'Fail' ? 'bg-danger rounded px-2 py-1 fw-bold' : ''}>{translateLabel(r.result.status)}</span>
+                    {r.canDownloadStudentPdf !== false && r.result.status !== 'pending' && <Button
                       size="sm"
                       variant="outline-primary"
                       className="ms-auto print-hide"
                       onClick={() => downloadStudentPdf(r.student.id)}
                     >
                       {translateLabel("PDF")}
-                    </Button>
+                    </Button>}
                   </td>
                   </tr>
                 ))}

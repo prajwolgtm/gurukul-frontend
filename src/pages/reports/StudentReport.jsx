@@ -147,7 +147,13 @@ const StudentReport = () => {
             <tbody>
               {report.examResults.map((r, idx) => (
                 <tr key={idx}>
-                  <td>{r.examName}</td>
+                  <td>
+                    {r.examName}
+                    {r.examRemarks?.trim() && <details className="mt-1">
+                      <summary>{translateLabel("Exam remarks")}</summary>
+                      <div className="small text-break">{r.examRemarks}</div>
+                    </details>}
+                  </td>
                   <td>{r.subject}</td>
                   <td>{new Date(r.date).toLocaleDateString()}</td>
                   <td>{r.attendance}</td>

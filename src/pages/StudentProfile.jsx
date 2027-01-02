@@ -985,6 +985,10 @@ const StudentProfile = () => {
                           <td>
                             <div className="fw-semibold">{mark.examName}</div>
                             <small className="text-muted">{mark.examType}</small>
+                            {mark.examRemarks?.trim() && <details className="mt-1">
+                              <summary>{translateLabel("Exam remarks")}</summary>
+                              <div className="small text-break">{mark.examRemarks}</div>
+                            </details>}
                           </td>
                           <td>{formatDate(mark.examDate)}</td>
                           <td>
