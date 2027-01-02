@@ -19,6 +19,7 @@ import {
 } from 'react-bootstrap';
 import studentProfileAPI, { downloadProfilePdf } from '../api/studentProfile';
 import GateHistory from '../components/GateHistory';
+import StudentSubjectMarks from '../components/StudentSubjectMarks';
 import { examMarksAPI } from '../api/exams';
 import studentsAPI from '../api/students';
 import { useAuth } from '../store/auth';
@@ -958,7 +959,10 @@ const StudentProfile = () => {
               <span>{examsRecent.length}{" " + translateLabel("recent records")}</span>
             </Card.Header>
             {user?.role === 'Teacher' && (
-              <div className="px-3 pt-3">
+              <div className="d-flex flex-wrap gap-2 px-3 pt-3">
+                <Button as={Link} to={`/reports/student/${studentId}`} size="sm" variant="primary">
+                  {translateLabel("View exam marks")}
+                </Button>
                 <Button size="sm" variant="outline-primary" onClick={downloadExamReports} disabled={examPdfLoading}>
                   <Download size={16} />{' ' + translateLabel(examPdfLoading ? 'Loading…' : 'Download published report cards')}
                 </Button>
@@ -985,6 +989,10 @@ const StudentProfile = () => {
                           <td>
                             <div className="fw-semibold">{mark.examName}</div>
                             <small className="text-muted">{mark.examType}</small>
+                            {mark.subjectMarks?.length > 0 && <details className="mt-1">
+                              <summary>{translateLabel("Subject marks")}</summary>
+                              <StudentSubjectMarks marks={mark.subjectMarks} />
+                            </details>}
                             {mark.examRemarks?.trim() && <details className="mt-1">
                               <summary>{translateLabel("Exam remarks")}</summary>
                               <div className="small text-break">{mark.examRemarks}</div>
@@ -993,12 +1001,12 @@ const StudentProfile = () => {
                           <td>{formatDate(mark.examDate)}</td>
                           <td>
                             <Badge bg={mark.isPassed ? 'success' : 'danger'}>
-                              {mark.percentage ?? 0}%
+                              {mark.percentage == null ? '—' : `${mark.percentage.toFixed(1)}%`}
                             </Badge>
                           </td>
                           <td>
                             <Badge bg={mark.status === 'published' ? 'primary' : 'secondary'}>
-                              {mark.status}
+                              {translateLabel(mark.isPublished === false ? 'Unpublished' : mark.status)}
                             </Badge>
                           </td>
                         </tr>

@@ -1,5 +1,8 @@
 // English labels are the default. Record names are translated only for known Veda department labels.
 export default {
+  'View exam marks': ['परीक्षा के अंक देखें', 'ಪರೀಕ್ಷೆಯ ಅಂಕಗಳನ್ನು ವೀಕ್ಷಿಸಿ'],
+  'Subject marks': ['विषयवार अंक', 'ವಿಷಯವಾರು ಅಂಕಗಳು'],
+  'Unpublished': ['अप्रकाशित', 'ಪ್ರಕಟಿಸಲಾಗಿಲ್ಲ'],
   'Marks pending': ["अंक दर्ज होना बाकी", "ಅಂಕ ನಮೂದು ಬಾಕಿ"],
   'Absent entries': ["अनुपस्थिति प्रविष्टियाँ", "ಗೈರುಹಾಜರಿ ನಮೂದುಗಳು"],
   'Exam marks progress': ["परीक्षा अंक दर्ज करने की प्रगति", "ಪರೀಕ್ಷಾ ಅಂಕಗಳ ನಮೂದು ಪ್ರಗತಿ"],

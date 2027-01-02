@@ -6,10 +6,15 @@ import { useParams } from 'react-router-dom';
 import { Card, Spinner, Alert, Table, Badge, Button, Row, Col, Form } from 'react-bootstrap';
 import api from '../../api/client';
 import { examMarksAPI } from '../../api/exams';
+import { useAuth } from '../../store/auth';
+import { ROLES } from '../../utils/roles';
+import StudentSubjectMarks from '../../components/StudentSubjectMarks';
 
 const StudentReport = () => {
   const { t: translateLabel } = usePageLanguage();
   const { studentId } = useParams();
+  const { user } = useAuth();
+  const teacher = user?.role === ROLES.TEACHER;
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -23,7 +28,7 @@ const StudentReport = () => {
     setLoading(true);
     setError('');
     try {
-      const { data } = await api.get(`/exam-reports/student/${studentId}`, { params: { includeUnpublished: false } });
+      const { data } = await api.get(`/exam-reports/student/${studentId}`, { params: { includeUnpublished: teacher } });
       if (data?.success) setReport(data.data);
       else setError(data?.message || 'Failed to load report');
     } catch (e) {
@@ -33,7 +38,7 @@ const StudentReport = () => {
     }
   };
 
-  useEffect(() => { load(); }, [studentId]);
+  useEffect(() => { load(); }, [studentId, teacher]);
 
   if (loading) return <div className="text-center"><Spinner /></div>;
   if (error) return <Alert variant="danger">{translateLabel(error)}</Alert>;
@@ -92,7 +97,7 @@ const StudentReport = () => {
                   <option value="annual">{translateLabel("Annual")}</option>
                 </Form.Select>
                 <Button variant="primary" size="sm" onClick={handleDownloadPDF}>
-                  <Download size={16} aria-hidden="true" />{" " + translateLabel("Download marksheet")}
+                  <Download size={16} aria-hidden="true" />{" " + translateLabel(teacher ? "Download published report cards" : "Download marksheet")}
                 </Button>
               </div>
             </Col>
@@ -135,7 +140,7 @@ const StudentReport = () => {
             <thead>
               <tr>
                 <th>{translateLabel("Exam")}</th>
-                <th>{translateLabel("Subject")}</th>
+                <th>{translateLabel("Subject marks")}</th>
                 <th>{translateLabel("Date")}</th>
                 <th>{translateLabel("Attendance")}</th>
                 <th>{translateLabel("Obtained")}</th>
@@ -149,16 +154,17 @@ const StudentReport = () => {
                 <tr key={idx}>
                   <td>
                     {r.examName}
+                    {r.isPublished === false && <div><Badge bg="secondary">{translateLabel("Unpublished")}</Badge></div>}
                     {r.examRemarks?.trim() && <details className="mt-1">
                       <summary>{translateLabel("Exam remarks")}</summary>
                       <div className="small text-break">{r.examRemarks}</div>
                     </details>}
                   </td>
-                  <td>{r.subject}</td>
+                  <td>{r.marks.subjectMarks?.length ? <StudentSubjectMarks marks={r.marks.subjectMarks} /> : r.subject}</td>
                   <td>{new Date(r.date).toLocaleDateString()}</td>
                   <td>{r.attendance}</td>
-                  <td>{r.marks.obtained}/{r.marks.total}</td>
-                  <td>{Math.round(r.marks.percentage)}%</td>
+                  <td>{r.marks.obtained ?? '—'}/{r.marks.total}</td>
+                  <td>{r.marks.percentage == null ? '—' : `${Math.round(r.marks.percentage)}%`}</td>
                   <td>{r.grade || '-'}</td>
                   <td className={r.status === 'Fail' ? 'bg-danger fw-bold' : ''}>{translateLabel(r.status)}</td>
                 </tr>
